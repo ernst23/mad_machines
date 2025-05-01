@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <!-- the id of the project's group -->
-    <groupId>group00</groupId>
+    <groupId>group07</groupId>
     <!-- the id of the artifact (project) -->
     <artifactId>mm</artifactId>
     <!-- the version of the artifact under the specified group -->
