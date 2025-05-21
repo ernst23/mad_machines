@@ -4,45 +4,58 @@ import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
 public class Gui extends Application {
 
-    private String baseText = "   Say 'Hello World!'   "; // padded for smooth loop
-    private int offset = 0;
-
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("Hello World!");
-        Button btn = new Button();
-        // registered a lambda function, which is called when the button is clicked
-        btn.setOnAction(event -> {System.out.println("Hello World!");});
+        primaryStage.setTitle("Mad Machines!");
 
-        StackPane root = new StackPane();
-        root.getChildren().add(btn);
-        primaryStage.setScene(new Scene(root, 300, 250));
+        //Bild Startbildschirm importieren
+        Image start = new Image(getClass().getResource("/assets/startbildschirm.png").toExternalForm());
+        ImageView startview = new ImageView(start);
+        //Groeße vom Bild definieren
+        startview.setFitHeight(600);
+        startview.setFitWidth(900);
+
+        //Button auf Startbildschirm
+        Button btn = new Button("Play Game!");
+        btn.setPrefSize(290, 80);
+        btn.setStyle("-fx-background-color: #d9d9d9; -fx-border-width:12; -fx-border-color: #5e8ab5;-fx-background-radius: 25;-fx-border-radius:15");
+        //Textfeld Levelauswahl
+        TextField tf = new TextField("Willkommen in der Levelauswahl!");
+        tf.setPrefSize(300, 50);
+
+
+        //Startbildschirm Layout
+        AnchorPane ap = new AnchorPane(startview);
+        Scene startScene = new Scene(ap, 900, 600);
+        ap.getChildren().addAll(btn);
+        //Größe Button "Play Game!"
+        btn.setLayoutX(325);
+        btn.setLayoutY(450);
+        //Hauptmenu stage, die sich beim Start des Spiels öffnet
+        primaryStage.setScene(startScene);
+        primaryStage.setResizable(false); //sorgt dafuer, dass sich die Fenstergröße nicht mehr verändern lässt
         primaryStage.show();
 
-        // Animation loop: scroll text
-        AnimationTimer scrollingTextTimer = new AnimationTimer() {
-            private long lastUpdate = 0;
+        //Level menu
+        AnchorPane ap2 = new AnchorPane();
+        Scene menuScene = new Scene(ap2, 900, 600);
+        ap2.getChildren().addAll(tf);
+        tf.setLayoutX(375);
+        tf.setLayoutY(100);
 
-            // handle is abstract, and has to be implemented in order for an AnimationTimer to be instantiated! (You could create a new class that inherits to keep it clean).
-            @Override
-            public void handle(long now) {
-                // a so called "spin-wait", that checks if 150ms have passed.
-                if (now - lastUpdate >= 150_000_000) {
-                    String scrolled = baseText.substring(offset) + baseText.substring(0, offset);
-                    btn.setText(scrolled);
-                    offset = (offset + 1) % baseText.length();
-                    lastUpdate = now;
-                }
+        //wenn der Button mit "Play Game!" gedrückt wird, soll die Szene zu Menuauswahl gewechselt werden
+        btn.setOnAction(event -> {primaryStage.setScene(menuScene);});
             }
-        };
-        scrollingTextTimer.start();
-
-    }
 
     public static void main(String[] args) {
         launch(args);
