@@ -32,6 +32,9 @@ public class Gui extends Application {
         //Textfeld Levelauswahl
         TextField tf = new TextField("Willkommen in der Levelauswahl!");
         tf.setPrefSize(300, 50);
+        //Button um Spiel zu beenden
+        Button gameEndBtn = new Button("End Game!");
+        gameEndBtn.setPrefSize(290, 80);
 
 
         //Startbildschirm Layout
@@ -49,7 +52,7 @@ public class Gui extends Application {
         //Level menu
         AnchorPane ap2 = new AnchorPane();
         Scene menuScene = new Scene(ap2, 900, 600);
-        ap2.getChildren().addAll(tf);
+        ap2.getChildren().addAll(tf, gameEndBtn);
         tf.setLayoutX(375);
         tf.setLayoutY(100);
 
