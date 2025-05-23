@@ -1,5 +1,6 @@
 package mm;
 
+import mm.app.MadMachinesApp;
 import mm.gui.Gui;
 import mm.model.Example;
 
@@ -14,7 +15,7 @@ public class Main {
     public static void main(String[] args) {
         Example example = new Example(0);
         System.out.println("Starting...");
-        Gui.main(args);
+        MadMachinesApp.main(args);
         System.out.println("Exiting...");
     }
 }
