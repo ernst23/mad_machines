@@ -6,12 +6,12 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 
-public class SplashView {
+public class StartScreen {
     private final AnchorPane root;
     private final Scene scene;
     private final Button playButton;
 
-    public SplashView() {
+    public StartScreen() {
         // Hintergrundbild
         Image startImg = new Image(getClass()
                 .getResource("/assets/startbildschirm.png")

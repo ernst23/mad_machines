@@ -4,12 +4,15 @@ import mm.app.MadMachinesApp;
 import mm.model.Example;
 
 /**
- * The common starting point of the GUI.
+ * Main class serving as the entry point of the application.
+ * Executes the initialization and management of the application flow.
  */
 public class Main {
     /**
-     * The external entry point of the application.
-     * @param args The command line arguments passed to the application.
+     * Entry point of the application. Initializes necessary components and calls the main method of
+     * MadMachinesApp to launch the application.
+     *
+     * @param args Command-line arguments passed to the application during execution.
      */
     public static void main(String[] args) {
         Example example = new Example(0);
