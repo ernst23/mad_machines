@@ -25,16 +25,18 @@ public class Gui extends Application {
         startview.setFitHeight(600);
         startview.setFitWidth(900);
 
+        //Bild levelauswahl importieren
+        Image auswahl = new Image(getClass().getResource("/assets/levelauswahl.png").toExternalForm());
+        ImageView auswahlview = new ImageView(auswahl);
+
         //Button auf Startbildschirm
         Button btn = new Button("Play Game!");
         btn.setPrefSize(290, 80);
         btn.setStyle("-fx-background-color: #d9d9d9; -fx-border-width:12; -fx-border-color: #5e8ab5;-fx-background-radius: 25;-fx-border-radius:15");
-        //Textfeld Levelauswahl
-        TextField tf = new TextField("Willkommen in der Levelauswahl!");
-        tf.setPrefSize(300, 50);
         //Button um Spiel zu beenden
         Button gameEndBtn = new Button("End Game!");
-        gameEndBtn.setPrefSize(290, 80);
+        gameEndBtn.setPrefSize(150, 50);
+        gameEndBtn.setStyle("-fx-background-color: #d9d9d9; -fx-border-width:12; -fx-border-color: #5e8ab5;-fx-background-radius: 25;-fx-border-radius:15");
 
 
         //Startbildschirm Layout
@@ -50,14 +52,15 @@ public class Gui extends Application {
         primaryStage.show();
 
         //Level menu
-        AnchorPane ap2 = new AnchorPane();
+        AnchorPane ap2 = new AnchorPane(auswahlview);
         Scene menuScene = new Scene(ap2, 900, 600);
-        ap2.getChildren().addAll(tf, gameEndBtn);
-        tf.setLayoutX(375);
-        tf.setLayoutY(100);
+        ap2.getChildren().addAll(gameEndBtn);
+        gameEndBtn.setLayoutX(700);
+        gameEndBtn.setLayoutY(525);
 
         //wenn der Button mit "Play Game!" gedrückt wird, soll die Szene zu Menuauswahl gewechselt werden
         btn.setOnAction(event -> {primaryStage.setScene(menuScene);});
+        gameEndBtn.setOnAction(event -> {System.exit(0);});
             }
 
     public static void main(String[] args) {
