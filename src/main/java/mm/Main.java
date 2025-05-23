@@ -1,7 +1,6 @@
 package mm;
 
 import mm.app.MadMachinesApp;
-import mm.gui.Gui;
 import mm.model.Example;
 
 /**

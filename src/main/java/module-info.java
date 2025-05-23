@@ -10,6 +10,7 @@ module mm {
     // jBox2D
     requires jbox2d.library;
 
+    // Exports for later testing
     exports mm.app;
     exports mm.model;
     exports mm.controller;
