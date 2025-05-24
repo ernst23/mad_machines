@@ -1,5 +1,6 @@
 package mm.service;
 
+import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import org.jbox2d.collision.shapes.CircleShape;
 import org.jbox2d.collision.shapes.PolygonShape;
@@ -8,20 +9,15 @@ import org.jbox2d.dynamics.*;
 
 public class PhysicsFactory {
     private World world;
-    private static final float PIXELS_PER_METER = 30.0f;
 
     public PhysicsFactory(World world) {
         this.world = world;
     }
 
-    public Body createBody(double screenX, double screenY, double canvasHeight, ItemType type) {
-        // Konvertiere Bildschirmkoordinaten in Weltkoordinaten
-        float worldX = (float) screenX / PIXELS_PER_METER;
-        float worldY = (float) (canvasHeight - screenY) / PIXELS_PER_METER;
-
-
+    public Body createBody(float worldX, float worldY, double canvasHeight, ItemType type) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(worldX, worldY);
+
 
         switch (type) {
             case PLANK:
@@ -52,7 +48,7 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(2f, 0.2f); // 4m x 0.4m
+        shape.setAsBox(PhysicsConfig.PLANK_WIDTH / 2, PhysicsConfig.PLANK_HEIGHT / 2);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
@@ -68,7 +64,7 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         CircleShape shape = new CircleShape();
-        shape.setRadius(0.5f); // 1m Durchmesser
+        shape.setRadius(PhysicsConfig.LOG_RADIUS);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
@@ -84,13 +80,13 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         CircleShape shape = new CircleShape();
-        shape.setRadius(0.3f); // 60cm Durchmesser
+        shape.setRadius(PhysicsConfig.BALL_RADIUS);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 2.0f;
+        fixtureDef.density = 1.0f;
         fixtureDef.friction = 0.3f;
-        fixtureDef.restitution = 0.6f; // Macht den Ball springig
+        fixtureDef.restitution = 0.6f;
         body.createFixture(fixtureDef);
 
         return body;
@@ -101,7 +97,7 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(0.5f, 0.5f); // 1m x 1m
+        shape.setAsBox(PhysicsConfig.BOX_SIZE / 2, PhysicsConfig.BOX_SIZE / 2);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
@@ -117,7 +113,7 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(0.1f, 0.5f); // 20cm x 1m
+        shape.setAsBox(PhysicsConfig.DOMINO_WIDTH / 2, PhysicsConfig.DOMINO_HEIGHT / 2);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
@@ -133,16 +129,18 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         CircleShape shape = new CircleShape();
-        shape.setRadius(0.3f); // 60cm Durchmesser
+        shape.setRadius(PhysicsConfig.BALLOON_RADIUS);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 0.1f; // Sehr leicht
-        fixtureDef.friction = 0.3f;
+        fixtureDef.density = 0.05f;
+        fixtureDef.friction = 0.8f;
+        fixtureDef.restitution = 0.1f;
         body.createFixture(fixtureDef);
 
-        // Füge eine nach oben gerichtete Kraft hinzu
-        body.applyForceToCenter(new Vec2(0, 50f));
+        Vec2 gravity = world.getGravity();
+        float compensationForce = -gravity.y * body.getMass() * 1.5f;
+        body.applyForceToCenter(new Vec2(0, compensationForce));
 
         return body;
     }
@@ -151,43 +149,56 @@ public class PhysicsFactory {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
 
-        // Boden des Eimers
-        PolygonShape bottom = new PolygonShape();
-        bottom.setAsBox(0.4f, 0.1f, new Vec2(0, 0), 0);
+        // Boden (jetzt oben)
+        PolygonShape bucketBase = new PolygonShape();
+        bucketBase.setAsBox(PhysicsConfig.BUCKET_WIDTH / 2, PhysicsConfig.BUCKET_WALL_THICKNESS / 2);
 
-        // Seitenwände
+        // Seitenwände (von unten nach oben)
+        Vec2[] leftVertices = new Vec2[]{
+                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2, -PhysicsConfig.BUCKET_HEIGHT),
+                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2 + PhysicsConfig.BUCKET_WALL_THICKNESS, -PhysicsConfig.BUCKET_HEIGHT),
+                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2 + PhysicsConfig.BUCKET_WALL_THICKNESS, 0),
+                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2, 0)
+        };
+
+        Vec2[] rightVertices = new Vec2[]{
+                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2 - PhysicsConfig.BUCKET_WALL_THICKNESS, -PhysicsConfig.BUCKET_HEIGHT),
+                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2, -PhysicsConfig.BUCKET_HEIGHT),
+                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2, 0),
+                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2 - PhysicsConfig.BUCKET_WALL_THICKNESS, 0)
+        };
+
         PolygonShape leftWall = new PolygonShape();
-        leftWall.setAsBox(0.1f, 0.3f, new Vec2(-0.3f, 0.3f), 0);
-
         PolygonShape rightWall = new PolygonShape();
-        rightWall.setAsBox(0.1f, 0.3f, new Vec2(0.3f, 0.3f), 0);
+        leftWall.set(leftVertices, 4);
+        rightWall.set(rightVertices, 4);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.density = 1.0f;
         fixtureDef.friction = 0.3f;
+        fixtureDef.restitution = 0.1f;  // Weniger Abprallen
 
-        fixtureDef.shape = bottom;
+        fixtureDef.shape = bucketBase;
         body.createFixture(fixtureDef);
-
         fixtureDef.shape = leftWall;
         body.createFixture(fixtureDef);
-
         fixtureDef.shape = rightWall;
         body.createFixture(fixtureDef);
 
         return body;
     }
 
+
     private Body createZone(BodyDef bodyDef, boolean isWinZone) {
         bodyDef.type = BodyType.STATIC;
         Body body = world.createBody(bodyDef);
 
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(1f, 1f); // 2m x 2m Zone
+        shape.setAsBox(PhysicsConfig.ZONE_SIZE, PhysicsConfig.ZONE_SIZE);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.isSensor = true; // Macht es durchlässig
+        fixtureDef.isSensor = true;
         body.createFixture(fixtureDef);
 
         return body;

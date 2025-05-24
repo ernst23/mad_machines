@@ -6,11 +6,12 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.paint.Color;
+import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.service.NavigationService;
 import mm.service.PhysicsFactory;
 import mm.service.WorldRenderer;
-import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
@@ -33,16 +34,12 @@ public class LevelEditorViewController {
     private WorldRenderer worldRenderer;
     private PhysicsFactory physicsFactory;
 
-    private static final float PIXELS_PER_METER = 30.0f;
-    private static final Vec2 GRAVITY = new Vec2(0, -9.81f);
-
     @FXML
     private void initialize() {
 
         // Binde die Canvas-Größe an den Parent (StackPane) mit etwas Abstand
-        simulationCanvas.setWidth(600);
-        simulationCanvas.setHeight(500);
-
+        simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
+        simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
 
         initializeWorld();
         initializeControls();
@@ -55,7 +52,8 @@ public class LevelEditorViewController {
     }
 
     private void initializeWorld() {
-        world = new World(GRAVITY);
+        world = new World(PhysicsConfig.GRAVITY);
+
         worldRenderer = new WorldRenderer(simulationCanvas.getGraphicsContext2D());
         physicsFactory = new PhysicsFactory(world);  // Initialisiere PhysicsFactory VOR createGround()
 
@@ -64,20 +62,23 @@ public class LevelEditorViewController {
     }
 
     private void createGround() {
-        float groundY = 1.0f; // 1 Meter vom unteren Rand
-        float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
-        float groundHeight = 0.2f; // 20cm dick
-
-        Body ground = physicsFactory.createGround(groundWidth / 2, groundY, groundWidth, groundHeight);
-        ground.setUserData(ItemType.PLANK); // Damit der Renderer weiß, wie er es zeichnen soll
+        float groundWidth = (float) (simulationCanvas.getWidth() / PhysicsConfig.PIXELS_PER_METER);
+        Body ground = physicsFactory.createGround(
+                groundWidth / 2,
+                PhysicsConfig.GROUND_Y_POSITION,
+                groundWidth,
+                PhysicsConfig.GROUND_HEIGHT
+        );
     }
 
-    private void createPhysicsObject(double x, double y, ItemType type) {
-        // Erstelle Physik-Objekt an Mausposition
-        Body body = physicsFactory.createBody(x, y, simulationCanvas.getHeight(), type);
+    private void createPhysicsObject(double screenX, double screenY, ItemType type) {
+        // Umrechnung von Bildschirm- in Physik-Koordinaten
+        float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
+        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
+
+        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
         body.setUserData(type);
 
-        // Zeichne sofort neu
         renderWorld();
     }
 
@@ -100,8 +101,13 @@ public class LevelEditorViewController {
             @Override
             public void handle(long now) {
                 if (isSimulating) {
-                    world.step(1.0f / 60.0f, 8, 3);
+                    world.step(
+                            PhysicsConfig.PHYSICS_STEP,
+                            PhysicsConfig.VELOCITY_ITERATIONS,
+                            PhysicsConfig.POSITION_ITERATIONS
+                    );
                     renderWorld();
+
                 }
             }
         };
@@ -129,8 +135,24 @@ public class LevelEditorViewController {
     private void renderWorld() {
         GraphicsContext gc = simulationCanvas.getGraphicsContext2D();
 
-        // Lösche den Canvas
-        gc.clearRect(0, 0, simulationCanvas.getWidth(), simulationCanvas.getHeight());
+        // Zeichne einen weißen Hintergrund
+        gc.setFill(Color.WHITE);
+        gc.fillRect(0, 0, simulationCanvas.getWidth(), simulationCanvas.getHeight());
+
+        // Optional: Zeichne ein Raster für bessere Orientierung
+        gc.setStroke(Color.LIGHTGRAY);
+        gc.setLineWidth(0.5);
+        double gridSize = 30; // Ein Grid-Quadrat = 1 Meter
+
+        // Vertikale Linien
+        for (double x = 0; x <= simulationCanvas.getWidth(); x += gridSize) {
+            gc.strokeLine(x, 0, x, simulationCanvas.getHeight());
+        }
+
+        // Horizontale Linien
+        for (double y = 0; y <= simulationCanvas.getHeight(); y += gridSize) {
+            gc.strokeLine(0, y, simulationCanvas.getWidth(), y);
+        }
 
         // Zeichne alle Körper in der Welt
         Body body = world.getBodyList();
