@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="mm.controller.LevelEditorViewController">
+            fx:controller="mm.controller.LevelEditorController">
 
     <center>
         <Canvas fx:id="simulationCanvas"/>

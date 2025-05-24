@@ -8,7 +8,7 @@
             prefWidth="900" prefHeight="600">
 
     <ImageView fitWidth="900" fitHeight="600">
-        <Image url="@../assets/startbildschirm.png"/>
+        <Image url="@../assets/StartScreenBackground.png"/>
     </ImageView>
 
     <Button fx:id="playButton"

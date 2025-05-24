@@ -1,22 +1,23 @@
-package mm.service;
+package mm.view;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import mm.controller.LevelEditorViewController;
+import mm.controller.LevelEditorController;
 import mm.controller.MenuViewController;
 import mm.controller.StartScreenController;
+import mm.service.NavigationService;
 
-public class ViewFactory {
+public class FXMLViewFactory {
     private final NavigationService navigationService;
 
-    public ViewFactory(NavigationService navigationService) {
+    public FXMLViewFactory(NavigationService navigationService) {
         this.navigationService = navigationService;
     }
 
     public Scene createStartScreen() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/start_screen.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/StartScreen.fxml"));
             Parent root = loader.load();
 
             StartScreenController controller = loader.getController();
@@ -32,7 +33,7 @@ public class ViewFactory {
 
     public Scene createMenu() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/menu_view.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Menu.fxml"));
             Parent root = loader.load();
 
             MenuViewController controller = loader.getController();
@@ -48,10 +49,10 @@ public class ViewFactory {
 
     public Scene createLevelEditor() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/level_editor.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/LevelEditor.fxml"));
             Parent root = loader.load();
 
-            LevelEditorViewController controller = loader.getController();
+            LevelEditorController controller = loader.getController();
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);

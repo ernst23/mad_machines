@@ -1,4 +1,4 @@
-package mm.service;
+package mm.view.renderer;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
@@ -7,10 +7,10 @@ import mm.model.ItemType;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
-public class WorldRenderer {
+public class PhysicsRenderer {
     private final GraphicsContext gc;
 
-    public WorldRenderer(GraphicsContext gc) {
+    public PhysicsRenderer(GraphicsContext gc) {
         this.gc = gc;
     }
 

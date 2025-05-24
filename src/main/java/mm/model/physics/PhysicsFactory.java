@@ -1,4 +1,4 @@
-package mm.service;
+package mm.model.physics;
 
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;

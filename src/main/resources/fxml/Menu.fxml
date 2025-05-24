@@ -9,7 +9,7 @@
             prefWidth="900" prefHeight="600">
 
     <ImageView fitWidth="900" fitHeight="600">
-        <Image url="@../assets/levelauswahl.png"/>
+        <Image url="@../assets/MenuBackground.png"/>
     </ImageView>
 
     <Button fx:id="playBtn"

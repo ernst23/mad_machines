@@ -1,26 +1,27 @@
 package mm.service;
 
 import javafx.stage.Stage;
+import mm.view.FXMLViewFactory;
 
 public class NavigationService {
     private final Stage primaryStage;
-    private final ViewFactory viewFactory;
+    private final FXMLViewFactory FXMLViewFactory;
 
     public NavigationService(Stage primaryStage) {
         this.primaryStage = primaryStage;
-        this.viewFactory = new ViewFactory(this);
+        this.FXMLViewFactory = new FXMLViewFactory(this);
     }
 
     public void showStartScreen() {
-        primaryStage.setScene(viewFactory.createStartScreen());
+        primaryStage.setScene(FXMLViewFactory.createStartScreen());
         primaryStage.show();
     }
 
     public void showMenu() {
-        primaryStage.setScene(viewFactory.createMenu());
+        primaryStage.setScene(FXMLViewFactory.createMenu());
     }
 
     public void showLevelEditor() {
-        primaryStage.setScene(viewFactory.createLevelEditor());
+        primaryStage.setScene(FXMLViewFactory.createLevelEditor());
     }
 }

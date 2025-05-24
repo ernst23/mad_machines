@@ -9,14 +9,14 @@ import javafx.scene.control.ListView;
 import javafx.scene.paint.Color;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
+import mm.model.physics.PhysicsFactory;
 import mm.service.NavigationService;
-import mm.service.PhysicsFactory;
-import mm.service.WorldRenderer;
+import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
-public class LevelEditorViewController {
+public class LevelEditorController {
     @FXML
     private Canvas simulationCanvas;
     @FXML
@@ -32,7 +32,7 @@ public class LevelEditorViewController {
     private World world;
     private boolean isSimulating = false;
     private AnimationTimer gameLoop;
-    private WorldRenderer worldRenderer;
+    private PhysicsRenderer physicsRenderer;
     private PhysicsFactory physicsFactory;
 
     @FXML
@@ -55,7 +55,7 @@ public class LevelEditorViewController {
     private void initializeWorld() {
         world = new World(PhysicsConfig.GRAVITY);
 
-        worldRenderer = new WorldRenderer(simulationCanvas.getGraphicsContext2D());
+        physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
         physicsFactory = new PhysicsFactory(world);  // Initialisiere PhysicsFactory VOR createGround()
 
         // Erstelle Boden
@@ -168,7 +168,7 @@ public class LevelEditorViewController {
         // Zeichne alle Körper in der Welt
         Body body = world.getBodyList();
         while (body != null) {
-            worldRenderer.render(body);
+            physicsRenderer.render(body);
             body = body.getNext();
         }
     }
