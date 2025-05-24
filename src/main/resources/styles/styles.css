@@ -1,0 +1,8 @@
+/* src/main/resources/styles/styles.css */
+.game-button {
+    -fx-background-color: #d9d9d9;
+    -fx-border-width: 12;
+    -fx-border-color: #5e8ab5;
+    -fx-background-radius: 25;
+    -fx-border-radius: 15;
+}
