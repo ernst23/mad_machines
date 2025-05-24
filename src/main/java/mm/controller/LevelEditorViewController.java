@@ -74,7 +74,7 @@ public class LevelEditorViewController {
 
     private void createPhysicsObject(double x, double y, ItemType type) {
         // Erstelle Physik-Objekt an Mausposition
-        Body body = physicsFactory.createBody(x, y, type);
+        Body body = physicsFactory.createBody(x, y, simulationCanvas.getHeight(), type);
         body.setUserData(type);
 
         // Zeichne sofort neu
