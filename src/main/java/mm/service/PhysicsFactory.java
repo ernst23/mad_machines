@@ -1,4 +1,4 @@
-package mm.factory;
+package mm.service;
 
 public class PhysicsFactory {
 }

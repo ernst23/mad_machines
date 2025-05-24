@@ -1,7 +1,6 @@
 package mm;
 
 import mm.app.MadMachinesApp;
-import mm.model.Example;
 
 /**
  * Main class serving as the entry point of the application.
@@ -15,9 +14,6 @@ public class Main {
      * @param args Command-line arguments passed to the application during execution.
      */
     public static void main(String[] args) {
-        Example example = new Example(0);
-        System.out.println("Starting...");
         MadMachinesApp.main(args);
-        System.out.println("Exiting...");
     }
 }

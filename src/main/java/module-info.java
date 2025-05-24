@@ -9,13 +9,15 @@ module mm {
 
     // jBox2D
     requires jbox2d.library;
+    requires javafx.fxml;
 
     // Exports for later testing
     exports mm.app;
     exports mm.model;
     exports mm.controller;
-    exports mm.view;
-    exports mm.factory;
+    exports mm.service;
 
-    opens mm.app to javafx.graphics;
-    }
+    opens mm.controller to javafx.fxml;
+    opens mm.app to javafx.graphics, javafx.fxml;
+
+}
