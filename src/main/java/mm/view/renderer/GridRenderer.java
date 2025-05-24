@@ -1,0 +1,38 @@
+package mm.view.renderer;
+
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+
+public class GridRenderer {
+    private final GraphicsContext gc;
+    private static final double GRID_SIZE = 30;
+
+    public GridRenderer(GraphicsContext gc) {
+        this.gc = gc;
+    }
+
+    public void render(double width, double height) {
+        drawBackground(width, height);
+        drawGrid(width, height);
+    }
+
+    private void drawBackground(double width, double height) {
+        gc.setFill(Color.WHITE);
+        gc.fillRect(0, 0, width, height);
+    }
+
+    private void drawGrid(double width, double height) {
+        gc.setStroke(Color.LIGHTGRAY);
+        gc.setLineWidth(0.5);
+
+        // Vertikale Linien
+        for (double x = 0; x <= width; x += GRID_SIZE) {
+            gc.strokeLine(x, 0, x, height);
+        }
+
+        // Horizontale Linien
+        for (double y = 0; y <= height; y += GRID_SIZE) {
+            gc.strokeLine(0, y, width, y);
+        }
+    }
+}

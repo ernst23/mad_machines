@@ -3,14 +3,13 @@ package mm.controller;
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
-import javafx.scene.paint.Color;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
 import mm.service.NavigationService;
+import mm.view.renderer.GridRenderer;
 import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -34,6 +33,7 @@ public class LevelEditorController {
     private AnimationTimer gameLoop;
     private PhysicsRenderer physicsRenderer;
     private PhysicsFactory physicsFactory;
+    private GridRenderer gridRenderer;
 
     @FXML
     private void initialize() {
@@ -55,7 +55,10 @@ public class LevelEditorController {
     private void initializeWorld() {
         world = new World(PhysicsConfig.GRAVITY);
 
+        // Renderer initialisieren
+        gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
+
         physicsFactory = new PhysicsFactory(world);  // Initialisiere PhysicsFactory VOR createGround()
 
         // Erstelle Boden
@@ -144,26 +147,7 @@ public class LevelEditorController {
     }
 
     private void renderWorld() {
-        GraphicsContext gc = simulationCanvas.getGraphicsContext2D();
-
-        // Zeichne einen weißen Hintergrund
-        gc.setFill(Color.WHITE);
-        gc.fillRect(0, 0, simulationCanvas.getWidth(), simulationCanvas.getHeight());
-
-        // Optional: Zeichne ein Raster für bessere Orientierung
-        gc.setStroke(Color.LIGHTGRAY);
-        gc.setLineWidth(0.5);
-        double gridSize = 30; // Ein Grid-Quadrat = 1 Meter
-
-        // Vertikale Linien
-        for (double x = 0; x <= simulationCanvas.getWidth(); x += gridSize) {
-            gc.strokeLine(x, 0, x, simulationCanvas.getHeight());
-        }
-
-        // Horizontale Linien
-        for (double y = 0; y <= simulationCanvas.getHeight(); y += gridSize) {
-            gc.strokeLine(0, y, simulationCanvas.getWidth(), y);
-        }
+        gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
 
         // Zeichne alle Körper in der Welt
         Body body = world.getBodyList();
