@@ -4,6 +4,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import mm.service.NavigationService;
 
+/**
+ * The type Menu view controller.
+ */
 public class MenuViewController {
     @FXML
     private Button playBtn;
@@ -13,6 +16,11 @@ public class MenuViewController {
 
     private NavigationService navigationService;
 
+    /**
+     * Sets navigation service.
+     *
+     * @param navigationService the navigation service
+     */
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }

@@ -3,14 +3,28 @@ package mm.view.renderer;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
+/**
+ * The type Grid renderer.
+ */
 public class GridRenderer {
     private final GraphicsContext gc;
     private static final double GRID_SIZE = 30;
 
+    /**
+     * Instantiates a new Grid renderer.
+     *
+     * @param gc the gc
+     */
     public GridRenderer(GraphicsContext gc) {
         this.gc = gc;
     }
 
+    /**
+     * Render.
+     *
+     * @param width  the width
+     * @param height the height
+     */
     public void render(double width, double height) {
         drawBackground(width, height);
         drawGrid(width, height);

@@ -9,13 +9,30 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.*;
 
 
+/**
+ * The type Physics factory.
+ */
 public class PhysicsFactory {
     private World world;
 
+    /**
+     * Instantiates a new Physics factory.
+     *
+     * @param world the world
+     */
     public PhysicsFactory(World world) {
         this.world = world;
     }
 
+    /**
+     * Create body body.
+     *
+     * @param worldX       the world x
+     * @param worldY       the world y
+     * @param canvasHeight the canvas height
+     * @param type         the type
+     * @return the body
+     */
     public Body createBody(float worldX, float worldY, double canvasHeight, ItemType type) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(worldX, worldY);
@@ -226,6 +243,15 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Create ground body.
+     *
+     * @param x      the x
+     * @param y      the y
+     * @param width  the width
+     * @param height the height
+     * @return the body
+     */
     public Body createGround(float x, float y, float width, float height) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(x, y);

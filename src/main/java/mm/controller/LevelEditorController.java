@@ -15,6 +15,9 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
+/**
+ * The type Level editor controller.
+ */
 public class LevelEditorController {
     @FXML
     private Canvas simulationCanvas;
@@ -167,6 +170,11 @@ public class LevelEditorController {
         }
     }
 
+    /**
+     * Sets navigation service.
+     *
+     * @param navigationService the navigation service
+     */
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }

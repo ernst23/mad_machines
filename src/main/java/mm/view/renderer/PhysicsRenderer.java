@@ -7,13 +7,26 @@ import mm.model.ItemType;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
+/**
+ * The type Physics renderer.
+ */
 public class PhysicsRenderer {
     private final GraphicsContext gc;
 
+    /**
+     * Instantiates a new Physics renderer.
+     *
+     * @param gc the gc
+     */
     public PhysicsRenderer(GraphicsContext gc) {
         this.gc = gc;
     }
 
+    /**
+     * Render.
+     *
+     * @param body the body
+     */
     public void render(Body body) {
         ItemType type = (ItemType) body.getUserData();
         if (type == null) return;
