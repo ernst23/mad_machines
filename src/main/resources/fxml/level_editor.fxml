@@ -1,18 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.scene.canvas.Canvas?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.layout.AnchorPane?>
-<AnchorPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="mm.controller.LevelEditorViewController"
-            prefWidth="900" prefHeight="600">
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="mm.controller.LevelEditorViewController">
 
-    <Canvas fx:id="canvas"
-            width="900" height="500"
-            layoutX="0" layoutY="0"/>
+    <!-- Hauptbereich mit Canvas -->
+    <center>
+        <Canvas fx:id="simulationCanvas" width="800" height="600"/>
+    </center>
 
-    <Button fx:id="backButton"
-            text="Back to Menu"
-            styleClass="game-button"
-            prefWidth="150" prefHeight="50"
-            layoutX="700" layoutY="525"/>
-</AnchorPane>
+    <!-- Rechte Leiste für ItemTypes -->
+    <right>
+        <VBox spacing="10" style="-fx-padding: 10;">
+            <Label text="Verfügbare Objekte"/>
+            <ListView fx:id="itemTypeList"/>
+        </VBox>
+    </right>
+
+    <!-- Unterer Bereich für Controls -->
+    <bottom>
+        <HBox spacing="10" style="-fx-padding: 10;">
+            <Button fx:id="simulateButton" text="Simulate"/>
+            <Button fx:id="resetButton" text="Reset"/>
+            <Button fx:id="backButton" text="Back to Menu"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
