@@ -82,4 +82,25 @@ public class PhysicsFactory {
         body.createFixture(fixtureDef);
         return body;
     }
+
+    // TODO: Remove Ground after testing the Level Editor (only for test purposes)
+    public Body createGround(float x, float y, float width, float height) {
+        BodyDef bodyDef = new BodyDef();
+        bodyDef.position.set(x, y);
+        bodyDef.type = BodyType.STATIC;
+
+        Body ground = world.createBody(bodyDef);
+
+        PolygonShape shape = new PolygonShape();
+        shape.setAsBox(width / 2, height / 2);
+
+        FixtureDef fixtureDef = new FixtureDef();
+        fixtureDef.shape = shape;
+        fixtureDef.density = 0.0f;
+        fixtureDef.friction = 0.3f;
+
+        ground.createFixture(fixtureDef);
+        return ground;
+
+    }
 }

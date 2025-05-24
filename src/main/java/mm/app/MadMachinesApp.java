@@ -9,6 +9,9 @@ public class MadMachinesApp extends Application {
 
     @Override
     public void start(Stage primaryStage) {
+        primaryStage.setMinWidth(800);
+        primaryStage.setMinHeight(600);
+
         primaryStage.setResizable(false);
         primaryStage.setTitle("Mad Machines!");
 
