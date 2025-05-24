@@ -3,9 +3,11 @@ package mm.service;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import org.jbox2d.collision.shapes.CircleShape;
+import org.jbox2d.collision.shapes.MassData;
 import org.jbox2d.collision.shapes.PolygonShape;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.*;
+
 
 public class PhysicsFactory {
     private World world;
@@ -84,13 +86,19 @@ public class PhysicsFactory {
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 1.0f;
-        fixtureDef.friction = 0.3f;
-        fixtureDef.restitution = 0.6f;
+        fixtureDef.density = 1.0f;      // Normale Masse
+        fixtureDef.friction = 0.3f;     // Mittlere Reibung
+        fixtureDef.restitution = 0.3f;  // Mittleres Bouncing
+
         body.createFixture(fixtureDef);
+
+        // Dämpfung für realistischeres Verhalten
+        body.setLinearDamping(0.1f);
+        body.setAngularDamping(0.1f);
 
         return body;
     }
+
 
     private Body createBox(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
@@ -133,61 +141,75 @@ public class PhysicsFactory {
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 0.05f;
-        fixtureDef.friction = 0.8f;
+        fixtureDef.density = 0.2f;         // Sehr leicht
+        fixtureDef.friction = 0.3f;
         fixtureDef.restitution = 0.1f;
         body.createFixture(fixtureDef);
 
-        Vec2 gravity = world.getGravity();
-        float compensationForce = -gravity.y * body.getMass() * 1.5f;
-        body.applyForceToCenter(new Vec2(0, compensationForce));
+        // Konstante Aufwärtskraft
+        float mass = body.getMass();
+        float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);  // Überkompensiere Gravitation
+        body.applyForceToCenter(new Vec2(0, upForce));
 
         return body;
     }
+
 
     private Body createBucket(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
 
-        // Boden (jetzt oben)
-        PolygonShape bucketBase = new PolygonShape();
-        bucketBase.setAsBox(PhysicsConfig.BUCKET_WIDTH / 2, PhysicsConfig.BUCKET_WALL_THICKNESS / 2);
+        // Konstanten für den Eimer
+        float width = PhysicsConfig.BUCKET_WIDTH;
+        float height = PhysicsConfig.BUCKET_HEIGHT;
+        float thickness = 0.2f; // Wandstärke
 
-        // Seitenwände (von unten nach oben)
-        Vec2[] leftVertices = new Vec2[]{
-                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2, -PhysicsConfig.BUCKET_HEIGHT),
-                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2 + PhysicsConfig.BUCKET_WALL_THICKNESS, -PhysicsConfig.BUCKET_HEIGHT),
-                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2 + PhysicsConfig.BUCKET_WALL_THICKNESS, 0),
-                new Vec2(-PhysicsConfig.BUCKET_WIDTH / 2, 0)
-        };
+        // Boden
+        PolygonShape bottom = new PolygonShape();
+        bottom.setAsBox(width / 2, thickness / 2);
 
-        Vec2[] rightVertices = new Vec2[]{
-                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2 - PhysicsConfig.BUCKET_WALL_THICKNESS, -PhysicsConfig.BUCKET_HEIGHT),
-                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2, -PhysicsConfig.BUCKET_HEIGHT),
-                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2, 0),
-                new Vec2(PhysicsConfig.BUCKET_WIDTH / 2 - PhysicsConfig.BUCKET_WALL_THICKNESS, 0)
-        };
-
+        // Linke Wand
         PolygonShape leftWall = new PolygonShape();
-        PolygonShape rightWall = new PolygonShape();
+        Vec2[] leftVertices = new Vec2[4];
+        leftVertices[0] = new Vec2(-width / 2, 0);
+        leftVertices[1] = new Vec2(-width / 2 + thickness, 0);
+        leftVertices[2] = new Vec2(-width / 2 + thickness, height);
+        leftVertices[3] = new Vec2(-width / 2, height);
         leftWall.set(leftVertices, 4);
+
+        // Rechte Wand
+        PolygonShape rightWall = new PolygonShape();
+        Vec2[] rightVertices = new Vec2[4];
+        rightVertices[0] = new Vec2(width / 2 - thickness, 0);
+        rightVertices[1] = new Vec2(width / 2, 0);
+        rightVertices[2] = new Vec2(width / 2, height);
+        rightVertices[3] = new Vec2(width / 2 - thickness, height);
         rightWall.set(rightVertices, 4);
 
+        // Fixture-Definition für alle Teile
         FixtureDef fixtureDef = new FixtureDef();
-        fixtureDef.density = 1.0f;
-        fixtureDef.friction = 0.3f;
-        fixtureDef.restitution = 0.1f;  // Weniger Abprallen
+        fixtureDef.density = 1.0f;     // Normale Dichte
+        fixtureDef.friction = 0.5f;    // Mittlere Reibung
+        fixtureDef.restitution = 0.1f; // Wenig Bounce
 
-        fixtureDef.shape = bucketBase;
+        // Füge alle Teile zum Body hinzu
+        fixtureDef.shape = bottom;
         body.createFixture(fixtureDef);
+
         fixtureDef.shape = leftWall;
         body.createFixture(fixtureDef);
+
         fixtureDef.shape = rightWall;
         body.createFixture(fixtureDef);
 
+        // Setze den Schwerpunkt etwas nach unten für bessere Stabilität
+        MassData massData = new MassData();
+        body.getMassData(massData);
+        massData.center.set(0, -height / 4);
+        body.setMassData(massData);
+
         return body;
     }
-
 
     private Body createZone(BodyDef bodyDef, boolean isWinZone) {
         bodyDef.type = BodyType.STATIC;

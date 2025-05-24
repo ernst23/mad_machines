@@ -12,6 +12,7 @@ import mm.model.ItemType;
 import mm.service.NavigationService;
 import mm.service.PhysicsFactory;
 import mm.service.WorldRenderer;
+import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
@@ -101,13 +102,23 @@ public class LevelEditorViewController {
             @Override
             public void handle(long now) {
                 if (isSimulating) {
+                    // Aktualisiere Ballons
+                    Body body = world.getBodyList();
+                    while (body != null) {
+                        if (body.getUserData() == ItemType.BALLOON) {
+                            float mass = body.getMass();
+                            float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);
+                            body.applyForceToCenter(new Vec2(0, upForce));
+                        }
+                        body = body.getNext();
+                    }
+
                     world.step(
                             PhysicsConfig.PHYSICS_STEP,
                             PhysicsConfig.VELOCITY_ITERATIONS,
                             PhysicsConfig.POSITION_ITERATIONS
                     );
                     renderWorld();
-
                 }
             }
         };

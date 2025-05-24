@@ -101,9 +101,28 @@ public class WorldRenderer {
         double width = PhysicsConfig.DOMINO_WIDTH * PhysicsConfig.PIXELS_PER_METER;
         double height = PhysicsConfig.DOMINO_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
 
-        gc.setFill(Color.WHITE);
-        gc.setStroke(Color.BLACK);
+        // Schwarzer Hintergrund
+        gc.setFill(Color.BLACK);
         gc.fillRect(-width / 2, -height / 2, width, height);
+
+        // Weiße Punkte
+        gc.setFill(Color.WHITE);
+        double dotRadius = width * 0.15; // Punktgröße relativ zur Dominobreite
+
+        // Mittlerer Punkt
+        gc.fillOval(-dotRadius / 2, -dotRadius / 2, dotRadius, dotRadius);
+
+        // Obere zwei Punkte
+        gc.fillOval(-width / 3, -height / 3, dotRadius, dotRadius);
+        gc.fillOval(width / 3 - dotRadius, -height / 3, dotRadius, dotRadius);
+
+        // Untere zwei Punkte
+        gc.fillOval(-width / 3, height / 3 - dotRadius, dotRadius, dotRadius);
+        gc.fillOval(width / 3 - dotRadius, height / 3 - dotRadius, dotRadius, dotRadius);
+
+        // Weißer Rahmen
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(1);
         gc.strokeRect(-width / 2, -height / 2, width, height);
     }
 
