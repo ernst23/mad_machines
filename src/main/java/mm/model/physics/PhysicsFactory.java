@@ -43,8 +43,14 @@ public class PhysicsFactory {
                 return createPlank(bodyDef);
             case LOG:
                 return createLog(bodyDef);
-            case BALL:
-                return createBall(bodyDef);
+            case SOCCER_BALL:
+                return createSoccerBall(bodyDef);
+            case BOWLING_BALL:
+                return createBowlingBall(bodyDef);
+            case TENNIS_BALL:
+                return createTennisBall(bodyDef);
+
+
             case BOX:
                 return createBox(bodyDef);
             case DOMINO:
@@ -94,24 +100,62 @@ public class PhysicsFactory {
         return body;
     }
 
-    private Body createBall(BodyDef bodyDef) {
+    private Body createSoccerBall(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
 
         CircleShape shape = new CircleShape();
-        shape.setRadius(PhysicsConfig.BALL_RADIUS);
+        shape.setRadius(PhysicsConfig.SOCCER_BALL_RADIUS);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 1.0f;      // Normale Masse
-        fixtureDef.friction = 0.3f;     // Mittlere Reibung
-        fixtureDef.restitution = 0.3f;  // Mittleres Bouncing
+        fixtureDef.density = 1.0f;      // Medium weight
+        fixtureDef.friction = 0.4f;     // Medium friction
+        fixtureDef.restitution = 0.5f;  // Medium bounce
 
         body.createFixture(fixtureDef);
-
-        // Dämpfung für realistischeres Verhalten
         body.setLinearDamping(0.1f);
         body.setAngularDamping(0.1f);
+
+        return body;
+    }
+
+    private Body createBowlingBall(BodyDef bodyDef) {
+        bodyDef.type = BodyType.DYNAMIC;
+        Body body = world.createBody(bodyDef);
+
+        CircleShape shape = new CircleShape();
+        shape.setRadius(PhysicsConfig.BOWLING_BALL_RADIUS);
+
+        FixtureDef fixtureDef = new FixtureDef();
+        fixtureDef.shape = shape;
+        fixtureDef.density = 8.0f;      // Very heavy
+        fixtureDef.friction = 0.6f;     // High friction
+        fixtureDef.restitution = 0.1f;  // Low bounce
+
+        body.createFixture(fixtureDef);
+        body.setLinearDamping(0.3f);
+        body.setAngularDamping(0.3f);
+
+        return body;
+    }
+
+    private Body createTennisBall(BodyDef bodyDef) {
+        bodyDef.type = BodyType.DYNAMIC;
+        Body body = world.createBody(bodyDef);
+
+        CircleShape shape = new CircleShape();
+        shape.setRadius(PhysicsConfig.TENNIS_BALL_RADIUS);
+
+        FixtureDef fixtureDef = new FixtureDef();
+        fixtureDef.shape = shape;
+        fixtureDef.density = 0.5f;      // Light
+        fixtureDef.friction = 0.2f;     // Low friction
+        fixtureDef.restitution = 0.9f;  // Very high bounce
+
+        body.createFixture(fixtureDef);
+        body.setLinearDamping(0.05f);
+        body.setAngularDamping(0.05f);
 
         return body;
     }

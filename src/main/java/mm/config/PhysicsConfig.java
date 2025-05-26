@@ -45,6 +45,11 @@ public final class PhysicsConfig {
      * The constant PLANK_WIDTH.
      */
 // Objekt-Dimensionen (in Metern!)
+    // Ball sizes (in meters)
+    public static final float TENNIS_BALL_RADIUS = 0.15f;
+    public static final float SOCCER_BALL_RADIUS = 0.3f;
+    public static final float BOWLING_BALL_RADIUS = 0.4f;
+
     public static final float PLANK_WIDTH = 1.5f;
     /**
      * The constant PLANK_HEIGHT.
