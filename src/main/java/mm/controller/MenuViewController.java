@@ -9,10 +9,13 @@ import mm.service.NavigationService;
  */
 public class MenuViewController {
     @FXML
-    private Button playBtn;
+    private Button editorBtn;
 
     @FXML
     private Button exitBtn;
+
+    @FXML
+    private Button levelOneBtn;
 
     private NavigationService navigationService;
 
@@ -27,7 +30,8 @@ public class MenuViewController {
 
     @FXML
     private void initialize() {
-        playBtn.setOnAction(event -> navigationService.showLevelEditor());
+        editorBtn.setOnAction(event -> navigationService.showLevelEditor());
         exitBtn.setOnAction(event -> System.exit(0));
+        levelOneBtn.setOnAction(event -> navigationService.showLevel());
     }
 }

@@ -8,7 +8,7 @@ import java.util.List;
  */
 public class Level {
     private String name;
-    private List<Item> items = new ArrayList<>();
+    private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
 
     /**
@@ -26,7 +26,7 @@ public class Level {
      * @param item the item
      */
     public void addItem(Item item) {
-        items.add(item);
+        inventoryItems.add(item);
     }
 
     /**
@@ -35,7 +35,7 @@ public class Level {
      * @param item the item
      */
     public void removeItem(Item item) {
-        items.remove(item);
+        inventoryItems.remove(item);
     }
 
     /**
@@ -44,7 +44,7 @@ public class Level {
      * @return the items
      */
     public List<Item> getItems() {
-        return new ArrayList<>(items); // Defensive copy
+        return new ArrayList<>(inventoryItems); // Defensive copy
     }
 
     /**

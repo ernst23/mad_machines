@@ -41,4 +41,11 @@ public class NavigationService {
     public void showLevelEditor() {
         primaryStage.setScene(FXMLViewFactory.createLevelEditor());
     }
+
+    /**
+     * Show Level Screen
+     */
+    public void showLevel(){
+        primaryStage.setScene(FXMLViewFactory.createLevel());
+    }
 }

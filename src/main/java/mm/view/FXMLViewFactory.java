@@ -85,4 +85,21 @@ public class FXMLViewFactory {
             throw new RuntimeException("Failed to load level editor", e);
         }
     }
+
+    public Scene createLevel(){
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
+            Parent root = loader.load();
+
+            LevelController controller = loader.getController();
+            controller.setNavigationService(navigationService);
+
+            Scene scene = new Scene(root);
+            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            return scene;
+
+        } catch (Exception e){
+            throw new RuntimeException("Failed to load level", e);
+        }
+    }
 }
