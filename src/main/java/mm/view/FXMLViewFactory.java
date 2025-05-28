@@ -3,6 +3,7 @@ package mm.view;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import mm.controller.LevelController;
 import mm.controller.LevelEditorController;
 import mm.controller.MenuViewController;
 import mm.controller.StartScreenController;
