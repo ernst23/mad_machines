@@ -9,6 +9,10 @@ import mm.controller.MenuViewController;
 import mm.controller.StartScreenController;
 import mm.service.NavigationService;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.net.URL;
+
 /**
  * The type Fxml view factory.
  */
@@ -89,8 +93,16 @@ public class FXMLViewFactory {
 
     public Scene createLevel(){
         try {
+            System.out.println("Versuche Level.fxml zu laden...");
+            URL resourceUrl = getClass().getResource("/fxml/Level.fxml");
+            System.out.println("Resource URL: " + resourceUrl);
+
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
+            System.out.println("FXML Loader erstellt");
+
             Parent root = loader.load();
+            System.out.println("FXML erfolgreich geladen");
+
 
             LevelController controller = loader.getController();
             controller.setNavigationService(navigationService);
@@ -99,8 +111,13 @@ public class FXMLViewFactory {
             scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
             return scene;
 
-        } catch (Exception e){
-            throw new RuntimeException("Failed to load level", e);
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException("Level-Datei nicht gefunden: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new RuntimeException("Fehler beim Laden des Levels: " + e.getMessage(), e);
+        } catch (Exception e) {
+            throw new RuntimeException("Unerwarteter Fehler beim Laden des Levels: " + e.getMessage(), e);
         }
+
     }
 }

@@ -10,6 +10,7 @@ module mm {
 
     // jBox2D
     requires jbox2d.library;
+    requires com.fasterxml.jackson.databind;
 
     // App exports
     exports mm.app;

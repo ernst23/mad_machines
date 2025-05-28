@@ -10,6 +10,8 @@ public class Level {
     private String name;
     private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
+    private List<ItemType> allowedItems;
+
 
     /**
      * Instantiates a new Level.
@@ -73,4 +75,21 @@ public class Level {
     public boolean isCompleted() {
         return isCompleted;
     }
+
+    /**
+     * Getter allowedItems
+     *
+     * @return allowed Items
+     */
+    public List<ItemType> getAllowedItems() {
+        return allowedItems;
+    }
+
+    /**
+     * Setter allowedItems
+     */
+    public void setAllowedItems(List<ItemType> allowedItems) {
+        this.allowedItems = allowedItems;
+    }
+
 }

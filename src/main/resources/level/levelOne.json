@@ -1,11 +1,11 @@
 {
   "levelId": 1,
   "unlocked": true,
-  "inventory": {
-    "SOCCER_BALL": 2,
-    "BLOCK": 3,
-    "LOG": 1
-  },
+  "allowedItems": [
+    "SOCCER_BALL",
+    "BLOCK",
+    "LOG"
+  ],
   "items": [
     {
       "type": "BLOCK",

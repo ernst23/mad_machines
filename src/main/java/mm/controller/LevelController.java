@@ -8,7 +8,9 @@ import javafx.scene.control.ListView;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
+import mm.model.Level;
 import mm.service.NavigationService;
+import mm.service.LevelService;
 import mm.view.renderer.GridRenderer;
 import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
@@ -30,6 +32,7 @@ public class LevelController {
     @FXML
     private ListView<ItemType> itemTypeList;
 
+    private LevelService levelService;
     private NavigationService navigationService;
     private World world;
     private boolean isSimulating = false;
@@ -40,18 +43,28 @@ public class LevelController {
 
     @FXML
     private void initialize() {
+        try {
+            System.out.println("LevelController Initialisierung startet");
 
-        // Binde die Canvas-Größe an den Parent (StackPane) mit etwas Abstand
-        simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
-        simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
+            levelService = new LevelService();
 
-        initializeWorld();
-        initializeControls();
-        initializeItemTypes();
-        setupGameLoop();
+            // Binde die Canvas-Größe an den Parent (StackPane) mit etwas Abstand
+            simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
+            simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
 
-        // Zeichne initial einmal
-        renderWorld();
+            initializeWorld();
+            initializeControls();
+            initializeItemTypes();
+            setupGameLoop();
+
+            // Zeichne initial einmal
+            renderWorld();
+            System.out.println("LevelController Initialisierung abgeschlossen");
+        }catch(Exception e) {
+            System.err.println("Fehler in initialize(): " + e.getMessage());
+            e.printStackTrace();
+        }
+
 
     }
 
@@ -99,7 +112,9 @@ public class LevelController {
     }
 
     private void initializeItemTypes() {
-        itemTypeList.getItems().addAll(ItemType.values());
+        Level level = levelService.loadLevel("levelOne");
+
+        itemTypeList.getItems().addAll(level.getAllowedItems());
         itemTypeList.getSelectionModel().selectFirst();
     }
 
