@@ -3,12 +3,12 @@
   "unlocked": true,
   "allowedItems": [
     "SOCCER_BALL",
-    "BLOCK",
+    "BOX",
     "LOG"
   ],
   "items": [
     {
-      "type": "BLOCK",
+      "type": "BOX",
       "x": 4.5,
       "y": 3.0,
       "id": "platform1",

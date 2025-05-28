@@ -1,7 +1,10 @@
 package mm.model;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+
 import java.util.ArrayList;
 import java.util.List;
+@JsonDeserialize(using = LevelDeserializer.class)
 
 /**
  * The type Level.
@@ -13,14 +16,31 @@ public class Level {
     private List<ItemType> allowedItems;
 
 
+
+    // Hinzufügen eines parameterlosen Konstruktors für Jackson
+    public Level() {
+        this.inventoryItems = new ArrayList<>();
+    }
+
     /**
      * Instantiates a new Level.
      *
      * @param name the name
      */
     public Level(String name) {
+        this();  // Ruft den parameterlosen Konstruktor auf
         this.name = name;
     }
+
+    /**
+     * Sets name.
+     *
+     * @param name the name to set
+     */
+    public void setName(String name) {
+        this.name = name;
+    }
+
 
     /**
      * Add item.
