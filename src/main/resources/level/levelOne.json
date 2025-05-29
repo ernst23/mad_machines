@@ -11,15 +11,13 @@
       "type": "BOX",
       "x": 4.5,
       "y": 3.0,
-      "id": "platform1",
-      "properties": { "material": "wood", "friction": 0.8 }
+      "id": "platform1"
     },
     {
       "type": "SOCCER_BALL",
       "x": 1.5,
       "y": 2.0,
-      "id": "goalBall",
-      "properties": { "restitution": 0.7 }
+      "id": "goalBall"
     },
     {
       "type": "WIN_ZONE",

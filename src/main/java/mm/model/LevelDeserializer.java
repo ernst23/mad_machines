@@ -28,7 +28,30 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             });
         }
         level.setAllowedItems(allowedItems);
-        
-        return level;
+
+        JsonNode fixedItemsNode = node.get("items");
+        List<Item> fixedItems = new ArrayList<>();
+        if (fixedItemsNode != null && fixedItemsNode.isArray()) {
+            fixedItemsNode.forEach(itemNode -> {
+                // Erstelle ein neues Item-Objekt für jeden Eintrag
+                Item item = new Item();
+                if (itemNode.has("type")) {
+                    item.setItemType(ItemType.valueOf(itemNode.get("type").asText()));
+                }
+                if (itemNode.has("x")) {
+                    item.setPositionX(itemNode.get("x").floatValue());
+                }
+                if (itemNode.has("y")) {
+                    item.setPositionY(itemNode.get("y").floatValue());
+                }
+                if (itemNode.has("id")) {
+                    item.setId(itemNode.get("id").asText());
+                }
+                level.addFixedItems(item);
+            });
+        }
+
+
+            return level;
     }
 }

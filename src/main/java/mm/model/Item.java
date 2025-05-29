@@ -16,6 +16,7 @@ public class Item {
     private String objectId;
     private float positionX;
     private float positionY;
+    private String id;
     private Float width;
     private Float height;
     private List<String> targetObjectIds = new ArrayList<>();
@@ -34,10 +35,11 @@ public class Item {
      * @param positionX the position x
      * @param positionY the position y
      */
-    public Item(ItemType itemType, float positionX, float positionY) {
+    public Item(ItemType itemType, float positionX, float positionY, String id) {
         this.itemType = itemType;
         this.positionX = positionX;
         this.positionY = positionY;
+        this.id = id;
     }
 
     // --- Getter & Setter ---
@@ -112,6 +114,14 @@ public class Item {
      */
     public void setPositionY(float positionY) {
         this.positionY = positionY;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getId() {
+        return id;
     }
 
     /**
@@ -199,4 +209,6 @@ public class Item {
     public void setProperties(Map<String, Object> properties) {
         this.properties = properties;
     }
+
+
 }

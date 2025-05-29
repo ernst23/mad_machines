@@ -14,6 +14,7 @@ public class Level {
     private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
     private List<ItemType> allowedItems;
+    private List<Item> fixedItems;
 
 
 
@@ -110,6 +111,18 @@ public class Level {
      */
     public void setAllowedItems(List<ItemType> allowedItems) {
         this.allowedItems = allowedItems;
+    }
+
+    public List<Item> getFixedItems(){
+        return fixedItems;
+    }
+
+    public void addFixedItems(Item item){
+        if (fixedItems == null) {  // Zusätzliche Sicherheit
+            fixedItems = new ArrayList<>();
+        }
+
+        fixedItems.add(item);
     }
 
 }

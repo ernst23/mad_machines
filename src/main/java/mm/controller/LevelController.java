@@ -6,6 +6,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import mm.config.PhysicsConfig;
+import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
 import mm.model.Level;
@@ -16,6 +17,10 @@ import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
+
+import java.util.List;
+
+import static mm.model.ItemType.BOX;
 
 /**
  * The type Level editor controller.
@@ -114,7 +119,8 @@ public class LevelController {
     //Setter für currentLevelName
     public void setCurrentLevelName(String levelName){
         this.currentLevelName = levelName;
-        initializeItemTypes();
+        initializeItemTypes(); //kann erst ausgefuehrt werden, wenn der Levelname gesetzt ist
+        createfixedItems();
     }
 
     private void initializeItemTypes() {
@@ -125,6 +131,22 @@ public class LevelController {
 
         itemTypeList.getItems().addAll(level.getAllowedItems());
         itemTypeList.getSelectionModel().selectFirst();
+    }
+
+    private void createfixedItems(){
+        if(currentLevelName  == null){
+            throw new IllegalStateException("Levelname wurde nicht gesetzt");
+        }
+        Level level = levelService.loadLevel(currentLevelName);
+
+        for(Item item : level.getFixedItems()) {
+            createPhysicsObject(
+                    item.getPositionX() * PhysicsConfig.PIXELS_PER_METER, // Konvertiere von Physik- zu Bildschirmkoordinaten
+                    simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER), // Y-Koordinate umrechnen
+                    item.getItemType()
+            );
+        }
+
     }
 
     private void setupGameLoop() {
@@ -170,6 +192,7 @@ public class LevelController {
         simulateButton.setText("Simulate");
         gameLoop.stop();
         initializeWorld();
+        createfixedItems();
         renderWorld();
     }
 
