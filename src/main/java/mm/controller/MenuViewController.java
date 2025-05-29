@@ -17,6 +17,9 @@ public class MenuViewController {
     @FXML
     private Button levelOneBtn;
 
+    @FXML
+    private Button levelTwoBtn;
+
     private NavigationService navigationService;
 
     /**
@@ -32,6 +35,7 @@ public class MenuViewController {
     private void initialize() {
         editorBtn.setOnAction(event -> navigationService.showLevelEditor());
         exitBtn.setOnAction(event -> System.exit(0));
-        levelOneBtn.setOnAction(event -> navigationService.showLevel());
+        levelOneBtn.setOnAction(event -> navigationService.showLevel("levelOne"));
+        levelTwoBtn.setOnAction(event -> navigationService.showLevel("levelTwo"));
     }
 }

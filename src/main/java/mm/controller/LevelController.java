@@ -40,6 +40,7 @@ public class LevelController {
     private PhysicsRenderer physicsRenderer;
     private PhysicsFactory physicsFactory;
     private GridRenderer gridRenderer;
+    private String currentLevelName;
 
     @FXML
     private void initialize() {
@@ -54,7 +55,6 @@ public class LevelController {
 
             initializeWorld();
             initializeControls();
-            initializeItemTypes();
             setupGameLoop();
 
             // Zeichne initial einmal
@@ -111,8 +111,17 @@ public class LevelController {
         simulationCanvas.setOnMouseClicked(e -> handleCanvasClick(e));
     }
 
+    //Setter für currentLevelName
+    public void setCurrentLevelName(String levelName){
+        this.currentLevelName = levelName;
+        initializeItemTypes();
+    }
+
     private void initializeItemTypes() {
-        Level level = levelService.loadLevel("levelOne");
+        if(currentLevelName  == null){
+            throw new IllegalStateException("Levelname wurde nicht gesetzt");
+        }
+        Level level = levelService.loadLevel(currentLevelName);
 
         itemTypeList.getItems().addAll(level.getAllowedItems());
         itemTypeList.getSelectionModel().selectFirst();

@@ -13,5 +13,6 @@
     <Button fx:id="editorBtn" layoutX="325" layoutY="450" prefHeight="80" prefWidth="290" styleClass="game-button" text="Editor Modus" />
 
     <Button fx:id="exitBtn" layoutX="700" layoutY="525" prefHeight="50" prefWidth="150" styleClass="game-button" text="End Game!" />
-   <Button fx:id="levelOneBtn" layoutX="325.0" layoutY="245.0" mnemonicParsing="false" prefHeight="50.0" prefWidth="185.0" text="Level 1" />
+   <Button fx:id="levelOneBtn" layoutX="191.0" layoutY="233.0" mnemonicParsing="false" prefHeight="50.0" prefWidth="190.0" styleClass="game-button" text="Level 1" />
+   <Button fx:id="levelTwoBtn" layoutX="395.0" layoutY="233.0" mnemonicParsing="false" prefHeight="50.0" prefWidth="190.0" styleClass="game-button" text="Level 2" />
 </AnchorPane>

@@ -1,0 +1,41 @@
+{
+  "levelId": 2,
+  "unlocked": true,
+  "allowedItems": [
+    "TENNIS_BALL",
+    "BOX",
+    "LOG",
+    "DOMINO"
+  ],
+  "items": [
+    {
+      "type": "BOX",
+      "x": 4.5,
+      "y": 3.0,
+      "id": "platform1",
+      "properties": { "material": "wood", "friction": 0.8 }
+    },
+    {
+      "type": "SOCCER_BALL",
+      "x": 1.5,
+      "y": 2.0,
+      "id": "goalBall",
+      "properties": { "restitution": 0.7 }
+    },
+    {
+      "type": "WIN_ZONE",
+      "x": 8.0,
+      "y": 5.0,
+      "width": 1.0,
+      "height": 1.0,
+      "targetId": "goalBall"
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 3.0,
+      "y": 2.5,
+      "width": 2.0,
+      "height": 0.5
+    }
+  ]
+}

@@ -91,21 +91,14 @@ public class FXMLViewFactory {
         }
     }
 
-    public Scene createLevel(){
+    public Scene createLevel(String levelName){
         try {
-            System.out.println("Versuche Level.fxml zu laden...");
-            URL resourceUrl = getClass().getResource("/fxml/Level.fxml");
-            System.out.println("Resource URL: " + resourceUrl);
-
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
-            System.out.println("FXML Loader erstellt");
-
             Parent root = loader.load();
-            System.out.println("FXML erfolgreich geladen");
-
 
             LevelController controller = loader.getController();
             controller.setNavigationService(navigationService);
+            controller.setCurrentLevelName(levelName);
 
             Scene scene = new Scene(root);
             scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());

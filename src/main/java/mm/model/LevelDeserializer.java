@@ -9,6 +9,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/*
+ * Klasse um unsere json Datei zu zerteilen
+ * brauchen wir nur solange wir noch daran arbeiten einzelne Elemente zu übernehmen
+  */
+
 public class LevelDeserializer extends JsonDeserializer<Level> {
     @Override
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {

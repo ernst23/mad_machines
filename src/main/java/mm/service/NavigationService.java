@@ -1,5 +1,6 @@
 package mm.service;
 
+import javafx.scene.Scene;
 import javafx.stage.Stage;
 import mm.view.FXMLViewFactory;
 
@@ -45,7 +46,8 @@ public class NavigationService {
     /**
      * Show Level Screen
      */
-    public void showLevel(){
-        primaryStage.setScene(FXMLViewFactory.createLevel());
+    public void showLevel(String levelName){
+        Scene scene = FXMLViewFactory.createLevel(levelName);
+        primaryStage.setScene(scene);
     }
 }

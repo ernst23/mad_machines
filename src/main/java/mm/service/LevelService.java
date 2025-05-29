@@ -9,6 +9,19 @@ import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
+/**
+ * The LevelService class is responsible for loading game levels from JSON files
+ * and deserializing them into Level objects. Each level file must be stored within
+ * the designated directory and follow the expected JSON structure aligned with the
+ * Level class's schema.
+ *
+ * This service uses Jackson's ObjectMapper library for JSON deserialization,
+ * and it suppresses errors for unknown JSON properties to allow better forward compatibility.
+ *
+ * The loadLevel method retrieves and deserializes the corresponding level file based on the
+ * provided level name. If the level file cannot be located or deserialization fails,
+ * an exception is thrown to signal the failure.
+ */
 public class LevelService {
     public Level loadLevel(String levelName) {
         try {
@@ -19,27 +32,12 @@ public class LevelService {
             if (inputStream == null) {
                 throw new FileNotFoundException("Level-Datei nicht gefunden: " + levelName + ".json");
             }
-            // Debug: JSON-Inhalt ausgeben
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-            StringBuilder content = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                content.append(line);
-            }
-            System.out.println("JSON-Inhalt: " + content.toString());
 
-
-            // Neuen InputStream erstellen, da der alte verbraucht wurde
-            inputStream = getClass().getResourceAsStream("/level/" + levelName + ".json");
-            Level level = mapper.readValue(inputStream, Level.class);
-            System.out.println("Level geladen mit allowedItems: " + level.getAllowedItems());
-            return level;
+            return mapper.readValue(inputStream, Level.class);
 
         } catch (Exception e) {
-            System.err.println("Detaillierter Fehler beim Laden des Levels: " + e.getMessage());
-            e.printStackTrace();
-
             throw new RuntimeException("Failed to load level: " + levelName, e);
         }
+
     }
 }
