@@ -3,16 +3,20 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 
-<AnchorPane prefHeight="600" prefWidth="900" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/17.0.12" fx:controller="mm.controller.StartScreenController">
+<AnchorPane prefHeight="600" prefWidth="900" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.controller.StartScreenController">
 
     <ImageView fx:id="backgroundImage" fitHeight="600" fitWidth="900">
         <Image url="@../assets/TexturePack1/StartScreenBackground.png" />
     </ImageView>
 
-    <Button fx:id="playButton" layoutX="392.0" layoutY="487.0" prefHeight="37.0" prefWidth="116.0" text="Play Game!" />
+    <Button fx:id="playButton" layoutX="361.0" layoutY="485.0" prefHeight="50.0" prefWidth="178.0" styleClass="game-button" text="PLAY GAME!" textFill="WHITE">
+      <font>
+         <Font name="Poppins ExtraBold" size="21.0" />
+      </font></Button>
 
-    <Button fx:id="themeButton" layoutX="325" layoutY="550" prefHeight="50" prefWidth="200" text="TexturePack1" />
+    <Button fx:id="themeButton" layoutX="56.0" layoutY="510.0" prefHeight="50" prefWidth="200"  text="TexturePack1" />
 
 
 </AnchorPane>
