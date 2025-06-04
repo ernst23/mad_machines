@@ -19,21 +19,26 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         JsonNode node = p.getCodec().readTree(p);
         Level level = new Level();
-        
+
+        // allowedItems als Liste von AllowedItem
         JsonNode allowedItemsNode = node.get("allowedItems");
-        List<ItemType> allowedItems = new ArrayList<>();
+        List<Item> allowedItems = new ArrayList<>();
         if (allowedItemsNode != null && allowedItemsNode.isArray()) {
-            allowedItemsNode.forEach(itemNode -> {
-                allowedItems.add(ItemType.valueOf(itemNode.asText()));
-            });
+            for (JsonNode itemNode : allowedItemsNode) {
+                if (itemNode.has("type") && itemNode.has("amount")) {
+                    ItemType type = ItemType.valueOf(itemNode.get("type").asText());
+                    int amount = itemNode.get("amount").asInt();
+                    allowedItems.add(new Item(type, amount));
+                }
+            }
         }
         level.setAllowedItems(allowedItems);
 
+        // items auslesen (bleibt wie gehabt)
         JsonNode fixedItemsNode = node.get("items");
         List<Item> fixedItems = new ArrayList<>();
         if (fixedItemsNode != null && fixedItemsNode.isArray()) {
             fixedItemsNode.forEach(itemNode -> {
-                // Erstelle ein neues Item-Objekt für jeden Eintrag
                 Item item = new Item();
                 if (itemNode.has("type")) {
                     item.setItemType(ItemType.valueOf(itemNode.get("type").asText()));
@@ -51,7 +56,6 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             });
         }
 
-
-            return level;
+        return level;
     }
 }

@@ -2,9 +2,16 @@
   "levelId": 1,
   "unlocked": true,
   "allowedItems": [
-    "SOCCER_BALL",
-    "BOX",
-    "LOG"
+    {
+      "type": "SOCCER_BALL", "amount": 5
+    },
+    {
+      "type": "BOX", "amount": 4
+    },
+    {
+      "type": "LOG", "amount": 3
+    }
+
   ],
   "items": [
     {

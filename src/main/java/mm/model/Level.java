@@ -13,8 +13,10 @@ public class Level {
     private String name;
     private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
-    private List<ItemType> allowedItems;
+    private List<Item> allowedItems;
     private List<Item> fixedItems;
+    private List<Item> placedItems = new ArrayList<>();
+
 
 
 
@@ -102,14 +104,14 @@ public class Level {
      *
      * @return allowed Items
      */
-    public List<ItemType> getAllowedItems() {
+    public List<Item> getAllowedItems() {
         return allowedItems;
     }
 
     /**
      * Setter allowedItems
      */
-    public void setAllowedItems(List<ItemType> allowedItems) {
+    public void setAllowedItems(List<Item> allowedItems) {
         this.allowedItems = allowedItems;
     }
 
@@ -124,5 +126,17 @@ public class Level {
 
         fixedItems.add(item);
     }
+
+    public List<Item> getPlacedItems() {
+        return placedItems;
+    }
+
+    public void addPlacedItem(Item item) {
+        if (placedItems == null) {
+            placedItems = new ArrayList<>();
+        }
+        placedItems.add(item);
+    }
+
 
 }

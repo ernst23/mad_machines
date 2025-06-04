@@ -1,6 +1,8 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
@@ -17,10 +19,6 @@ import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
-
-import java.util.List;
-
-import static mm.model.ItemType.BOX;
 
 /**
  * The type Level editor controller.
@@ -46,6 +44,7 @@ public class LevelController {
     private PhysicsFactory physicsFactory;
     private GridRenderer gridRenderer;
     private String currentLevelName;
+    private Level currentLevel;
 
     @FXML
     private void initialize() {
@@ -96,7 +95,7 @@ public class LevelController {
         );
     }
 
-    private void createPhysicsObject(double screenX, double screenY, ItemType type) {
+    private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
         float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
         float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
@@ -106,6 +105,25 @@ public class LevelController {
 
         renderWorld();
     }
+
+    private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type) {
+        // Umrechnung von Bildschirm- in Physik-Koordinaten
+        float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
+        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
+
+        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
+        body.setUserData(type);
+
+        // Generiere eine eindeutige ID für das neue Item
+        String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+
+        // Füge das Item zum Level hinzu
+        Item item = new Item(type, physicsX, physicsY, itemId);
+        currentLevel.addPlacedItem(item);
+
+        renderWorld();
+    }
+
 
 
     private void initializeControls() {
@@ -124,28 +142,35 @@ public class LevelController {
     }
 
     private void initializeItemTypes() {
-        if(currentLevelName  == null){
+        if (currentLevelName == null) {
             throw new IllegalStateException("Levelname wurde nicht gesetzt");
         }
-        Level level = levelService.loadLevel(currentLevelName);
 
-        itemTypeList.getItems().addAll(level.getAllowedItems());
-        itemTypeList.getSelectionModel().selectFirst();
+        Level level = levelService.loadLevel(currentLevelName);
+        this.currentLevel = level; // merken fürs Platzieren
+
+        ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
+        for (Item allowed : level.getAllowedItems()) {
+            itemChoices.add(allowed.getType());
+        }
+
+        itemTypeList.setItems(itemChoices);
     }
 
     private void createfixedItems(){
-        if(currentLevelName  == null){
+        if(currentLevelName == null) {
             throw new IllegalStateException("Levelname wurde nicht gesetzt");
         }
         Level level = levelService.loadLevel(currentLevelName);
 
         for(Item item : level.getFixedItems()) {
-            createPhysicsObject(
-                    item.getPositionX() * PhysicsConfig.PIXELS_PER_METER, // Konvertiere von Physik- zu Bildschirmkoordinaten
-                    simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER), // Y-Koordinate umrechnen
+            createPhysicsObjectFixed(
+                    item.getPositionX() * PhysicsConfig.PIXELS_PER_METER,
+                    simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER),
                     item.getItemType()
             );
         }
+
 
     }
 
@@ -191,9 +216,26 @@ public class LevelController {
         isSimulating = false;
         simulateButton.setText("Simulate");
         gameLoop.stop();
+
+        // Welt zurücksetzen
         initializeWorld();
+
+        // Platzierte Items zurücksetzen
+        if (currentLevel.getPlacedItems() != null) {
+            currentLevel.getPlacedItems().clear();
+        }
+
+        // ItemTypeList neu befüllen - nur ein Eintrag pro Typ
+        itemTypeList.getItems().clear();
+        for (Item allowed : currentLevel.getAllowedItems()) {
+            itemTypeList.getItems().add(allowed.getType());
+        }
+
+        // Fixe Items neu erstellen
         createfixedItems();
         renderWorld();
+
+
     }
 
     private void renderWorld() {
@@ -211,10 +253,51 @@ public class LevelController {
     private void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (!isSimulating) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
-            if (selectedType != null) {
-                createPhysicsObject(e.getX(), e.getY(), selectedType);
+            if (selectedType != null && canPlaceMoreOfType(selectedType)) {
+                createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+
+                // Entferne Typ aus Liste, wenn das Limit erreicht wurde
+                if (!canPlaceMoreOfType(selectedType)) {
+                    itemTypeList.getItems().remove(selectedType);
+                    itemTypeList.getSelectionModel().clearSelection();
+                }
+            } else {
+                System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
             }
         }
+
+
+    }
+
+    private boolean canPlaceMoreOfType(ItemType type) {
+        int allowedToPlace = 0;
+        int alreadyPlaced = 0;
+
+        // Finde die erlaubte Anzahl für diesen Typ
+        for (Item allowed : currentLevel.getAllowedItems()) {
+            if (allowed.getType() == type) {
+                allowedToPlace = allowed.getAmount();
+                break;
+            }
+        }
+
+        // Zähle NUR die vom Spieler platzierten Items
+        if (currentLevel.getPlacedItems() != null) {
+            for (Item item : currentLevel.getPlacedItems()) {
+                if (item.getItemType() == type) {
+                    alreadyPlaced++;
+                }
+            }
+        }
+
+        System.out.println("Itemtyp: " + type +
+                " | Noch platzierbar: " + allowedToPlace +
+                " | Bereits platziert: " + alreadyPlaced);
+
+        return alreadyPlaced < allowedToPlace;
+
+
+
     }
 
     /**

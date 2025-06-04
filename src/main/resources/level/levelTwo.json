@@ -2,10 +2,19 @@
   "levelId": 2,
   "unlocked": true,
   "allowedItems": [
-    "TENNIS_BALL",
-    "BOX",
-    "LOG",
-    "DOMINO"
+    {
+      "type": "TENNIS_BALL", "amount": 3
+    },
+    {
+      "type": "BOX", "amount": 4
+    },
+    {
+      "type": "LOG", "amount": 2
+    },
+    {
+      "type": "DOMINO", "amount": 6
+    }
+
   ],
   "items": [
     {
