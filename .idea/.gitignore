@@ -9,4 +9,4 @@
 /dataSources/
 /dataSources.local.xml
 # defines sdk (not the same on mac and windows)
-misc.xml
+.idea/misc.xml
