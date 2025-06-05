@@ -14,6 +14,7 @@ import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
 import mm.model.physics.PhysicsFactory;
+import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 import mm.view.renderer.GridRenderer;
@@ -326,13 +327,19 @@ public class LevelController {
      * @param type    the type of the item to be created, defining its properties in the simulation
      */
     private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type) {
-        // Umrechnung von Bildschirm- in Physik-Koordinaten
-        float physicsX = (float) (screenX / PIXELS_PER_METER);
-        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PIXELS_PER_METER);
+        Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
 
-        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
+        Body body = physicsFactory.createBody(
+                physicsPos.x,
+                physicsPos.y,
+                simulationCanvas.getHeight(),
+                type
+        );
         body.setUserData(type);
-
         renderWorld();
     }
 
@@ -347,18 +354,25 @@ public class LevelController {
      * @param type    the type of the physics object to be created, defining its physical properties
      */
     private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type) {
-        // Umrechnung von Bildschirm- in Physik-Koordinaten
-        float physicsX = (float) (screenX / PIXELS_PER_METER);
-        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PIXELS_PER_METER);
+        Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
 
-        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
+        Body body = physicsFactory.createBody(
+                physicsPos.x,
+                physicsPos.y,
+                simulationCanvas.getHeight(),
+                type
+        );
         body.setUserData(type);
 
         // Generiere eine eindeutige ID für das neue Item
         String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
 
         // Füge das Item zum Level hinzu
-        Item item = new Item(type, physicsX, physicsY, itemId);
+        Item item = new Item(type, physicsPos.x, physicsPos.y, itemId);
         currentLevel.addPlacedItem(item);
 
         renderWorld();
@@ -649,26 +663,26 @@ public class LevelController {
             Object userData = body.getUserData();
             if (userData instanceof ItemType && userData == ItemType.NO_PLACE_ZONE) {
                 Vec2 position = body.getPosition();
-                float worldX = (float) (x / PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - y) / PIXELS_PER_METER);
+                Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(
+                        x,
+                        y,
+                        simulationCanvas.getHeight()
+                );
 
                 ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
                 if (selectedType == ItemType.BUCKET) {
-                    // Berechne die Kollision basierend auf der gesamten Höhe des Eimers
                     float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
                     float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
 
-                    // Prüfe die Kollision mit der Zone, berücksichtige dabei die volle Höhe des Eimers
-                    if (Math.abs(worldX - position.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
-                            Math.abs((worldY + totalHeight / 2) - position.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2)) {
+                    if (Math.abs(worldPos.x - position.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
+                            Math.abs((worldPos.y + totalHeight / 2) - position.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2)) {
                         return true;
                     }
                 } else {
-                    // Standardprüfung für andere Objekte
-                    float halfWidth = (width / PIXELS_PER_METER) / 2;
-                    float halfHeight = (height / PIXELS_PER_METER) / 2;
-                    if (Math.abs(worldX - position.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
-                            Math.abs(worldY - position.y) < (PhysicsConfig.ZONE_SIZE + halfHeight)) {
+                    float halfWidth = (width / PhysicsConfig.PIXELS_PER_METER) / 2;
+                    float halfHeight = (height / PhysicsConfig.PIXELS_PER_METER) / 2;
+                    if (Math.abs(worldPos.x - position.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
+                            Math.abs(worldPos.y - position.y) < (PhysicsConfig.ZONE_SIZE + halfHeight)) {
                         return true;
                     }
                 }
