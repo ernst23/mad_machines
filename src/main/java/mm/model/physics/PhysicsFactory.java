@@ -223,7 +223,8 @@ public class PhysicsFactory {
         // Konstanten für den Eimer
         float width = PhysicsConfig.BUCKET_WIDTH;
         float height = PhysicsConfig.BUCKET_HEIGHT;
-        float thickness = 0.2f; // Wandstärke
+        float thickness = PhysicsConfig.BUCKET_WALL_THICKNESS;
+
 
         // Boden
         PolygonShape bottom = new PolygonShape();
