@@ -23,6 +23,8 @@ public class Item {
     private Map<String, Object> properties = new HashMap<>();
     private ItemType type;
     private int amount;
+    private String targetId;  // für WIN_ZONE
+
 
     /**
      * Instantiates a new Item.
@@ -218,7 +220,6 @@ public class Item {
     }
 
 
-
     public ItemType getType() {
         return type;
     }
@@ -234,5 +235,14 @@ public class Item {
     public void setAmount(int amount) {
         this.amount = amount;
     }
+
+    public String getTargetId() {
+        return targetId;
+    }
+
+    public void setTargetId(String targetId) {
+        this.targetId = targetId;
+    }
+
 
 }

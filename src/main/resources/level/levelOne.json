@@ -48,17 +48,18 @@
     },
     {
       "type": "SOCCER_BALL",
-      "x": 1.5,
-      "y": 2.0,
+      "x": 8.0,
+      "y": 8.0,
       "id": "goalBall"
     },
     {
       "type": "WIN_ZONE",
       "x": 8.0,
-      "y": 5.0,
+      "y": 2.0,
       "width": 1.0,
       "height": 1.0,
-      "targetId": "goalBall"
+      "targetId": "goalBall",
+      "id": "winZone1"
     },
     {
       "type": "NO_PLACE_ZONE",

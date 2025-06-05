@@ -1,10 +1,12 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import mm.config.PhysicsConfig;
@@ -48,6 +50,13 @@ public class LevelController {
     private String currentLevelName;
     private Level currentLevel;
 
+    private static final long MAX_SIMULATION_TIME = 10_000; // 10 Sekunden
+    private long simulationStartTime;
+    private AnimationTimer timerAnimation;
+    private static final long REST_DURATION = 1000; // 1 Sekunde Ruhezeit
+    private Long restStartTime = null;
+
+
     @FXML
     private void initialize() {
         try {
@@ -62,6 +71,7 @@ public class LevelController {
             initializeWorld();
             initializeControls();
             setupGameLoop();
+            setupTimerAnimation();
 
             // Zeichne initial einmal
             renderWorld();
@@ -86,6 +96,69 @@ public class LevelController {
         // Erstelle Boden
         createGround();
     }
+
+    private void setupTimerAnimation() {
+        timerAnimation = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (isSimulating) {
+                    long elapsedTime = System.currentTimeMillis() - simulationStartTime;
+                    long remainingTime = Math.max(0, (MAX_SIMULATION_TIME - elapsedTime) / 1000);
+                    simulateButton.setText("Simulation (" + remainingTime + "s)");
+
+                    if (elapsedTime >= MAX_SIMULATION_TIME) {
+                        handleTimeOut();
+                    }
+
+                    // Prüfe auf "Ruhe"-Zustand
+                    if (isWorldAtRest()) {
+                        if (restStartTime == null) {
+                            restStartTime = System.currentTimeMillis();
+                        } else if (System.currentTimeMillis() - restStartTime >= REST_DURATION) {
+                            stopSimulation();
+                            checkWinCondition();
+                        }
+                    } else {
+                        restStartTime = null;
+                    }
+                }
+            }
+        };
+    }
+
+
+    private boolean isWorldAtRest() {
+        Body body = world.getBodyList();
+        while (body != null) {
+            if (body.getLinearVelocity().lengthSquared() > 0.01f ||
+                    Math.abs(body.getAngularVelocity()) > 0.01f) {
+                return false;
+            }
+            body = body.getNext();
+        }
+        return true;
+    }
+
+    private void handleTimeOut() {
+        stopSimulation();
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Nicht geschafft");
+            alert.setHeaderText("Leider nicht gewonnen");
+            alert.setContentText("Die Zeit ist abgelaufen. Versuchen Sie es noch einmal!");
+            alert.showAndWait();
+            resetSimulation();
+        });
+    }
+
+
+    private void stopSimulation() {
+        isSimulating = false;
+        gameLoop.stop();
+        timerAnimation.stop();
+        simulateButton.setText("Simulate");
+    }
+
 
     private void createGround() {
         float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
@@ -205,18 +278,22 @@ public class LevelController {
     private void toggleSimulation() {
         isSimulating = !isSimulating;
         if (isSimulating) {
-            simulateButton.setText("Pause");
+            simulationStartTime = System.currentTimeMillis();
+            restStartTime = null;  // Reset der Ruhezeit
+            simulateButton.setText("Simulation (10s)");
             gameLoop.start();
+            timerAnimation.start();
         } else {
             simulateButton.setText("Simulate");
             gameLoop.stop();
+            timerAnimation.stop();
         }
     }
 
+
     private void resetSimulation() {
-        isSimulating = false;
-        simulateButton.setText("Simulate");
-        gameLoop.stop();
+        stopSimulation();
+        restStartTime = null;
 
         // Welt zurücksetzen
         initializeWorld();
@@ -387,6 +464,101 @@ public class LevelController {
         }
         return false;
     }
+
+
+    private void checkWinCondition() {
+        // Die Überprüfung in eine separate Methode auslagern
+        WinCheckResult result = checkWinStatus();
+
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+            if (result.isWin()) {
+                alert.setTitle("Level geschafft!");
+                alert.setHeaderText("Glückwunsch!");
+                alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
+            } else {
+                alert.setTitle("Nicht geschafft");
+                alert.setHeaderText("Leider nicht gewonnen");
+                alert.setContentText("Versuch es noch einmal!");
+            }
+
+            alert.showAndWait();
+            resetSimulation();
+        });
+    }
+
+    private static class WinCheckResult {
+        private final boolean isWin;
+
+        public WinCheckResult(boolean isWin) {
+            this.isWin = isWin;
+        }
+
+        public boolean isWin() {
+            return isWin;
+        }
+    }
+
+    private WinCheckResult checkWinStatus() {
+        Body winZoneBody = null;
+        Body targetBody = null;
+        String targetId = null;
+
+        // Erst die WIN_ZONE und deren targetId finden
+        for (Item item : currentLevel.getFixedItems()) {
+            if (item.getItemType() == ItemType.WIN_ZONE) {
+                targetId = item.getTargetId();
+                break;
+            }
+        }
+
+        // Finde die entsprechenden Bodies
+        Body body = world.getBodyList();
+        while (body != null) {
+            if (body.getUserData() == ItemType.WIN_ZONE) {
+                winZoneBody = body;
+            } else if (body.getUserData() == ItemType.SOCCER_BALL) {
+                targetBody = body;
+            }
+            body = body.getNext();
+        }
+
+        return new WinCheckResult(winZoneBody != null &&
+                targetBody != null &&
+                isBodyInWinZone(targetBody, winZoneBody));
+    }
+
+
+    private boolean isBodyInWinZone(Body targetBody, Body winZoneBody) {
+        Vec2 winZonePos = winZoneBody.getPosition();
+        Vec2 targetPos = targetBody.getPosition();
+
+        // Größe der Win-Zone aus dem Level holen
+        float zoneWidth = PhysicsConfig.ZONE_SIZE;
+        float zoneHeight = PhysicsConfig.ZONE_SIZE;
+        // Größe der Win-Zone aus dem Level holen
+        for (Item item : currentLevel.getFixedItems()) {
+            if (item.getItemType() == ItemType.WIN_ZONE) {
+                // Fallback auf Standardwerte, wenn width oder height null sind
+                zoneWidth = (item.getWidth() != null) ? item.getWidth() : PhysicsConfig.ZONE_SIZE;
+                zoneHeight = (item.getHeight() != null) ? item.getHeight() : PhysicsConfig.ZONE_SIZE;
+                break;
+            }
+        }
+
+
+        // Prüfe ob das Zielobjekt innerhalb der Win-Zone ist
+        return Math.abs(targetPos.x - winZonePos.x) < zoneWidth / 2 &&
+                Math.abs(targetPos.y - winZonePos.y) < zoneHeight / 2;
+    }
+
+
+    private void unlockNextLevel() {
+        int nextLevelId = currentLevel.getLevelId() + 1;
+        // TODO: Speichere den Fortschritt
+    }
+
 
     /**
      * Sets navigation service.

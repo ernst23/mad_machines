@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.ArrayList;
 import java.util.List;
+
 @JsonDeserialize(using = LevelDeserializer.class)
 
 /**
@@ -16,8 +17,7 @@ public class Level {
     private List<Item> allowedItems;
     private List<Item> fixedItems;
     private List<Item> placedItems = new ArrayList<>();
-
-
+    private int levelId;
 
 
     // Hinzufügen eines parameterlosen Konstruktors für Jackson
@@ -115,11 +115,11 @@ public class Level {
         this.allowedItems = allowedItems;
     }
 
-    public List<Item> getFixedItems(){
+    public List<Item> getFixedItems() {
         return fixedItems;
     }
 
-    public void addFixedItems(Item item){
+    public void addFixedItems(Item item) {
         if (fixedItems == null) {  // Zusätzliche Sicherheit
             fixedItems = new ArrayList<>();
         }
@@ -138,5 +138,8 @@ public class Level {
         placedItems.add(item);
     }
 
+    public int getLevelId() {
+        return levelId;
+    }
 
 }
