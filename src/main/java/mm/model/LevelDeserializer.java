@@ -64,7 +64,13 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         }
         level.setName(levelName);
 
-
+        //Status (locked) des Levels auslesen
+        JsonNode statusNode = node.get("unlocked");
+        boolean unlocked = false;
+        if (statusNode != null && statusNode.isBoolean()) {
+            unlocked = statusNode.asBoolean();
+        }
+        level.setUnlocked(unlocked);
 
         return level;
     }

@@ -10,9 +10,15 @@
         <Image url="@../assets/MenuBackground.png" />
     </ImageView>
 
+    <ScrollPane fx:id="scrollPane" fitToWidth="true" layoutX="119.0" layoutY="219.0" prefHeight="197.0" prefViewportHeight="400" prefWidth="664.0" VBox.vgrow="ALWAYS">
+        <TilePane fx:id="tilePane" hgap="10" prefColumns="3" style="-fx-padding: 10;" vgap="10">
+        </TilePane>
+    </ScrollPane>
+
+
     <Button fx:id="editorBtn" layoutX="325" layoutY="450" prefHeight="80" prefWidth="290" styleClass="game-button" text="Editor Modus" />
 
     <Button fx:id="exitBtn" layoutX="700" layoutY="525" prefHeight="50" prefWidth="150" styleClass="game-button" text="End Game!" />
 
-   <HBox fx:id="levelAuswahl" alignment="CENTER_LEFT" layoutX="180.0" layoutY="222.0" prefHeight="159.0" prefWidth="540.0" spacing="20.0" />
+
 </AnchorPane>
