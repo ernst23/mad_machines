@@ -479,6 +479,7 @@ public class LevelController {
                 alert.setTitle("Level geschafft!");
                 alert.setHeaderText("Glückwunsch!");
                 alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
+                levelService.unlockNextLevel(currentLevel.getLevelId()); //Unlock des nächsten Levels im LevelService
             } else {
                 alert.setTitle("Nicht geschafft");
                 alert.setHeaderText("Leider nicht gewonnen");
@@ -488,12 +489,6 @@ public class LevelController {
             alert.showAndWait();
             resetSimulation();
         });
-    }
-
-
-    private void unlockNextLevel() {
-        int nextLevelId = currentLevel.getLevelId() + 1;
-        // TODO: Speichere den Fortschritt
     }
 
 
