@@ -41,6 +41,8 @@ public class LevelController {
 
     private LevelService levelService;
     private NavigationService navigationService;
+    private WinConditionChecker winConditionChecker;
+
     private World world;
     private boolean isSimulating = false;
     private AnimationTimer gameLoop;
@@ -63,6 +65,7 @@ public class LevelController {
             System.out.println("LevelController Initialisierung startet");
 
             levelService = new LevelService();
+            winConditionChecker = new WinConditionChecker();
 
             // Binde die Canvas-Größe an den Parent (StackPane) mit etwas Abstand
             simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
@@ -467,8 +470,7 @@ public class LevelController {
 
 
     private void checkWinCondition() {
-        // Die Überprüfung in eine separate Methode auslagern
-        WinCheckResult result = checkWinStatus();
+        WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel);
 
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -486,71 +488,6 @@ public class LevelController {
             alert.showAndWait();
             resetSimulation();
         });
-    }
-
-    private static class WinCheckResult {
-        private final boolean isWin;
-
-        public WinCheckResult(boolean isWin) {
-            this.isWin = isWin;
-        }
-
-        public boolean isWin() {
-            return isWin;
-        }
-    }
-
-    private WinCheckResult checkWinStatus() {
-        Body winZoneBody = null;
-        Body targetBody = null;
-        String targetId = null;
-
-        // Erst die WIN_ZONE und deren targetId finden
-        for (Item item : currentLevel.getFixedItems()) {
-            if (item.getItemType() == ItemType.WIN_ZONE) {
-                targetId = item.getTargetId();
-                break;
-            }
-        }
-
-        // Finde die entsprechenden Bodies
-        Body body = world.getBodyList();
-        while (body != null) {
-            if (body.getUserData() == ItemType.WIN_ZONE) {
-                winZoneBody = body;
-            } else if (body.getUserData() == ItemType.SOCCER_BALL) {
-                targetBody = body;
-            }
-            body = body.getNext();
-        }
-
-        return new WinCheckResult(winZoneBody != null &&
-                targetBody != null &&
-                isBodyInWinZone(targetBody, winZoneBody));
-    }
-
-
-    private boolean isBodyInWinZone(Body targetBody, Body winZoneBody) {
-        Vec2 winZonePos = winZoneBody.getPosition();
-        Vec2 targetPos = targetBody.getPosition();
-
-        // Größe der Win-Zone aus dem Level holen
-        float zoneWidth = PhysicsConfig.ZONE_SIZE;
-        float zoneHeight = PhysicsConfig.ZONE_SIZE;
-        // Größe der Win-Zone aus dem Level holen
-        for (Item item : currentLevel.getFixedItems()) {
-            if (item.getItemType() == ItemType.WIN_ZONE) {
-                // Fallback auf Standardwerte, wenn width oder height null sind
-                zoneWidth = (item.getWidth() != null) ? item.getWidth() : PhysicsConfig.ZONE_SIZE;
-                zoneHeight = (item.getHeight() != null) ? item.getHeight() : PhysicsConfig.ZONE_SIZE;
-                break;
-            }
-        }
-
-
-        // Prüfe ob das Zielobjekt innerhalb der Win-Zone ist
-        return Math.abs(targetPos.x - winZonePos.x) < zoneWidth / 2 &&
-                Math.abs(targetPos.y - winZonePos.y) < zoneHeight / 2;
     }
 
 
