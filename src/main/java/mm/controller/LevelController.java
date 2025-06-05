@@ -25,7 +25,10 @@ import org.jbox2d.dynamics.World;
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
 /**
- * The type Level editor controller.
+ * The LevelController class is responsible for managing the logic and behavior of a single level
+ * within the simulation, including rendering, simulation control, and user interactions.
+ * This class handles the initialization of game components, physics simulation, user interface,
+ * and interactions with services for navigation and level management.
  */
 public class LevelController {
     @FXML
@@ -59,6 +62,19 @@ public class LevelController {
     private Long restStartTime = null;
 
 
+    /**
+     * Initializes the LevelController and sets up the necessary components, bindings,
+     * and configurations for the physics simulation and game logic.
+     * <p>
+     * This method performs the following tasks:
+     * 1. Initializes the level service and win condition checker.
+     * 2. Sets the default dimensions for the simulation canvas using predefined constants.
+     * 3. Invokes the initialization methods for the physical simulation world,
+     * user controls, game loop, and timer-based animation.
+     * 4. Renders the initial state of the simulation.
+     * <p>
+     * If an error occurs during initialization, the exception is logged to the console.
+     */
     @FXML
     private void initialize() {
         try {
@@ -71,8 +87,8 @@ public class LevelController {
 
             initializeWorld();
             initializeControls();
-            setupGameLoop();
-            setupTimerAnimation();
+            setupPhysicsSimulationLoop();
+            setupSimulationTimer();
 
             // Zeichne initial einmal
             renderWorld();
@@ -84,6 +100,25 @@ public class LevelController {
 
     }
 
+    /**
+     * Initializes the physics simulation world and associated renderers and factories
+     * necessary for rendering and managing physics objects in the simulation.
+     * <p>
+     * The method performs the following tasks:
+     * <p>
+     * 1. Creates a new instance of the physics simulation world with the gravity
+     * configuration specified in the {@link PhysicsConfig}.
+     * <p>
+     * 2. Initializes the grid renderer and physics renderer using the graphics
+     * context of the simulation canvas, enabling the rendering of visual elements
+     * like the simulation grid and physics objects.
+     * <p>
+     * 3. Creates an instance of the {@code PhysicsFactory} for managing the creation
+     * and setup of physics objects in the world.
+     * <p>
+     * 4. Sets up the ground object, which serves as the static base in the simulation.
+     * This is achieved by invoking the {@code createGround()} method.
+     */
     private void initializeWorld() {
         world = new World(PhysicsConfig.GRAVITY);
 
@@ -95,6 +130,65 @@ public class LevelController {
         // Boden zeichnen
         createGround();
     }
+
+    /**
+     * Configures and initializes the physics simulation loop for the game.
+     * The method sets up an animation timer that processes the physics simulation
+     * and rendering periodically. The loop applies necessary forces to specific
+     * objects in the physics world (e.g., balloons) and updates the simulation
+     * state by stepping through the physics engine.
+     * <p>
+     * The following operations are performed within the loop:
+     * - Iterates over all bodies in the physics world.
+     * - Identifies balloon-type objects and applies an upward force based on their mass
+     * and the gravity in the physics world.
+     * - Advances the simulation by invoking the physics world step method with
+     * predefined step, velocity iteration, and position iteration values.
+     * - Calls the method to render the updated state of the physics world.
+     * <p>
+     * The simulation runs only when the `isSimulating` condition is true.
+     */
+    private void setupPhysicsSimulationLoop() {
+        gameLoop = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (!isSimulating) return;
+
+                updateBalloons();
+                updatePhysics();
+                renderWorld();
+            }
+        };
+    }
+
+    private void updateBalloons() {
+        Body body = world.getBodyList();
+        while (body != null) {
+            applyBalloonForceIfNeeded(body);
+            body = body.getNext();
+        }
+    }
+
+    private void applyBalloonForceIfNeeded(Body body) {
+        if (body.getUserData() != ItemType.BALLOON) return;
+
+        float mass = body.getMass();
+        float upForce = calculateBalloonForce(mass);
+        body.applyForceToCenter(new Vec2(0, upForce));
+    }
+
+    private float calculateBalloonForce(float mass) {
+        return mass * Math.abs(world.getGravity().y) * 1.5f;
+    }
+
+    private void updatePhysics() {
+        world.step(
+                PhysicsConfig.PHYSICS_STEP,
+                PhysicsConfig.VELOCITY_ITERATIONS,
+                PhysicsConfig.POSITION_ITERATIONS
+        );
+    }
+
 
     /**
      * Sets up and initializes the timer-based animation that tracks the simulation progress,
@@ -111,39 +205,64 @@ public class LevelController {
      * simulation and validates win conditions.
      * 4. Resets the resting state timer if the world is no longer at rest.
      */
-    private void setupTimerAnimation() {
+    private void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (isSimulating) {
-                    long elapsedTime = System.currentTimeMillis() - simulationStartTime;
-                    long remainingTime = Math.max(0, (MAX_SIMULATION_TIME - elapsedTime) / 1000);
-                    simulateButton.setText("Simulation (" + remainingTime + "s)");
+                if (!isSimulating) return;
 
-                    if (elapsedTime >= MAX_SIMULATION_TIME) {
-                        stopSimulation();
-                        checkWinCondition(true); // Timeout
-                    }
-
-
-                    // Prüfe auf "Ruhe"-Zustand
-                    if (isWorldAtRest()) {
-                        if (restStartTime == null) {
-                            restStartTime = System.currentTimeMillis();
-                        } else if (System.currentTimeMillis() - restStartTime >= REST_DURATION) {
-                            stopSimulation();
-                            checkWinCondition(false); // Normale Überprüfung
-
-                        }
-                    } else {
-                        restStartTime = null;
-                    }
-                }
+                updateSimulationTime();
+                checkTimeoutCondition();
+                checkRestingState();
             }
         };
     }
 
+    private void updateSimulationTime() {
+        long elapsedTime = System.currentTimeMillis() - simulationStartTime;
+        long remainingTime = Math.max(0, (MAX_SIMULATION_TIME - elapsedTime) / 1000);
+        simulateButton.setText("Simulation (" + remainingTime + "s)");
+    }
 
+    private void checkTimeoutCondition() {
+        long elapsedTime = System.currentTimeMillis() - simulationStartTime;
+        if (elapsedTime >= MAX_SIMULATION_TIME) {
+            stopSimulation();
+            checkWinCondition(true); // Timeout
+        }
+    }
+
+    private void checkRestingState() {
+        if (!isWorldAtRest()) {
+            restStartTime = null;
+            return;
+        }
+
+        if (restStartTime == null) {
+            restStartTime = System.currentTimeMillis();
+            return;
+        }
+
+        long restingDuration = System.currentTimeMillis() - restStartTime;
+        if (restingDuration >= REST_DURATION) {
+            stopSimulation();
+            checkWinCondition(false); // Normale Überprüfung
+        }
+    }
+
+
+    /**
+     * Checks whether all bodies in the physics simulation world are at rest.
+     * <p>
+     * The method iterates through all the bodies in the simulation world and
+     * determines if their linear and angular velocities are below a small threshold.
+     * If any body is moving beyond the defined threshold, the world is considered
+     * not at rest.
+     *
+     * @return {@code true} if all bodies in the world have linear and angular
+     * velocities below the specified thresholds and are considered at rest;
+     * {@code false} otherwise.
+     */
     private boolean isWorldAtRest() {
         Body body = world.getBodyList();
         while (body != null) {
@@ -156,19 +275,15 @@ public class LevelController {
         return true;
     }
 
-    private void handleTimeOut() {
-        stopSimulation();
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Nicht geschafft");
-            alert.setHeaderText("Leider nicht gewonnen");
-            alert.setContentText("Die Zeit ist abgelaufen. Versuchen Sie es noch einmal!");
-            alert.showAndWait();
-            resetSimulation();
-        });
-    }
-
-
+    /**
+     * Stops the currently running simulation and resets the application to its pre-simulation state.
+     * <p>
+     * This method performs the following tasks:
+     * 1. Sets the {@code isSimulating} flag to {@code false}, marking the simulation as stopped.
+     * 2. Stops the game loop responsible for updating the physics simulation and rendering.
+     * 3. Stops the timer-based animation that tracks simulation progress and state changes.
+     * 4. Changes the text of the simulation button to indicate that the simulation is no longer running.
+     */
     private void stopSimulation() {
         isSimulating = false;
         gameLoop.stop();
@@ -177,6 +292,20 @@ public class LevelController {
     }
 
 
+    /**
+     * Creates the ground object in the physics simulation world.
+     * <p>
+     * This method calculates the width of the ground based on the width of the
+     * simulation canvas and a predefined scaling factor for converting pixels
+     * to meters. The ground is placed at a fixed vertical position defined
+     * in the {@link PhysicsConfig} and assigned a predefined height.
+     * <p>
+     * The ground object serves as a static base for the physics simulation
+     * and prevents other physics entities from falling off the simulation space.
+     * <p>
+     * The ground is created using the {@code createGround()} method of the
+     * {@code PhysicsFactory}, which defines its size and physical properties.
+     */
     private void createGround() {
         float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
         Body ground = physicsFactory.createGround(
@@ -187,6 +316,15 @@ public class LevelController {
         );
     }
 
+    /**
+     * Creates a physics object at a fixed position in the simulation using the specified
+     * screen coordinates and item type. The screen coordinates are converted to physics
+     * coordinates to account for the scale of the simulation.
+     *
+     * @param screenX the X coordinate on the screen where the item is to be placed
+     * @param screenY the Y coordinate on the screen where the item is to be placed
+     * @param type    the type of the item to be created, defining its properties in the simulation
+     */
     private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
         float physicsX = (float) (screenX / PIXELS_PER_METER);
@@ -198,6 +336,16 @@ public class LevelController {
         renderWorld();
     }
 
+    /**
+     * Creates a physics object at the specified screen coordinates with the given item type.
+     * Converts the screen coordinates to physics simulation coordinates and assigns a unique
+     * identifier to the created object. The object is added to the current level and rendered
+     * in the simulation.
+     *
+     * @param screenX the X coordinate on the screen where the physics object is to be created
+     * @param screenY the Y coordinate on the screen where the physics object is to be created
+     * @param type    the type of the physics object to be created, defining its physical properties
+     */
     private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
         float physicsX = (float) (screenX / PIXELS_PER_METER);
@@ -217,21 +365,52 @@ public class LevelController {
     }
 
 
+    /**
+     * Initializes the controls and their corresponding event handlers for the simulation interface.
+     * <p>
+     * This method sets up event listeners for the user interface components, enabling functionality
+     * such as simulation control, resetting the simulation, and navigating back to the main menu.
+     * <p>
+     * The following controls are configured:
+     * - The simulate button is linked to toggling the simulation state.
+     * - The reset button is tied to resetting the simulation state.
+     * - The back button navigates the user to the main menu via the navigation service.
+     * - A mouse click event on the simulation canvas invokes the method responsible for handling
+     * user interactions with the canvas.
+     * <p>
+     * The event handlers ensure that user actions on the graphical interface are correctly processed
+     * and invoke the relevant logic for simulation and navigation.
+     */
     private void initializeControls() {
         simulateButton.setOnAction(e -> toggleSimulation());
         resetButton.setOnAction(e -> resetSimulation());
         backButton.setOnAction(e -> navigationService.showMenu());
 
-        simulationCanvas.setOnMouseClicked(e -> handleCanvasClick(e));
+        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
 
+    /**
+     * Sets the name of the current level and initializes associated items.
+     * This method sets the current level's name, initializes the item types,
+     * and creates fixed items for the level. These operations depend on the
+     * level name being set.
+     *
+     * @param levelName The name of the current level to be set.
+     */
     //Setter für currentLevelName
     public void setCurrentLevelName(String levelName) {
         this.currentLevelName = levelName;
         initializeItemTypes(); //kann erst ausgefuehrt werden, wenn der Levelname gesetzt ist
-        createfixedItems();
+        createFixedItems();
     }
 
+    /**
+     * Initializes the item types for the current level. This method loads the level
+     * configuration based on the current level name, retrieves the allowed items
+     * for that level, and sets the corresponding item types into the itemTypeList.
+     *
+     * @throws IllegalStateException if the current level name has not been set.
+     */
     private void initializeItemTypes() {
         if (currentLevelName == null) {
             throw new IllegalStateException("Levelname wurde nicht gesetzt");
@@ -248,7 +427,14 @@ public class LevelController {
         itemTypeList.setItems(itemChoices);
     }
 
-    private void createfixedItems() {
+    /**
+     * Creates fixed items for the current level based on the defined fixed items
+     * in the level configuration. This method retrieves all fixed items from the
+     * current level and creates their corresponding physics objects within the simulation.
+     *
+     * @throws IllegalStateException if the current level name is not set.
+     */
+    private void createFixedItems() {
         if (currentLevelName == null) {
             throw new IllegalStateException("Levelname wurde nicht gesetzt");
         }
@@ -265,32 +451,6 @@ public class LevelController {
 
     }
 
-    private void setupGameLoop() {
-        gameLoop = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (isSimulating) {
-                    // Aktualisiere Ballons
-                    Body body = world.getBodyList();
-                    while (body != null) {
-                        if (body.getUserData() == ItemType.BALLOON) {
-                            float mass = body.getMass();
-                            float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);
-                            body.applyForceToCenter(new Vec2(0, upForce));
-                        }
-                        body = body.getNext();
-                    }
-
-                    world.step(
-                            PhysicsConfig.PHYSICS_STEP,
-                            PhysicsConfig.VELOCITY_ITERATIONS,
-                            PhysicsConfig.POSITION_ITERATIONS
-                    );
-                    renderWorld();
-                }
-            }
-        };
-    }
 
     private void toggleSimulation() {
         isSimulating = !isSimulating;
@@ -327,7 +487,7 @@ public class LevelController {
         }
 
         // Fixe Items neu erstellen
-        createfixedItems();
+        createFixedItems();
         renderWorld();
 
 
@@ -346,76 +506,104 @@ public class LevelController {
 
 
     /**
-     * Handles the mouse click event on the canvas. This method determines the selected item type,
-     * calculates its dimensions based on its type, and places the object on the canvas if the placement
-     * is valid. If the maximum allowable number of items of that type has been reached or the placement
-     * is within a restricted area, the placement will not occur.
+     * Handles the logic for processing a click event on the canvas. Verifies if the selected item
+     * type can be placed at the clicked position, checks boundaries and placement restrictions,
+     * and creates the physics object at the specified location if placement is allowed.
      *
-     * @param e the MouseEvent triggered when the user clicks on the canvas
+     * @param e the MouseEvent object containing details of the canvas click, including the
+     *          position of the click.
      */
     private void handleCanvasClick(javafx.scene.input.MouseEvent e) {
-        if (!isSimulating) {
-            ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
-            if (selectedType != null && canPlaceMoreOfType(selectedType)) {
-                // Hole die korrekten Dimensionen aus PhysicsConfig basierend auf dem ItemType
-                float width = 0;
-                float height = 0;
+        if (isSimulating) {
+            return;
+        }
 
-                switch (selectedType) {
-                    case TENNIS_BALL:
-                        width = height = 2 * PhysicsConfig.TENNIS_BALL_RADIUS;
-                        break;
-                    case SOCCER_BALL:
-                        width = height = 2 * PhysicsConfig.SOCCER_BALL_RADIUS;
-                        break;
-                    case BOWLING_BALL:
-                        width = height = 2 * PhysicsConfig.BOWLING_BALL_RADIUS;
-                        break;
-                    case BALLOON:
-                        width = height = 2 * PhysicsConfig.BALLOON_RADIUS;
-                        break;
-                    case LOG:
-                        width = height = 2 * PhysicsConfig.LOG_RADIUS; // Für kreisförmige Objekte Durchmesser = 2 * Radius
-                        break;
-                    case PLANK:
-                        width = PhysicsConfig.PLANK_WIDTH;
-                        height = PhysicsConfig.PLANK_HEIGHT;
-                        break;
-                    case BOX:
-                        width = height = PhysicsConfig.BOX_SIZE;
-                        break;
-                    case DOMINO:
-                        width = PhysicsConfig.DOMINO_WIDTH;
-                        height = PhysicsConfig.DOMINO_HEIGHT;
-                        break;
-                    case BUCKET:
-                        // Berücksichtige die zusätzliche Breite durch die Wanddicke
-                        width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
-                        height = PhysicsConfig.BUCKET_HEIGHT;
-                        break;
+        ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+        if (selectedType == null) {
+            System.out.println("Kein Objekttyp ausgewählt.");
+            return;
+        }
 
-                    default:
-                        width = height = PhysicsConfig.BOX_SIZE; // Standardgröße für unbekannte Typen
-                        break;
-                }
+        if (!canPlaceMoreOfType(selectedType)) {
+            System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
+            return;
+        }
 
-                if (!isInNoPlaceZone(e.getX(), e.getY(), width * PIXELS_PER_METER, height * PIXELS_PER_METER)) {
-                    createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+        float[] dimensions = getObjectDimensions(selectedType);
+        float width = dimensions[0];
+        float height = dimensions[1];
 
-                    // Entferne Typ aus Liste, wenn das Limit erreicht wurde
-                    if (!canPlaceMoreOfType(selectedType)) {
-                        itemTypeList.getItems().remove(selectedType);
-                        itemTypeList.getSelectionModel().clearSelection();
-                    }
-                } else {
-                    System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
-                }
-            } else {
-                System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
-            }
+        if (isInNoPlaceZone(e.getX(), e.getY(), width * PIXELS_PER_METER, height * PIXELS_PER_METER)) {
+            System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
+            return;
+        }
+
+        createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+
+        // Aktualisiere Inventar
+        if (!canPlaceMoreOfType(selectedType)) {
+            itemTypeList.getItems().remove(selectedType);
+            itemTypeList.getSelectionModel().clearSelection();
         }
     }
 
+    /**
+     * Determines the dimensions (width and height) of an object based on its type.
+     *
+     * @param type the type of the item (e.g., TENNIS_BALL, SOCCER_BALL, PLANK, etc.)
+     * @return a float array where the first element is the width and the second element is the height
+     */
+    private float[] getObjectDimensions(ItemType type) {
+        float width, height;
+
+        switch (type) {
+            case TENNIS_BALL:
+                width = height = 2 * PhysicsConfig.TENNIS_BALL_RADIUS;
+                break;
+            case SOCCER_BALL:
+                width = height = 2 * PhysicsConfig.SOCCER_BALL_RADIUS;
+                break;
+            case BOWLING_BALL:
+                width = height = 2 * PhysicsConfig.BOWLING_BALL_RADIUS;
+                break;
+            case BALLOON:
+                width = height = 2 * PhysicsConfig.BALLOON_RADIUS;
+                break;
+            case LOG:
+                width = height = 2 * PhysicsConfig.LOG_RADIUS;
+                break;
+            case PLANK:
+                width = PhysicsConfig.PLANK_WIDTH;
+                height = PhysicsConfig.PLANK_HEIGHT;
+                break;
+            case BOX:
+                width = height = PhysicsConfig.BOX_SIZE;
+                break;
+            case DOMINO:
+                width = PhysicsConfig.DOMINO_WIDTH;
+                height = PhysicsConfig.DOMINO_HEIGHT;
+                break;
+            case BUCKET:
+                width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+                height = PhysicsConfig.BUCKET_HEIGHT;
+                break;
+            default:
+                width = height = PhysicsConfig.BOX_SIZE;
+                break;
+        }
+
+        return new float[]{width, height};
+    }
+
+    /**
+     * Determines whether more items of a specified type can be placed within the current level.
+     * This method compares the number of items of the specified type already placed by the player
+     * with the maximum allowable number of such items defined for the level.
+     *
+     * @param type the type of item to check
+     * @return {@code true} if additional items of the specified type can still be placed;
+     * {@code false} otherwise
+     */
     private boolean canPlaceMoreOfType(ItemType type) {
         int allowedToPlace = 0;
         int alreadyPlaced = 0;
@@ -442,11 +630,19 @@ public class LevelController {
                 " | Bereits platziert: " + alreadyPlaced);
 
         return alreadyPlaced < allowedToPlace;
-
-
     }
 
-
+    /**
+     * Checks whether a specified area intersects with a "no place zone" in the simulation.
+     * This method evaluates the coordinates and dimensions of an element to determine
+     * if it is within a restricted zone where placement is disallowed.
+     *
+     * @param x      the x-coordinate of the top-left corner of the element to be checked
+     * @param y      the y-coordinate of the top-left corner of the element to be checked
+     * @param width  the width of the element to be checked
+     * @param height the height of the element to be checked
+     * @return {@code true} if the specified area overlaps with a "no place zone"; {@code false} otherwise
+     */
     private boolean isInNoPlaceZone(double x, double y, float width, float height) {
         Body body = world.getBodyList();
         while (body != null) {
@@ -483,6 +679,14 @@ public class LevelController {
     }
 
 
+    /**
+     * Checks whether the simulation has reached a win condition, a timeout, or a failure. Depending
+     * on the result of the check, shows an appropriate alert to the user and provides feedback.
+     * If the simulation is won, unlocks the next level. If the level is failed or times out,
+     * allows the user to retry. Resets the simulation after the result is processed.
+     *
+     * @param isTimeout indicates whether the simulation ended due to a timeout
+     */
     private void checkWinCondition(boolean isTimeout) {
         WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel, isTimeout);
 

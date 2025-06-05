@@ -95,7 +95,7 @@ public class LevelEditorController {
         resetButton.setOnAction(e -> resetSimulation());
         backButton.setOnAction(e -> navigationService.showMenu());
 
-        simulationCanvas.setOnMouseClicked(e -> handleCanvasClick(e));
+        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
 
     private void initializeItemTypes() {
@@ -170,11 +170,6 @@ public class LevelEditorController {
         }
     }
 
-    /**
-     * Sets navigation service.
-     *
-     * @param navigationService the navigation service
-     */
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }
