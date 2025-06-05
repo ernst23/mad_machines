@@ -660,38 +660,50 @@ public class LevelController {
     private boolean isInNoPlaceZone(double x, double y, float width, float height) {
         Body body = world.getBodyList();
         while (body != null) {
-            Object userData = body.getUserData();
-            if (userData instanceof ItemType && userData == ItemType.NO_PLACE_ZONE) {
-                Vec2 position = body.getPosition();
-                Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(
-                        x,
-                        y,
-                        simulationCanvas.getHeight()
-                );
+            // Prüfe ob es sich um eine NoPlaceZone handelt
+            if (!(body.getUserData() instanceof ItemType) ||
+                    body.getUserData() != ItemType.NO_PLACE_ZONE) {
+                body = body.getNext();
+                continue;
+            }
 
-                ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
-                if (selectedType == ItemType.BUCKET) {
-                    float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
-                    float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
+            // Konvertiere Bildschirmkoordinaten in Physik-Koordinaten
+            Vec2 position = body.getPosition();
+            Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
 
-                    if (Math.abs(worldPos.x - position.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
-                            Math.abs((worldPos.y + totalHeight / 2) - position.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2)) {
-                        return true;
-                    }
-                } else {
-                    float halfWidth = (width / PhysicsConfig.PIXELS_PER_METER) / 2;
-                    float halfHeight = (height / PhysicsConfig.PIXELS_PER_METER) / 2;
-                    if (Math.abs(worldPos.x - position.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
-                            Math.abs(worldPos.y - position.y) < (PhysicsConfig.ZONE_SIZE + halfHeight)) {
-                        return true;
-                    }
+            // Spezielle Behandlung für Eimer
+            if (itemTypeList.getSelectionModel().getSelectedItem() == ItemType.BUCKET) {
+                if (checkBucketCollision(worldPos, position)) {
+                    return true;
+                }
+            } else {
+                if (checkStandardCollision(worldPos, position, width, height)) {
+                    return true;
                 }
             }
+
             body = body.getNext();
         }
         return false;
     }
 
+    // Prüft Kollision für einen Eimer
+    private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
+        float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+        float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
+
+        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
+                Math.abs((worldPos.y + totalHeight / 2) - zonePos.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2);
+    }
+
+    // Prüft Kollision für Standardobjekte
+    private boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
+        float halfWidth = (width / PhysicsConfig.PIXELS_PER_METER) / 2;
+        float halfHeight = (height / PhysicsConfig.PIXELS_PER_METER) / 2;
+
+        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
+                Math.abs(worldPos.y - zonePos.y) < (PhysicsConfig.ZONE_SIZE + halfHeight);
+    }
 
     /**
      * Checks whether the simulation has reached a win condition, a timeout, or a failure. Depending
