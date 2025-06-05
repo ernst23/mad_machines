@@ -70,11 +70,11 @@ public final class PhysicsConfig {
     /**
      * The constant DOMINO_WIDTH.
      */
-    public static final float DOMINO_WIDTH = 0.1f;
+    public static final float DOMINO_WIDTH = 0.2f;
     /**
      * The constant DOMINO_HEIGHT.
      */
-    public static final float DOMINO_HEIGHT = 0.5f;
+    public static final float DOMINO_HEIGHT = 0.8f;
     /**
      * The constant BALLOON_RADIUS.
      */
