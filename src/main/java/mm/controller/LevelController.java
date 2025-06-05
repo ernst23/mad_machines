@@ -10,15 +10,17 @@ import javafx.scene.control.ListView;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
-import mm.model.physics.PhysicsFactory;
 import mm.model.Level;
-import mm.service.NavigationService;
+import mm.model.physics.PhysicsFactory;
 import mm.service.LevelService;
+import mm.service.NavigationService;
 import mm.view.renderer.GridRenderer;
 import mm.view.renderer.PhysicsRenderer;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
+
+import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
 /**
  * The type Level editor controller.
@@ -64,7 +66,7 @@ public class LevelController {
             // Zeichne initial einmal
             renderWorld();
             System.out.println("LevelController Initialisierung abgeschlossen");
-        }catch(Exception e) {
+        } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
         }
@@ -86,7 +88,7 @@ public class LevelController {
     }
 
     private void createGround() {
-        float groundWidth = (float) (simulationCanvas.getWidth() / PhysicsConfig.PIXELS_PER_METER);
+        float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
         Body ground = physicsFactory.createGround(
                 groundWidth / 2,
                 PhysicsConfig.GROUND_Y_POSITION,
@@ -97,8 +99,8 @@ public class LevelController {
 
     private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
-        float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
-        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
+        float physicsX = (float) (screenX / PIXELS_PER_METER);
+        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PIXELS_PER_METER);
 
         Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
         body.setUserData(type);
@@ -108,8 +110,8 @@ public class LevelController {
 
     private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
-        float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
-        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
+        float physicsX = (float) (screenX / PIXELS_PER_METER);
+        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PIXELS_PER_METER);
 
         Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
         body.setUserData(type);
@@ -125,7 +127,6 @@ public class LevelController {
     }
 
 
-
     private void initializeControls() {
         simulateButton.setOnAction(e -> toggleSimulation());
         resetButton.setOnAction(e -> resetSimulation());
@@ -135,7 +136,7 @@ public class LevelController {
     }
 
     //Setter für currentLevelName
-    public void setCurrentLevelName(String levelName){
+    public void setCurrentLevelName(String levelName) {
         this.currentLevelName = levelName;
         initializeItemTypes(); //kann erst ausgefuehrt werden, wenn der Levelname gesetzt ist
         createfixedItems();
@@ -157,16 +158,16 @@ public class LevelController {
         itemTypeList.setItems(itemChoices);
     }
 
-    private void createfixedItems(){
-        if(currentLevelName == null) {
+    private void createfixedItems() {
+        if (currentLevelName == null) {
             throw new IllegalStateException("Levelname wurde nicht gesetzt");
         }
         Level level = levelService.loadLevel(currentLevelName);
 
-        for(Item item : level.getFixedItems()) {
+        for (Item item : level.getFixedItems()) {
             createPhysicsObjectFixed(
-                    item.getPositionX() * PhysicsConfig.PIXELS_PER_METER,
-                    simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER),
+                    item.getPositionX() * PIXELS_PER_METER,
+                    simulationCanvas.getHeight() - (item.getPositionY() * PIXELS_PER_METER),
                     item.getItemType()
             );
         }
@@ -250,23 +251,75 @@ public class LevelController {
     }
 
 
+    /**
+     * Handles the mouse click event on the canvas. This method determines the selected item type,
+     * calculates its dimensions based on its type, and places the object on the canvas if the placement
+     * is valid. If the maximum allowable number of items of that type has been reached or the placement
+     * is within a restricted area, the placement will not occur.
+     *
+     * @param e the MouseEvent triggered when the user clicks on the canvas
+     */
     private void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (!isSimulating) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
             if (selectedType != null && canPlaceMoreOfType(selectedType)) {
-                createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+                // Hole die korrekten Dimensionen aus PhysicsConfig basierend auf dem ItemType
+                float width = 0;
+                float height = 0;
 
-                // Entferne Typ aus Liste, wenn das Limit erreicht wurde
-                if (!canPlaceMoreOfType(selectedType)) {
-                    itemTypeList.getItems().remove(selectedType);
-                    itemTypeList.getSelectionModel().clearSelection();
+                switch (selectedType) {
+                    case TENNIS_BALL:
+                        width = height = 2 * PhysicsConfig.TENNIS_BALL_RADIUS;
+                        break;
+                    case SOCCER_BALL:
+                        width = height = 2 * PhysicsConfig.SOCCER_BALL_RADIUS;
+                        break;
+                    case BOWLING_BALL:
+                        width = height = 2 * PhysicsConfig.BOWLING_BALL_RADIUS;
+                        break;
+                    case BALLOON:
+                        width = height = 2 * PhysicsConfig.BALLOON_RADIUS;
+                        break;
+                    case LOG:
+                        width = height = 2 * PhysicsConfig.LOG_RADIUS; // Für kreisförmige Objekte Durchmesser = 2 * Radius
+                        break;
+                    case PLANK:
+                        width = PhysicsConfig.PLANK_WIDTH;
+                        height = PhysicsConfig.PLANK_HEIGHT;
+                        break;
+                    case BOX:
+                        width = height = PhysicsConfig.BOX_SIZE;
+                        break;
+                    case DOMINO:
+                        width = PhysicsConfig.DOMINO_WIDTH;
+                        height = PhysicsConfig.DOMINO_HEIGHT;
+                        break;
+                    case BUCKET:
+                        // Berücksichtige die zusätzliche Breite durch die Wanddicke
+                        width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+                        height = PhysicsConfig.BUCKET_HEIGHT;
+                        break;
+
+                    default:
+                        width = height = PhysicsConfig.BOX_SIZE; // Standardgröße für unbekannte Typen
+                        break;
+                }
+
+                if (!isInNoPlaceZone(e.getX(), e.getY(), width * PIXELS_PER_METER, height * PIXELS_PER_METER)) {
+                    createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+
+                    // Entferne Typ aus Liste, wenn das Limit erreicht wurde
+                    if (!canPlaceMoreOfType(selectedType)) {
+                        itemTypeList.getItems().remove(selectedType);
+                        itemTypeList.getSelectionModel().clearSelection();
+                    }
+                } else {
+                    System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
                 }
             } else {
                 System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
             }
         }
-
-
     }
 
     private boolean canPlaceMoreOfType(ItemType type) {
@@ -297,7 +350,42 @@ public class LevelController {
         return alreadyPlaced < allowedToPlace;
 
 
+    }
 
+
+    private boolean isInNoPlaceZone(double x, double y, float width, float height) {
+        Body body = world.getBodyList();
+        while (body != null) {
+            Object userData = body.getUserData();
+            if (userData instanceof ItemType && userData == ItemType.NO_PLACE_ZONE) {
+                Vec2 position = body.getPosition();
+                float worldX = (float) (x / PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - y) / PIXELS_PER_METER);
+
+                ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+                if (selectedType == ItemType.BUCKET) {
+                    // Berechne die Kollision basierend auf der gesamten Höhe des Eimers
+                    float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+                    float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
+
+                    // Prüfe die Kollision mit der Zone, berücksichtige dabei die volle Höhe des Eimers
+                    if (Math.abs(worldX - position.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
+                            Math.abs((worldY + totalHeight / 2) - position.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2)) {
+                        return true;
+                    }
+                } else {
+                    // Standardprüfung für andere Objekte
+                    float halfWidth = (width / PIXELS_PER_METER) / 2;
+                    float halfHeight = (height / PIXELS_PER_METER) / 2;
+                    if (Math.abs(worldX - position.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
+                            Math.abs(worldY - position.y) < (PhysicsConfig.ZONE_SIZE + halfHeight)) {
+                        return true;
+                    }
+                }
+            }
+            body = body.getNext();
+        }
+        return false;
     }
 
     /**

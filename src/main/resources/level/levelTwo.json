@@ -3,18 +3,21 @@
   "unlocked": true,
   "allowedItems": [
     {
-      "type": "TENNIS_BALL", "amount": 3
+      "type": "TENNIS_BALL",
+      "amount": 3
     },
     {
-      "type": "BOX", "amount": 4
+      "type": "BOX",
+      "amount": 4
     },
     {
-      "type": "LOG", "amount": 2
+      "type": "LOG",
+      "amount": 2
     },
     {
-      "type": "DOMINO", "amount": 6
+      "type": "DOMINO",
+      "amount": 6
     }
-
   ],
   "items": [
     {
@@ -41,8 +44,8 @@
       "type": "NO_PLACE_ZONE",
       "x": 3.0,
       "y": 2.5,
-      "width": 2.0,
-      "height": 0.5
+      "width": 1.0,
+      "height": 1.0
     }
   ]
 }
