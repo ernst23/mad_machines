@@ -62,8 +62,6 @@ public class LevelController {
     @FXML
     private void initialize() {
         try {
-            System.out.println("LevelController Initialisierung startet");
-
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
 
@@ -78,7 +76,6 @@ public class LevelController {
 
             // Zeichne initial einmal
             renderWorld();
-            System.out.println("LevelController Initialisierung abgeschlossen");
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
@@ -93,13 +90,27 @@ public class LevelController {
         // Renderer initialisieren
         gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
+        physicsFactory = new PhysicsFactory(world);
 
-        physicsFactory = new PhysicsFactory(world);  // Initialisiere PhysicsFactory VOR createGround()
-
-        // Erstelle Boden
+        // Boden zeichnen
         createGround();
     }
 
+    /**
+     * Sets up and initializes the timer-based animation that tracks the simulation progress,
+     * updates the simulation button's text with remaining time, and checks specific conditions
+     * such as timeout, resting state, or win conditions. This timer runs while the simulation
+     * is active and performs the following tasks periodically:
+     * <p>
+     * 1. Calculates the elapsed time since the simulation started and updates the display text
+     * of the simulation button with the remaining time.
+     * 2. Stops the simulation and handles a timeout if the elapsed time exceeds the allowed maximum
+     * simulation time.
+     * 3. Monitors the "resting" state of the world by checking whether all physics objects have
+     * stopped moving. If the world remains at rest for a predefined duration, it stops the
+     * simulation and validates win conditions.
+     * 4. Resets the resting state timer if the world is no longer at rest.
+     */
     private void setupTimerAnimation() {
         timerAnimation = new AnimationTimer() {
             @Override
@@ -110,8 +121,10 @@ public class LevelController {
                     simulateButton.setText("Simulation (" + remainingTime + "s)");
 
                     if (elapsedTime >= MAX_SIMULATION_TIME) {
-                        handleTimeOut();
+                        stopSimulation();
+                        checkWinCondition(true); // Timeout
                     }
+
 
                     // Prüfe auf "Ruhe"-Zustand
                     if (isWorldAtRest()) {
@@ -119,7 +132,8 @@ public class LevelController {
                             restStartTime = System.currentTimeMillis();
                         } else if (System.currentTimeMillis() - restStartTime >= REST_DURATION) {
                             stopSimulation();
-                            checkWinCondition();
+                            checkWinCondition(false); // Normale Überprüfung
+
                         }
                     } else {
                         restStartTime = null;
@@ -469,28 +483,35 @@ public class LevelController {
     }
 
 
-    private void checkWinCondition() {
-        WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel);
+    private void checkWinCondition(boolean isTimeout) {
+        WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel, isTimeout);
 
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
 
-            if (result.isWin()) {
-                alert.setTitle("Level geschafft!");
-                alert.setHeaderText("Glückwunsch!");
-                alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
-                levelService.unlockNextLevel(currentLevel.getLevelId()); //Unlock des nächsten Levels im LevelService
-            } else {
-                alert.setTitle("Nicht geschafft");
-                alert.setHeaderText("Leider nicht gewonnen");
-                alert.setContentText("Versuch es noch einmal!");
+            switch (result.getResult()) {
+                case WIN:
+                    alert.setTitle("Level geschafft!");
+                    alert.setHeaderText("Glückwunsch!");
+                    alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
+                    levelService.unlockNextLevel(currentLevel.getLevelId());
+                    break;
+                case TIMEOUT:
+                    alert.setTitle("Zeit abgelaufen");
+                    alert.setHeaderText("Leider nicht geschafft");
+                    alert.setContentText("Die Zeit ist abgelaufen. Versuche es noch einmal!");
+                    break;
+                case FAILED:
+                    alert.setTitle("Nicht geschafft");
+                    alert.setHeaderText("Leider nicht gewonnen");
+                    alert.setContentText("Versuch es noch einmal!");
+                    break;
             }
 
             alert.showAndWait();
             resetSimulation();
         });
     }
-
 
     /**
      * Sets navigation service.

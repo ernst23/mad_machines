@@ -10,30 +10,35 @@ import org.jbox2d.dynamics.World;
 
 public class WinConditionChecker {
 
-    public static class WinCheckResult {
-        private final boolean isWin;
+    public enum SimulationResult {
+        WIN,
+        TIMEOUT,
+        FAILED
+    }
 
-        public WinCheckResult(boolean isWin) {
-            this.isWin = isWin;
+    public static class WinCheckResult {
+        private final SimulationResult result;
+
+        public WinCheckResult(SimulationResult result) {
+            this.result = result;
+        }
+
+        public SimulationResult getResult() {
+            return result;
         }
 
         public boolean isWin() {
-            return isWin;
+            return result == SimulationResult.WIN;
         }
     }
 
-    public WinCheckResult checkWinStatus(World world, Level currentLevel) {
+    public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {
+        if (isTimeout) {
+            return new WinCheckResult(SimulationResult.TIMEOUT);
+        }
+
         Body winZoneBody = null;
         Body targetBody = null;
-        String targetId = null;
-
-        // Erst die WIN_ZONE und deren targetId finden
-        for (Item item : currentLevel.getFixedItems()) {
-            if (item.getItemType() == ItemType.WIN_ZONE) {
-                targetId = item.getTargetId();
-                break;
-            }
-        }
 
         // Finde die entsprechenden Bodies
         Body body = world.getBodyList();
@@ -46,9 +51,11 @@ public class WinConditionChecker {
             body = body.getNext();
         }
 
-        return new WinCheckResult(winZoneBody != null &&
+        boolean hasWon = winZoneBody != null &&
                 targetBody != null &&
-                isBodyInWinZone(targetBody, winZoneBody, currentLevel));
+                isBodyInWinZone(targetBody, winZoneBody, currentLevel);
+
+        return new WinCheckResult(hasWon ? SimulationResult.WIN : SimulationResult.FAILED);
     }
 
     private boolean isBodyInWinZone(Body targetBody, Body winZoneBody, Level currentLevel) {
