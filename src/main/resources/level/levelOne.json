@@ -1,5 +1,6 @@
 {
   "levelId": 1,
+  "levelName": "Level 1",
   "unlocked": true,
   "allowedItems": [
     {

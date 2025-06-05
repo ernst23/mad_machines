@@ -1,6 +1,7 @@
 {
   "levelId": 2,
-  "unlocked": true,
+  "levelName": "Level 2",
+  "unlocked": false,
   "allowedItems": [
     {
       "type": "TENNIS_BALL", "amount": 3
