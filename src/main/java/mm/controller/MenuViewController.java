@@ -31,9 +31,6 @@ public class MenuViewController {
     private Button exitBtn;
 
     @FXML
-    private ScrollPane scrollPane;
-
-    @FXML
     private TilePane tilePane;
 
     private NavigationService navigationService;
@@ -77,20 +74,6 @@ public class MenuViewController {
         } else {
             System.err.println("Ordner 'level' nicht gefunden.");
         }
-    }
-
-    private Button getButton(Level level, String levelName) {
-        Button levelButton = new Button();
-        if(!level.getUnlocked()) {
-            levelButton.setText(level.getName() + " LOCKED!");
-        }else{
-            levelButton.setText(level.getName());
-            levelButton.setOnAction(e -> {
-                System.out.println("Level geladen: " + levelName);
-                navigationService.showLevel(levelName);
-            });
-        }
-        return levelButton;
     }
 
     private Pane createPane(Level level, String levelName){
