@@ -23,7 +23,7 @@
     },
     {
       "type": "SOCCER_BALL",
-      "x": 1.5,
+      "x": 2.5,
       "y": 2.0,
       "id": "goalBall"
     },

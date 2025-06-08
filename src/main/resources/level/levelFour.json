@@ -1,0 +1,49 @@
+{
+  "levelId": 4,
+  "levelName": "Level 4",
+  "unlocked": true,
+  "allowedItems": [
+    {
+      "type": "TENNIS_BALL", "amount": 3
+    },
+    {
+      "type": "BOX", "amount": 4
+    },
+    {
+      "type": "LOG", "amount": 2
+    },
+    {
+      "type": "DOMINO", "amount": 6
+    }
+
+  ],
+  "items": [
+    {
+      "type": "PLANK",
+      "x": 6.0,
+      "y": 5.5,
+      "id": "platform1"
+    },
+    {
+      "type": "SOCCER_BALL",
+      "x": 5.0,
+      "y": 1.0,
+      "id": "goalBall"
+    },
+    {
+      "type": "WIN_ZONE",
+      "x": 8.0,
+      "y": 5.0,
+      "width": 1.0,
+      "height": 1.0,
+      "targetId": "goalBall"
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 3.0,
+      "y": 2.5,
+      "width": 2.0,
+      "height": 0.5
+    }
+  ]
+}

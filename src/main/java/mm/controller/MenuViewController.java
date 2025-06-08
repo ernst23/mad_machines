@@ -8,12 +8,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import mm.model.Item;
+import mm.model.ItemType;
 import mm.model.Level;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 
 import java.io.File;
+
+import static mm.config.PhysicsConfig.*;
 
 /**
  * The type Menu view controller.
@@ -72,9 +77,6 @@ public class MenuViewController {
         } else {
             System.err.println("Ordner 'level' nicht gefunden.");
         }
-
-
-
     }
 
     private Button getButton(Level level, String levelName) {
@@ -93,23 +95,23 @@ public class MenuViewController {
 
     private Pane createPane(Level level, String levelName){
         Pane pane = new Pane();
-        pane.setPrefSize(200, 100);
-
-        Rectangle rect = new Rectangle(200, 100, Color.LIGHTBLUE);
-
+        pane.setPrefSize(180, 120);
+        System.out.println("Pane erstellt");
+        Pane preview = createLevelPreview(level);
+        System.out.println("Preview erstellt");
         HBox textBox = new HBox();
         textBox.setSpacing(10);
         textBox.setPrefSize(200, 25);
         
         Label nameLabel = new Label(level.getName());
-        nameLabel.setTextFill(Color.WHITE);
+        nameLabel.setTextFill(Color.BLACK);
         nameLabel.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
         Label lockedLabel = new Label("LOCKED!");
         lockedLabel.setTextFill(Color.RED);
         lockedLabel.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
 
         textBox.getChildren().addAll(nameLabel, lockedLabel);
-        pane.getChildren().addAll(rect, textBox);
+        pane.getChildren().addAll(preview, textBox);
 
         if(!level.getUnlocked()) {
             lockedLabel.setText("LOCKED!");
@@ -122,5 +124,168 @@ public class MenuViewController {
         }
 
         return pane;
+    }
+
+    public Pane createLevelPreview(Level level) {
+        // Feste Größen für die Preview definieren
+        final int PREVIEW_WIDTH = 180;  // Pixel
+        final int PREVIEW_HEIGHT = 120; // Pixel
+        final int GRID_COLS = 18;       // Anzahl der Spalten im Raster
+        final int GRID_ROWS = 12;       // Anzahl der Zeilen im Raster
+        
+        // Größe einer Rasterzelle berechnen
+        final double CELL_WIDTH = (double) PREVIEW_WIDTH / GRID_COLS;
+        final double CELL_HEIGHT = (double) PREVIEW_HEIGHT / GRID_ROWS;
+
+        Pane pane = new Pane();
+        pane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
+        pane.setStyle("-fx-background-color: lightblue;"); // Optional: hellblauer Hintergrund
+
+        for (Item item: level.getFixedItems()) {
+            switch (item.getItemType()) {
+                case DOMINO:
+                case PLANK:
+                case BUCKET:
+                    double itemWidth = getWidth(item.getItemType()) * CELL_WIDTH;
+                    double itemHeight = getHeight(item.getItemType()) * CELL_HEIGHT;
+                    double xPos = item.getPositionX() * CELL_WIDTH;
+                    double yPos = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+
+                    Rectangle rect = new Rectangle(itemWidth, itemHeight);
+                    rect.setX(xPos);
+                    rect.setY(yPos);
+
+
+                    switch (item.getItemType()) {
+                        case PLANK:
+                            rect.setFill(Color.FIREBRICK);
+                            break;
+                        case DOMINO:
+                            rect.setFill(Color.BLACK);
+                            break;
+                        case BUCKET:
+                            rect.setFill(Color.GREY);
+                            break;
+                        default:
+                            rect.setFill(Color.WHITE);
+                    }
+                    pane.getChildren().add(rect);
+                    break;
+                case BOX:
+                case WIN_ZONE:
+                case NO_PLACE_ZONE:
+                    double itemSize = getHeight(item.getItemType()) * CELL_HEIGHT;
+                    double xPos1 = item.getPositionX() * CELL_WIDTH;
+                    double yPos1 = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+
+                    Rectangle quad = new Rectangle(itemSize, itemSize);
+                    quad.setX(xPos1);
+                    quad.setY(yPos1);
+
+                    switch (item.getItemType()) {
+                        case WIN_ZONE:
+                            quad.setFill(Color.TRANSPARENT);
+                            quad.setStroke(Color.LIGHTGREEN);
+                            break;
+                        case NO_PLACE_ZONE:
+                            quad.setFill(Color.TRANSPARENT);
+                            quad.setStroke(Color.ORANGERED);
+                            break;
+                        case BOX:
+                            quad.setFill(Color.ORANGE);
+                            break;
+                        default:
+                            quad.setFill(Color.WHITE);
+                    }
+                    pane.getChildren().add(quad);
+                    break;
+                case SOCCER_BALL:
+                case TENNIS_BALL:
+                case BALLOON:
+                case LOG:
+                case BOWLING_BALL:
+                    double itemRadius = getSize(item.getItemType()) * CELL_HEIGHT /2;
+                    double xPos2 = item.getPositionX() * CELL_WIDTH;
+                    double yPos2 = (GRID_ROWS - item.getPositionY()) * CELL_HEIGHT;
+
+                    Circle circle = new Circle(itemRadius);
+                    circle.setCenterX(xPos2);
+                    circle.setCenterY(yPos2);
+
+                    switch (item.getItemType()) {
+                        case SOCCER_BALL:
+                            circle.setFill(Color.BLUE);
+                            break;
+                        case TENNIS_BALL:
+                            circle.setFill(Color.YELLOWGREEN);
+                            break;
+                        case BALLOON:
+                            circle.setFill(Color.LIGHTGRAY);
+                            break;
+                        case LOG:
+                            circle.setFill(Color.BROWN);
+                            break;
+                        case BOWLING_BALL:
+                            circle.setFill(Color.VIOLET);
+                            break;
+                        default:
+                            circle.setFill(Color.WHITE);
+                    }
+                    pane.getChildren().add(circle);
+                    break;
+            }
+        }
+
+
+        return pane;
+    }
+
+    private double getWidth(ItemType type) {
+        switch (type) {
+            case DOMINO:
+                return DOMINO_WIDTH;
+            case PLANK:
+                return PLANK_WIDTH;
+            case BUCKET:
+                return BUCKET_WIDTH;
+            default:
+                return 0.5;
+
+        }
+    }
+
+    private double getHeight(ItemType type) {
+        switch (type) {
+            case DOMINO:
+                return DOMINO_HEIGHT;
+            case PLANK:
+                return PLANK_HEIGHT;
+            case BUCKET:
+                return BUCKET_HEIGHT;
+            default:
+                return 0.5;
+        }
+    }
+    //Bei allen Types für die es nur eine Größe gibt
+    private double getSize(ItemType type) {
+        switch (type) {
+            case WIN_ZONE:
+            case NO_PLACE_ZONE:
+                return ZONE_SIZE;
+            case BOX:
+                return BOX_SIZE;
+            case SOCCER_BALL:
+                return SOCCER_BALL_RADIUS;
+            case TENNIS_BALL:
+                return TENNIS_BALL_RADIUS;
+            case BOWLING_BALL:
+                return BOWLING_BALL_RADIUS;
+            case LOG:
+                return LOG_RADIUS;
+            case BALLOON:
+                return BALLOON_RADIUS;
+            default:
+                return 0.5;
+        }
     }
 }

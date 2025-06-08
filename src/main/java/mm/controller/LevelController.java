@@ -138,7 +138,6 @@ public class LevelController {
     public void setCurrentLevelName(String levelName){
         this.currentLevelName = levelName;
         initializeItemTypes(); //kann erst ausgefuehrt werden, wenn der Levelname gesetzt ist
-        createfixedItems();
     }
 
     private void initializeItemTypes() {
@@ -155,23 +154,17 @@ public class LevelController {
         }
 
         itemTypeList.setItems(itemChoices);
-    }
-
-    private void createfixedItems(){
-        if(currentLevelName == null) {
-            throw new IllegalStateException("Levelname wurde nicht gesetzt");
+        
+        // Hier direkt die fixedItems erstellen, statt das Level nochmal zu laden, damit ist createFixedItems() raus
+        if (level.getFixedItems() != null) {
+            for (Item item : level.getFixedItems()) {
+                createPhysicsObjectFixed(
+                        item.getPositionX() * PhysicsConfig.PIXELS_PER_METER,
+                        simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER),
+                        item.getItemType()
+                );
+            }
         }
-        Level level = levelService.loadLevel(currentLevelName);
-
-        for(Item item : level.getFixedItems()) {
-            createPhysicsObjectFixed(
-                    item.getPositionX() * PhysicsConfig.PIXELS_PER_METER,
-                    simulationCanvas.getHeight() - (item.getPositionY() * PhysicsConfig.PIXELS_PER_METER),
-                    item.getItemType()
-            );
-        }
-
-
     }
 
     private void setupGameLoop() {
@@ -232,7 +225,7 @@ public class LevelController {
         }
 
         // Fixe Items neu erstellen
-        createfixedItems();
+        initializeItemTypes();
         renderWorld();
 
 

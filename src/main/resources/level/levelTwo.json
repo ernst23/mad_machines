@@ -25,7 +25,7 @@
       "id": "platform1"
     },
     {
-      "type": "SOCCER_BALL",
+      "type": "BOX",
       "x": 1.0,
       "y": 9.0,
       "id": "goalBall"
