@@ -4,12 +4,11 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.TilePane;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -47,8 +46,20 @@ public class MenuViewController {
 
     @FXML
     private void initialize() {
-        editorBtn.setOnAction(event -> navigationService.showLevelEditor());
+        //editorBtn.setOnAction(event -> navigationService.showLevelEditor());
         exitBtn.setOnAction(event -> System.exit(0));
+
+        BorderPane editorPane = new BorderPane();
+        editorPane.setPrefSize(180, 120);
+        Label nameLabel = new Label("Sandbox");
+        nameLabel.setTextFill(Color.WHITE);
+        nameLabel.setFont(new Font("Roboto", 24));
+        editorPane.setStyle("-fx-background-color: lightblue;");
+        editorPane.setCenter(nameLabel);
+        editorPane.setOnMouseClicked(e -> {
+            navigationService.showLevelEditor();
+        });
+        tilePane.getChildren().add(editorPane);
 
         LevelService levelService = new LevelService();
 
@@ -77,23 +88,31 @@ public class MenuViewController {
     }
 
     private Pane createPane(Level level, String levelName){
-        Pane pane = new Pane();
+        StackPane pane = new StackPane();
         pane.setPrefSize(180, 120);
-        System.out.println("Pane erstellt");
+
+        // Preview im Hintergrund
         Pane preview = createLevelPreview(level);
-        System.out.println("Preview erstellt");
-        HBox textBox = new HBox();
-        textBox.setSpacing(10);
-        textBox.setPrefSize(200, 25);
-        
+
+        // Text-Container
+        VBox textBox = new VBox();
+        textBox.setAlignment(javafx.geometry.Pos.CENTER);
+        textBox.setSpacing(5);
+
+        // Level-Name
         Label nameLabel = new Label(level.getName());
-        nameLabel.setTextFill(Color.BLACK);
-        nameLabel.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
+        nameLabel.setTextFill(Color.WHITE);
+        nameLabel.setFont(new Font("Roboto", 24));
+
+        // Lock-Status
         Label lockedLabel = new Label("LOCKED!");
         lockedLabel.setTextFill(Color.RED);
-        lockedLabel.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
+        lockedLabel.setFont(new Font("Roboto", 12));
+
 
         textBox.getChildren().addAll(nameLabel, lockedLabel);
+
+        // Komponenten zum StackPane hinzufügen (Reihenfolge wichtig: zuerst Preview, dann Text)
         pane.getChildren().addAll(preview, textBox);
 
         if(!level.getUnlocked()) {
@@ -105,6 +124,9 @@ public class MenuViewController {
                 navigationService.showLevel(levelName);
             });
         }
+
+
+
 
         return pane;
     }
