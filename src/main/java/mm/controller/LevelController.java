@@ -149,15 +149,38 @@ public class LevelController {
      * <p>
      * The simulation runs only when the `isSimulating` condition is true.
      */
+    private long lastUpdateTime = 0;
+    private static final double TARGET_FPS = 120.0;
+    private static final double TARGET_TIME_PER_FRAME = 1000000000.0 / TARGET_FPS;
+
     private void setupPhysicsSimulationLoop() {
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (!isSimulating) return;
+                if (!isSimulating) {
+                    lastUpdateTime = 0;
+                    return;
+                }
 
-                updateBalloons();
-                updatePhysics();
-                renderWorld();
+                if (lastUpdateTime == 0) {
+                    lastUpdateTime = now;
+                    return;
+                }
+
+                double elapsedNanos = now - lastUpdateTime;
+                if (elapsedNanos >= TARGET_TIME_PER_FRAME) {
+                    int stepCount = (int) (elapsedNanos / TARGET_TIME_PER_FRAME);
+                    // Limit steps to prevent spiral of death
+                    stepCount = Math.min(stepCount, 3);
+
+                    for (int i = 0; i < stepCount; i++) {
+                        updateBalloons();
+                        updatePhysics();
+                    }
+
+                    renderWorld();
+                    lastUpdateTime = now;
+                }
             }
         };
     }
@@ -461,6 +484,8 @@ public class LevelController {
                     item.getItemType()
             );
         }
+
+
     }
 
 
