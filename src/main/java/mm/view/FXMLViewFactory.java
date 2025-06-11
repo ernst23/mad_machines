@@ -4,14 +4,13 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import mm.controller.LevelController;
-import mm.controller.LevelEditorController;
 import mm.controller.MenuViewController;
+import mm.controller.SandboxController;
 import mm.controller.StartScreenController;
 import mm.service.NavigationService;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.URL;
 
 /**
  * The type Fxml view factory.
@@ -80,7 +79,7 @@ public class FXMLViewFactory {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/LevelEditor.fxml"));
             Parent root = loader.load();
 
-            LevelEditorController controller = loader.getController();
+            SandboxController controller = loader.getController();
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
@@ -91,7 +90,7 @@ public class FXMLViewFactory {
         }
     }
 
-    public Scene createLevel(String levelName){
+    public Scene createLevel(String levelName) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
             Parent root = loader.load();

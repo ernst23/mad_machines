@@ -18,7 +18,7 @@ import org.jbox2d.dynamics.World;
 /**
  * The type Level editor controller.
  */
-public class LevelEditorController {
+public class SandboxController {
     @FXML
     private Canvas simulationCanvas;
     @FXML
