@@ -20,13 +20,6 @@ public class LevelProgress {
         return instance;
     }
 
-    public boolean isLevelUnlocked(int levelNumber) {
-        boolean isUnlocked = levelNumber <= highestUnlockedLevel;
-        System.out.println("DEBUG: Prüfe Level " + levelNumber + " - Freigeschaltet? " + isUnlocked +
-                " (Höchstes Level: " + highestUnlockedLevel + ")");
-        return isUnlocked;
-
-    }
 
     /**
      * Schaltet das nächste Level frei, nur wenn das aktuelle Level
@@ -49,6 +42,22 @@ public class LevelProgress {
         }
     }
 
+    /**
+     * Schaltet alle Level frei (Cheat-Funktion)
+     */
+    public void unlockAllLevels() {
+        System.out.println("DEBUG: Schalte alle Level frei (Cheat aktiviert)");
+        this.highestUnlockedLevel = 999; // Ein sehr hoher Wert, der alle Level freischaltet
+    }
+
+
+    public boolean isLevelUnlocked(int levelNumber) {
+        boolean isUnlocked = levelNumber <= highestUnlockedLevel;
+        System.out.println("DEBUG: Prüfe Level " + levelNumber + " - Freigeschaltet? " + isUnlocked +
+                " (Höchstes Level: " + highestUnlockedLevel + ")");
+        return isUnlocked;
+
+    }
 
     public int getHighestUnlockedLevel() {
         return highestUnlockedLevel;
