@@ -13,6 +13,7 @@ import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.LevelProgress;
 import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
@@ -764,8 +765,15 @@ public class LevelController {
                     alert.setTitle("Level geschafft!");
                     alert.setHeaderText("Glückwunsch!");
                     alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
-                    levelService.unlockNextLevel(currentLevel.getLevelId());
-                    break;
+
+                    LevelProgress.getInstance().unlockNextLevel(currentLevel.getLevelId());
+
+                    // Warte auf Benutzeraktion und navigiere dann
+                    alert.setOnHidden(dialogEvent -> {
+                        navigationService.showMenu();
+                    });
+                    alert.showAndWait();
+                    return;
                 case TIMEOUT:
                     alert.setTitle("Zeit abgelaufen");
                     alert.setHeaderText("Leider nicht geschafft");

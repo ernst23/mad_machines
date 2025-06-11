@@ -2,6 +2,7 @@ package mm.app;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
+import mm.model.LevelProgress;
 import mm.service.NavigationService;
 
 /**
@@ -17,6 +18,9 @@ public class MadMachinesApp extends Application {
 
         primaryStage.setResizable(false);
         primaryStage.setTitle("Mad Machines!");
+
+        // LevelProgress initialisieren
+        LevelProgress.getInstance(); // Dies erstellt die Singleton-Instanz mit Level 1 freigeschaltet
 
         navigationService = new NavigationService(primaryStage);
         navigationService.showStartScreen();

@@ -35,4 +35,5 @@ module mm {
     // FXML öffnungen
     opens mm.controller to javafx.fxml;
     opens mm.app to javafx.graphics, javafx.fxml;
+    opens mm.model to javafx.fxml;
 }

@@ -38,16 +38,5 @@ public class LevelService {
         }
 
     }
-
-    /**
-     * Entsperrt das nächste Level basierend auf der Level-ID des aktuellen Levels
-     *
-     * @param currentLevelId Die ID des aktuellen Levels
-     */
-    public void unlockNextLevel(int currentLevelId) {
-        int nextLevelId = currentLevelId + 1;
-        // TODO: Speichere den Fortschritt
-        // Hier kommt später die Implementierung für das Speichern des Fortschritts
-    }
 }
 
