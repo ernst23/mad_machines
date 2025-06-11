@@ -34,9 +34,6 @@ public class WinConditionChecker {
     }
 
     public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {
-        if (isTimeout) {
-            return new WinCheckResult(SimulationResult.TIMEOUT);
-        }
 
         Body winZoneBody = null;
         Body targetBody = null;
@@ -46,11 +43,13 @@ public class WinConditionChecker {
         for (Item item : currentLevel.getFixedItems()) {
             if (item.getItemType() == ItemType.WIN_ZONE) {
                 targetId = item.getTargetId();
+                System.out.println("WinZone gefunden, suche nach targetId: " + targetId);
                 break;
             }
         }
 
         if (targetId == null) {
+            System.out.println("Keine targetId gefunden!");
             return new WinCheckResult(SimulationResult.FAILED);
         }
 
@@ -61,6 +60,7 @@ public class WinConditionChecker {
 
             if (type == ItemType.WIN_ZONE) {
                 winZoneBody = body;
+                System.out.println("WinZone-Body gefunden!");
             } else {
                 // Prüfen, ob dies das Zielobjekt ist
                 Object userData = body.getUserData();
@@ -68,6 +68,7 @@ public class WinConditionChecker {
                     PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) userData;
                     if (targetId.equals(info.getId())) {
                         targetBody = body;
+                        System.out.println("Ziel-Body gefunden mit ID: " + info.getId());
                     }
                 }
             }
@@ -75,33 +76,57 @@ public class WinConditionChecker {
             body = body.getNext();
         }
 
-
         boolean hasWon = winZoneBody != null &&
                 targetBody != null &&
                 isBodyInWinZone(targetBody, winZoneBody, currentLevel);
 
-        return new WinCheckResult(hasWon ? SimulationResult.WIN : SimulationResult.FAILED);
+        System.out.println("Gewonnen? " + hasWon +
+                " | WinZoneBody: " + (winZoneBody != null) +
+                " | TargetBody: " + (targetBody != null));
+
+        // Wenn das Level gewonnen wurde, ignoriere den Timeout
+        if (hasWon) {
+            return new WinCheckResult(SimulationResult.WIN);
+        }
+
+        // Wenn nicht gewonnen wurde, prüfe ob es ein Timeout war
+        if (isTimeout) {
+            return new WinCheckResult(SimulationResult.TIMEOUT);
+        }
+
+        // Wenn weder gewonnen noch Timeout, dann failed
+        return new WinCheckResult(SimulationResult.FAILED);
+
     }
+
 
     private boolean isBodyInWinZone(Body targetBody, Body winZoneBody, Level currentLevel) {
         Vec2 winZonePos = winZoneBody.getPosition();
         Vec2 targetPos = targetBody.getPosition();
 
-        float zoneWidth = PhysicsConfig.ZONE_SIZE;
-        float zoneHeight = PhysicsConfig.ZONE_SIZE;
-        float tolerance = 0.1f; // Toleranzbereich hinzufügen
+        float zoneWidth = PhysicsConfig.ZONE_SIZE * 2; // Verdoppelt, um die gesamte Breite darzustellen
+        float zoneHeight = PhysicsConfig.ZONE_SIZE * 2; // Verdoppelt, um die gesamte Höhe darzustellen
+        float tolerance = 0.5f; // Erhöht für mehr Toleranz
 
         // Größe der Win-Zone aus dem Level holen
         for (Item item : currentLevel.getFixedItems()) {
             if (item.getItemType() == ItemType.WIN_ZONE) {
-                zoneWidth = (item.getWidth() != null) ? item.getWidth() : PhysicsConfig.ZONE_SIZE;
-                zoneHeight = (item.getHeight() != null) ? item.getHeight() : PhysicsConfig.ZONE_SIZE;
+                zoneWidth = (item.getWidth() != null) ? item.getWidth() : PhysicsConfig.ZONE_SIZE * 2;
+                zoneHeight = (item.getHeight() != null) ? item.getHeight() : PhysicsConfig.ZONE_SIZE * 2;
                 break;
             }
         }
 
-        return Math.abs(targetPos.x - winZonePos.x) < (zoneWidth / 2 + tolerance) &&
+        boolean isInZone = Math.abs(targetPos.x - winZonePos.x) < (zoneWidth / 2 + tolerance) &&
                 Math.abs(targetPos.y - winZonePos.y) < (zoneHeight / 2 + tolerance);
+
+        System.out.println("isInZone: " + isInZone +
+                " | targetPos: " + targetPos +
+                " | winZonePos: " + winZonePos +
+                " | zoneWidth: " + zoneWidth +
+                " | zoneHeight: " + zoneHeight);
+
+        return isInZone;
     }
 
 }

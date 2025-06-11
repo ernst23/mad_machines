@@ -12,7 +12,7 @@ import java.util.List;
 /*
  * Klasse um unsere json Datei zu zerteilen
  *
-  */
+ */
 
 public class LevelDeserializer extends JsonDeserializer<Level> {
     @Override
@@ -20,10 +20,25 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         JsonNode node = p.getCodec().readTree(p);
         Level level = new Level();
 
-        // allowedItems als Liste von Items
+        // Level-ID setzen
+        if (node.has("levelId")) {
+            level.setLevelId(node.get("levelId").asInt());
+        }
+
+        // Level-Name setzen
+        if (node.has("levelName")) {
+            level.setName(node.get("levelName").asText());
+        }
+
+        // Unlock-Status setzen
+        if (node.has("unlocked")) {
+            level.setUnlocked(node.get("unlocked").asBoolean());
+        }
+
+        // Erlaubte Items verarbeiten
         JsonNode allowedItemsNode = node.get("allowedItems");
-        List<Item> allowedItems = new ArrayList<>();
         if (allowedItemsNode != null && allowedItemsNode.isArray()) {
+            List<Item> allowedItems = new ArrayList<>();
             for (JsonNode itemNode : allowedItemsNode) {
                 if (itemNode.has("type") && itemNode.has("amount")) {
                     ItemType type = ItemType.valueOf(itemNode.get("type").asText());
@@ -31,47 +46,41 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                     allowedItems.add(new Item(type, amount));
                 }
             }
+            level.setAllowedItems(allowedItems);
         }
-        level.setAllowedItems(allowedItems);
 
-        // items auslesen (bleibt wie gehabt)
-        JsonNode fixedItemsNode = node.get("items");
-        List<Item> fixedItems = new ArrayList<>();
-        if (fixedItemsNode != null && fixedItemsNode.isArray()) {
-            fixedItemsNode.forEach(itemNode -> {
-                Item item = new Item();
-                if (itemNode.has("type")) {
-                    item.setItemType(ItemType.valueOf(itemNode.get("type").asText()));
+        // Fixe Items verarbeiten
+        JsonNode itemsNode = node.get("items");
+        if (itemsNode != null && itemsNode.isArray()) {
+            for (JsonNode itemNode : itemsNode) {
+                if (!itemNode.has("type")) continue;
+
+                ItemType type = ItemType.valueOf(itemNode.get("type").asText());
+                float x = itemNode.has("x") ? (float) itemNode.get("x").asDouble() : 0;
+                float y = itemNode.has("y") ? (float) itemNode.get("y").asDouble() : 0;
+                String id = itemNode.has("id") ? itemNode.get("id").asText() : null;
+
+                Item item;
+                if (type == ItemType.WIN_ZONE) {
+                    String targetId = itemNode.has("targetId") ? itemNode.get("targetId").asText() : null;
+                    item = new Item(type, x, y, id, targetId);
+
+                    // Optional: Dimensionen für WIN_ZONE
+                    if (itemNode.has("width")) {
+                        item.setWidth((float) itemNode.get("width").asDouble());
+                    }
+                    if (itemNode.has("height")) {
+                        item.setHeight((float) itemNode.get("height").asDouble());
+                    }
+                } else {
+                    item = new Item(type, x, y, id);
                 }
-                if (itemNode.has("x")) {
-                    item.setPositionX(itemNode.get("x").floatValue());
-                }
-                if (itemNode.has("y")) {
-                    item.setPositionY(itemNode.get("y").floatValue());
-                }
-                if (itemNode.has("id")) {
-                    item.setId(itemNode.get("id").asText());
-                }
+
                 level.addFixedItems(item);
-            });
+            }
         }
-
-        //Namen des Levels auslesen
-        JsonNode nameNode = node.get("levelName");
-        String levelName = "";
-        if (nameNode != null && nameNode.isTextual()) {
-            levelName = nameNode.asText();
-        }
-        level.setName(levelName);
-
-        //Status (locked) des Levels auslesen
-        JsonNode statusNode = node.get("unlocked");
-        boolean unlocked = false;
-        if (statusNode != null && statusNode.isBoolean()) {
-            unlocked = statusNode.asBoolean();
-        }
-        level.setUnlocked(unlocked);
 
         return level;
     }
+
 }

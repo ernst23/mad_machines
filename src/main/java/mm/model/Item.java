@@ -1,10 +1,5 @@
 package mm.model;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 /**
  * The Item class represents an object that can exist in a game level with specific
  * properties, dimensions, positions, and associations with other objects.
@@ -13,17 +8,14 @@ import java.util.Map;
  */
 public class Item {
     private ItemType itemType;
-    private String objectId;
     private float positionX;
     private float positionY;
     private String id;
     private Float width;
     private Float height;
-    private List<String> targetObjectIds = new ArrayList<>();
-    private Map<String, Object> properties = new HashMap<>();
-    private ItemType type;
-    private int amount;
-    private String targetId;  // für WIN_ZONE
+    private String targetId;  // Nur für WIN_ZONE
+    private ItemType type;    // Für allowedItems
+    private int amount;       // Für allowedItems
 
 
     /**
@@ -32,13 +24,7 @@ public class Item {
     public Item() {
     }
 
-    /**
-     * Instantiates a new Item.
-     *
-     * @param itemType  the item type
-     * @param positionX the position x
-     * @param positionY the position y
-     */
+    // Konstruktor für normale Items mit Position
     public Item(ItemType itemType, float positionX, float positionY, String id) {
         this.itemType = itemType;
         this.positionX = positionX;
@@ -46,10 +32,18 @@ public class Item {
         this.id = id;
     }
 
+    // Konstruktor für allowedItems
     public Item(ItemType type, int amount) {
         this.type = type;
         this.amount = amount;
     }
+
+    // Konstruktor für WIN_ZONE
+    public Item(ItemType type, float x, float y, String id, String targetId) {
+        this(type, x, y, id);
+        this.targetId = targetId;
+    }
+
 
     // --- Getter & Setter ---
 
@@ -71,23 +65,6 @@ public class Item {
         this.itemType = itemType;
     }
 
-    /**
-     * Gets object id.
-     *
-     * @return the object id
-     */
-    public String getObjectId() {
-        return objectId;
-    }
-
-    /**
-     * Sets object id.
-     *
-     * @param objectId the object id
-     */
-    public void setObjectId(String objectId) {
-        this.objectId = objectId;
-    }
 
     /**
      * Gets position x.
@@ -167,56 +144,6 @@ public class Item {
      */
     public void setHeight(Float height) {
         this.height = height;
-    }
-
-    /**
-     * Mehrere Ziel‐IDs  @return the target object ids
-     */
-    public List<String> getTargetObjectIds() {
-        return targetObjectIds;
-    }
-
-    /**
-     * Sets target object ids.
-     *
-     * @param targetObjectIds the target object ids
-     */
-    public void setTargetObjectIds(List<String> targetObjectIds) {
-        this.targetObjectIds = targetObjectIds;
-    }
-
-    /**
-     * Convenience: fügt eine einzelne Ziel‐ID hinzu  @param id the id
-     */
-    public void addTargetObjectId(String id) {
-        this.targetObjectIds.add(id);
-    }
-
-    /**
-     * Entfernt eine Ziel-ID, falls sie vorhanden ist.
-     *
-     * @param id die zu entfernende Ziel-ID
-     */
-    public void removeTargetObjectId(String id) {
-        this.targetObjectIds.remove(id);
-    }
-
-    /**
-     * Gets properties.
-     *
-     * @return the properties
-     */
-    public Map<String, Object> getProperties() {
-        return properties;
-    }
-
-    /**
-     * Sets properties.
-     *
-     * @param properties the properties
-     */
-    public void setProperties(Map<String, Object> properties) {
-        this.properties = properties;
     }
 
 

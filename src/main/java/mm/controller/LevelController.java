@@ -181,6 +181,15 @@ public class LevelController {
                     renderWorld();
                     lastUpdateTime = now;
                 }
+
+                // Temporärer Debug-Test: Prüfe Win-Bedingung direkt
+                if (isSimulating && now % 60 == 0) { // Prüfe etwa jede Sekunde
+                    System.out.println("DEBUG: Direkte Prüfung der Win-Bedingung");
+                    boolean testWin = winConditionChecker.checkWinStatus(world, currentLevel, false).isWin();
+                    System.out.println("DEBUG: Win-Bedingung erfüllt? " + testWin);
+                }
+
+
             }
         };
     }
@@ -194,12 +203,14 @@ public class LevelController {
     }
 
     private void applyBalloonForceIfNeeded(Body body) {
-        if (body.getUserData() != ItemType.BALLOON) return;
+        ItemType type = PhysicsFactory.getItemType(body);
+        if (type != ItemType.BALLOON) return;
 
         float mass = body.getMass();
         float upForce = calculateBalloonForce(mass);
         body.applyForceToCenter(new Vec2(0, upForce));
     }
+
 
     private float calculateBalloonForce(float mass) {
         return mass * Math.abs(world.getGravity().y) * 1.5f;
@@ -375,7 +386,13 @@ public class LevelController {
         }
         Level level = levelService.loadLevel(currentLevelName);
 
+        System.out.println("DEBUG: Lade fixe Items:");
+
         for (Item item : level.getFixedItems()) {
+            System.out.println("DEBUG: Item: " + item.getItemType() +
+                    " ID: " + item.getId() +
+                    " TargetID: " + item.getTargetId());
+
             createPhysicsObjectFixed(
                     item.getPositionX() * PIXELS_PER_METER,
                     simulationCanvas.getHeight() - (item.getPositionY() * PIXELS_PER_METER),
@@ -394,6 +411,7 @@ public class LevelController {
 
         // Generiere eine eindeutige ID für das neue Item
         itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+
 
         Body body = physicsFactory.createBody(
                 physicsPos.x,
@@ -735,6 +753,7 @@ public class LevelController {
      * @param isTimeout indicates whether the simulation ended due to a timeout
      */
     private void checkWinCondition(boolean isTimeout) {
+        System.out.println("DEBUG: checkWinCondition wird aufgerufen. isTimeout=" + isTimeout);
         WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel, isTimeout);
 
         Platform.runLater(() -> {

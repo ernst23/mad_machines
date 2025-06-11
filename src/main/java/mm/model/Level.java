@@ -54,6 +54,9 @@ public class Level {
         return name;
     }
 
+    public void setLevelId(int levelId) {
+        this.levelId = levelId;
+    }
 
     /**
      * Add item.
@@ -86,28 +89,10 @@ public class Level {
         this.unlocked = unlocked;
     }
 
-    public boolean getUnlocked(){
+    public boolean getUnlocked() {
         return unlocked;
     }
 
-
-    /**
-     * Sets completed.
-     *
-     * @param completed the completed
-     */
-    public void setCompleted(boolean completed) {
-        isCompleted = completed;
-    }
-
-    /**
-     * Is completed boolean.
-     *
-     * @return the boolean
-     */
-    public boolean isCompleted() {
-        return isCompleted;
-    }
 
     /**
      * Getter allowedItems
