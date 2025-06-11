@@ -1,0 +1,46 @@
+{
+  "levelId": 1,
+  "levelName": "Level 1",
+  "unlocked": true,
+  "allowedItems": [
+    {
+      "type": "SOCCER_BALL", "amount": 5
+    },
+    {
+      "type": "BOX", "amount": 4
+    },
+    {
+      "type": "LOG", "amount": 3
+    }
+
+  ],
+  "items": [
+    {
+      "type": "BOX",
+      "x": 4.5,
+      "y": 3.0,
+      "id": "platform1"
+    },
+    {
+      "type": "SOCCER_BALL",
+      "x": 2.5,
+      "y": 2.0,
+      "id": "goalBall"
+    },
+    {
+      "type": "WIN_ZONE",
+      "x": 8.0,
+      "y": 5.0,
+      "width": 1.0,
+      "height": 1.0,
+      "targetId": "goalBall"
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 3.0,
+      "y": 2.5,
+      "width": 2.0,
+      "height": 0.5
+    }
+  ]
+}

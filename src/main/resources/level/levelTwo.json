@@ -1,6 +1,7 @@
 {
   "levelId": 2,
-  "unlocked": true,
+  "levelName": "Level 2",
+  "unlocked": false,
   "allowedItems": [
     {
       "type": "TENNIS_BALL",
@@ -27,7 +28,7 @@
       "id": "platform1"
     },
     {
-      "type": "SOCCER_BALL",
+      "type": "BOX",
       "x": 1.0,
       "y": 9.0,
       "id": "goalBall"

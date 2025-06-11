@@ -11,7 +11,7 @@ import java.util.List;
 
 /*
  * Klasse um unsere json Datei zu zerteilen
- * brauchen wir nur solange wir noch daran arbeiten einzelne Elemente zu übernehmen
+ *
   */
 
 public class LevelDeserializer extends JsonDeserializer<Level> {
@@ -20,7 +20,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         JsonNode node = p.getCodec().readTree(p);
         Level level = new Level();
 
-        // allowedItems als Liste von AllowedItem
+        // allowedItems als Liste von Items
         JsonNode allowedItemsNode = node.get("allowedItems");
         List<Item> allowedItems = new ArrayList<>();
         if (allowedItemsNode != null && allowedItemsNode.isArray()) {
@@ -55,6 +55,22 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                 level.addFixedItems(item);
             });
         }
+
+        //Namen des Levels auslesen
+        JsonNode nameNode = node.get("levelName");
+        String levelName = "";
+        if (nameNode != null && nameNode.isTextual()) {
+            levelName = nameNode.asText();
+        }
+        level.setName(levelName);
+
+        //Status (locked) des Levels auslesen
+        JsonNode statusNode = node.get("unlocked");
+        boolean unlocked = false;
+        if (statusNode != null && statusNode.isBoolean()) {
+            unlocked = statusNode.asBoolean();
+        }
+        level.setUnlocked(unlocked);
 
         return level;
     }

@@ -12,6 +12,7 @@ import java.util.List;
  */
 public class Level {
     private String name;
+    private boolean unlocked = false;
     private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
     private List<Item> allowedItems;
@@ -44,6 +45,15 @@ public class Level {
         this.name = name;
     }
 
+    /**
+     * Gets name.
+     *
+     * @return the name
+     */
+    public String getName() {
+        return name;
+    }
+
 
     /**
      * Add item.
@@ -72,14 +82,14 @@ public class Level {
         return new ArrayList<>(inventoryItems); // Defensive copy
     }
 
-    /**
-     * Gets name.
-     *
-     * @return the name
-     */
-    public String getName() {
-        return name;
+    public void setUnlocked(boolean unlocked) {
+        this.unlocked = unlocked;
     }
+
+    public boolean getUnlocked(){
+        return unlocked;
+    }
+
 
     /**
      * Sets completed.
