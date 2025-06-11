@@ -64,6 +64,7 @@ public class WinConditionChecker {
 
         float zoneWidth = PhysicsConfig.ZONE_SIZE;
         float zoneHeight = PhysicsConfig.ZONE_SIZE;
+        float tolerance = 0.1f; // Toleranzbereich hinzufügen
 
         // Größe der Win-Zone aus dem Level holen
         for (Item item : currentLevel.getFixedItems()) {
@@ -74,7 +75,8 @@ public class WinConditionChecker {
             }
         }
 
-        return Math.abs(targetPos.x - winZonePos.x) < zoneWidth / 2 &&
-                Math.abs(targetPos.y - winZonePos.y) < zoneHeight / 2;
+        return Math.abs(targetPos.x - winZonePos.x) < (zoneWidth / 2 + tolerance) &&
+                Math.abs(targetPos.y - winZonePos.y) < (zoneHeight / 2 + tolerance);
     }
+
 }
