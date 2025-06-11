@@ -341,32 +341,6 @@ public class LevelController {
     }
 
     /**
-     * Creates a physics object at a fixed position in the simulation using the specified
-     * screen coordinates and item type. The screen coordinates are converted to physics
-     * coordinates to account for the scale of the simulation.
-     *
-     * @param screenX the X coordinate on the screen where the item is to be placed
-     * @param screenY the Y coordinate on the screen where the item is to be placed
-     * @param type    the type of the item to be created, defining its properties in the simulation
-     */
-    private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type) {
-        Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
-                screenX,
-                screenY,
-                simulationCanvas.getHeight()
-        );
-
-        Body body = physicsFactory.createBody(
-                physicsPos.x,
-                physicsPos.y,
-                simulationCanvas.getHeight(),
-                type
-        );
-        body.setUserData(type);
-        renderWorld();
-    }
-
-    /**
      * Creates a physics object at the specified screen coordinates with the given item type.
      * Converts the screen coordinates to physics simulation coordinates and assigns a unique
      * identifier to the created object. The object is added to the current level and rendered
@@ -376,7 +350,7 @@ public class LevelController {
      * @param screenY the Y coordinate on the screen where the physics object is to be created
      * @param type    the type of the physics object to be created, defining its physical properties
      */
-    private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type) {
+    private void createPhysicsObjectFixed(double screenX, double screenY, ItemType type, String itemId) {
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX,
                 screenY,
@@ -387,12 +361,47 @@ public class LevelController {
                 physicsPos.x,
                 physicsPos.y,
                 simulationCanvas.getHeight(),
-                type
+                type,
+                itemId  // Übergabe der Item-ID
         );
-        body.setUserData(type);
+
+        renderWorld();
+    }
+
+    // Update der createFixedItems-Methode
+    private void createFixedItems() {
+        if (currentLevelName == null) {
+            throw new IllegalStateException("Levelname wurde nicht gesetzt");
+        }
+        Level level = levelService.loadLevel(currentLevelName);
+
+        for (Item item : level.getFixedItems()) {
+            createPhysicsObjectFixed(
+                    item.getPositionX() * PIXELS_PER_METER,
+                    simulationCanvas.getHeight() - (item.getPositionY() * PIXELS_PER_METER),
+                    item.getItemType(),
+                    item.getId()
+            );
+        }
+    }
+
+    private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type, String itemId) {
+        Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
 
         // Generiere eine eindeutige ID für das neue Item
-        String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+        itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+
+        Body body = physicsFactory.createBody(
+                physicsPos.x,
+                physicsPos.y,
+                simulationCanvas.getHeight(),
+                type,
+                itemId  // Übergabe der Item-ID
+        );
 
         // Füge das Item zum Level hinzu
         Item item = new Item(type, physicsPos.x, physicsPos.y, itemId);
@@ -471,22 +480,6 @@ public class LevelController {
      *
      * @throws IllegalStateException if the current level name is not set.
      */
-    private void createFixedItems() {
-        if (currentLevelName == null) {
-            throw new IllegalStateException("Levelname wurde nicht gesetzt");
-        }
-        Level level = levelService.loadLevel(currentLevelName);
-
-        for (Item item : level.getFixedItems()) {
-            createPhysicsObjectFixed(
-                    item.getPositionX() * PIXELS_PER_METER,
-                    simulationCanvas.getHeight() - (item.getPositionY() * PIXELS_PER_METER),
-                    item.getItemType()
-            );
-        }
-
-
-    }
 
 
     private void toggleSimulation() {
@@ -575,7 +568,10 @@ public class LevelController {
             return;
         }
 
-        createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType);
+        // Generiere eine eindeutige ID für platzierte Objekte
+        String itemId = "editor_" + System.currentTimeMillis() + "_" + Math.random();
+        createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType, itemId);
+
 
         // Aktualisiere Inventar
         if (!canPlaceMoreOfType(selectedType)) {
@@ -682,13 +678,15 @@ public class LevelController {
      */
     private boolean isInNoPlaceZone(double x, double y, float width, float height) {
         Body body = world.getBodyList();
+
         while (body != null) {
             // Prüfe ob es sich um eine NoPlaceZone handelt
-            if (!(body.getUserData() instanceof ItemType) ||
-                    body.getUserData() != ItemType.NO_PLACE_ZONE) {
+            ItemType type = PhysicsFactory.getItemType(body);
+            if (type != ItemType.NO_PLACE_ZONE) {
                 body = body.getNext();
                 continue;
             }
+
 
             // Konvertiere Bildschirmkoordinaten in Physik-Koordinaten
             Vec2 position = body.getPosition();

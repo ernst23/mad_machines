@@ -4,6 +4,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
+import mm.model.physics.PhysicsFactory;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
@@ -28,7 +29,7 @@ public class PhysicsRenderer {
      * @param body the body
      */
     public void render(Body body) {
-        ItemType type = (ItemType) body.getUserData();
+        ItemType type = PhysicsFactory.getItemType(body);
         if (type == null) return;
 
         Vec2 position = body.getPosition();
@@ -53,8 +54,6 @@ public class PhysicsRenderer {
             case TENNIS_BALL:
                 drawBall(type);
                 break;
-
-
             case BOX:
                 drawBox();
                 break;
@@ -77,6 +76,7 @@ public class PhysicsRenderer {
 
         gc.restore();
     }
+
 
     private void drawPlank() {
         double width = PhysicsConfig.PLANK_WIDTH * PhysicsConfig.PIXELS_PER_METER;

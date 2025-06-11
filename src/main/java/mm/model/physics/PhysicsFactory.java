@@ -27,45 +27,62 @@ public class PhysicsFactory {
     /**
      * Create body body.
      *
-     * @param worldX       the world x
-     * @param worldY       the world y
+     * @param x            the world x
+     * @param y            the world y
      * @param canvasHeight the canvas height
      * @param type         the type
      * @return the body
      */
-    public Body createBody(float worldX, float worldY, double canvasHeight, ItemType type) {
+    public Body createBody(float x, float y, double canvasHeight, ItemType type, String itemId) {
         BodyDef bodyDef = new BodyDef();
-        bodyDef.position.set(worldX, worldY);
+        bodyDef.position.set(x, y);
 
+        Body body;
 
         switch (type) {
             case PLANK:
-                return createPlank(bodyDef);
+                body = createPlank(bodyDef);
+                break;
             case LOG:
-                return createLog(bodyDef);
+                body = createLog(bodyDef);
+                break;
             case SOCCER_BALL:
-                return createSoccerBall(bodyDef);
+                body = createSoccerBall(bodyDef);
+                break;
             case BOWLING_BALL:
-                return createBowlingBall(bodyDef);
+                body = createBowlingBall(bodyDef);
+                break;
             case TENNIS_BALL:
-                return createTennisBall(bodyDef);
-
-
+                body = createTennisBall(bodyDef);
+                break;
             case BOX:
-                return createBox(bodyDef);
+                body = createBox(bodyDef);
+                break;
             case DOMINO:
-                return createDomino(bodyDef);
+                body = createDomino(bodyDef);
+                break;
             case BALLOON:
-                return createBalloon(bodyDef);
+                body = createBalloon(bodyDef);
+                break;
             case BUCKET:
-                return createBucket(bodyDef);
+                body = createBucket(bodyDef);
+                break;
             case WIN_ZONE:
-                return createZone(bodyDef, true);
+                body = createZone(bodyDef, true);
+                break;
             case NO_PLACE_ZONE:
-                return createZone(bodyDef, false);
+                body = createZone(bodyDef, false);
+                break;
             default:
                 throw new IllegalArgumentException("Unbekannter ItemType: " + type);
         }
+
+        ItemInfo itemInfo = new ItemInfo(type, itemId != null ? itemId : "");
+        body.setUserData(itemInfo);
+
+        return body;
+
+
     }
 
     private Body createPlank(BodyDef bodyDef) {
@@ -311,4 +328,46 @@ public class PhysicsFactory {
 
         return ground;
     }
+
+    //  Hilfsklasse zum Speichern der Item-Informationen
+    public static class ItemInfo {
+        private final ItemType type;
+        private final String id;
+
+        public ItemInfo(ItemType type, String id) {
+            this.type = type;
+            this.id = id;
+        }
+
+        public ItemType getType() {
+            return type;
+        }
+
+        public String getId() {
+            return id;
+        }
+    }
+
+    /**
+     * Hilfsmethode zum Abrufen des ItemType aus dem UserData eines Body-Objekts.
+     * Kann sowohl direkte ItemType-Objekte als auch ItemInfo-Objekte verarbeiten.
+     *
+     * @param body der Body, dessen ItemType abgerufen werden soll
+     * @return den ItemType des Body oder null, wenn keiner gefunden wurde
+     */
+    public static ItemType getItemType(Body body) {
+        if (body == null || body.getUserData() == null) {
+            return null;
+        }
+
+        Object userData = body.getUserData();
+        if (userData instanceof ItemType) {
+            return (ItemType) userData;
+        } else if (userData instanceof ItemInfo) {
+            return ((ItemInfo) userData).getType();
+        }
+
+        return null;
+    }
+
 }

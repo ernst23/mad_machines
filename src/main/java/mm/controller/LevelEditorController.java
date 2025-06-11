@@ -78,13 +78,13 @@ public class LevelEditorController {
         );
     }
 
-    private void createPhysicsObject(double screenX, double screenY, ItemType type) {
+    private void createPhysicsObject(double screenX, double screenY, ItemType type, String itemId
+    ) {
         // Umrechnung von Bildschirm- in Physik-Koordinaten
         float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
         float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
 
-        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type);
-        body.setUserData(type);
+        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type, itemId);
 
         renderWorld();
     }
@@ -111,7 +111,8 @@ public class LevelEditorController {
                     // Aktualisiere Ballons
                     Body body = world.getBodyList();
                     while (body != null) {
-                        if (body.getUserData() == ItemType.BALLOON) {
+                        ItemType type = PhysicsFactory.getItemType(body);
+                        if (type == ItemType.BALLOON) {
                             float mass = body.getMass();
                             float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);
                             body.applyForceToCenter(new Vec2(0, upForce));
@@ -129,6 +130,7 @@ public class LevelEditorController {
             }
         };
     }
+
 
     private void toggleSimulation() {
         isSimulating = !isSimulating;
@@ -165,7 +167,9 @@ public class LevelEditorController {
         if (!isSimulating) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
             if (selectedType != null) {
-                createPhysicsObject(e.getX(), e.getY(), selectedType);
+                // Generiere eine eindeutige ID für platzierte Objekte
+                String itemId = "editor_" + System.currentTimeMillis() + "_" + Math.random();
+                createPhysicsObject(e.getX(), e.getY(), selectedType, itemId);
             }
         }
     }

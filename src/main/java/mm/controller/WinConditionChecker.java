@@ -4,6 +4,7 @@ import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.physics.PhysicsFactory;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
@@ -39,17 +40,41 @@ public class WinConditionChecker {
 
         Body winZoneBody = null;
         Body targetBody = null;
+        String targetId = null;
+
+        // Finde die Win-Zone und deren Ziel-ID
+        for (Item item : currentLevel.getFixedItems()) {
+            if (item.getItemType() == ItemType.WIN_ZONE) {
+                targetId = item.getTargetId();
+                break;
+            }
+        }
+
+        if (targetId == null) {
+            return new WinCheckResult(SimulationResult.FAILED);
+        }
 
         // Finde die entsprechenden Bodies
         Body body = world.getBodyList();
         while (body != null) {
-            if (body.getUserData() == ItemType.WIN_ZONE) {
+            ItemType type = PhysicsFactory.getItemType(body);
+
+            if (type == ItemType.WIN_ZONE) {
                 winZoneBody = body;
-            } else if (body.getUserData() == ItemType.SOCCER_BALL) {
-                targetBody = body;
+            } else {
+                // Prüfen, ob dies das Zielobjekt ist
+                Object userData = body.getUserData();
+                if (userData instanceof PhysicsFactory.ItemInfo) {
+                    PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) userData;
+                    if (targetId.equals(info.getId())) {
+                        targetBody = body;
+                    }
+                }
             }
+
             body = body.getNext();
         }
+
 
         boolean hasWon = winZoneBody != null &&
                 targetBody != null &&
