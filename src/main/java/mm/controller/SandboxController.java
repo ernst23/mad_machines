@@ -1,26 +1,13 @@
 package mm.controller;
 
-import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
-import mm.config.PhysicsConfig;
 import mm.model.ItemType;
-import mm.model.physics.PhysicsFactory;
 import mm.service.NavigationService;
-import mm.view.renderer.GridRenderer;
-import mm.view.renderer.PhysicsRenderer;
-import org.jbox2d.common.Vec2;
-import org.jbox2d.dynamics.Body;
-import org.jbox2d.dynamics.World;
 
-/**
- * The type Level editor controller.
- */
-public class SandboxController {
-    @FXML
-    private Canvas simulationCanvas;
+public class SandboxController extends SimulationController {
+
     @FXML
     private Button simulateButton;
     @FXML
@@ -31,64 +18,19 @@ public class SandboxController {
     private ListView<ItemType> itemTypeList;
 
     private NavigationService navigationService;
-    private World world;
-    private boolean isSimulating = false;
-    private AnimationTimer gameLoop;
-    private PhysicsRenderer physicsRenderer;
-    private PhysicsFactory physicsFactory;
-    private GridRenderer gridRenderer;
 
     @FXML
     private void initialize() {
-
-        // Binde die Canvas-Größe an den Parent (StackPane) mit etwas Abstand
-        simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
-        simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
-
-        initializeWorld();
-        initializeControls();
-        initializeItemTypes();
-        setupGameLoop();
-
-        // Zeichne initial einmal
-        renderWorld();
-
+        try {
+            // Basis-Initialisierung durch die Oberklasse
+            initializeSimulation();
+            initializeControls();
+            initializeItemTypes();
+        } catch (Exception e) {
+            System.err.println("Fehler in initialize(): " + e.getMessage());
+            e.printStackTrace();
+        }
     }
-
-    private void initializeWorld() {
-        world = new World(PhysicsConfig.GRAVITY);
-
-        // Renderer initialisieren
-        gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
-        physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
-
-        physicsFactory = new PhysicsFactory(world);  // Initialisiere PhysicsFactory VOR createGround()
-
-        // Erstelle Boden
-        createGround();
-    }
-
-    private void createGround() {
-        float groundWidth = (float) (simulationCanvas.getWidth() / PhysicsConfig.PIXELS_PER_METER);
-        Body ground = physicsFactory.createGround(
-                groundWidth / 2,
-                PhysicsConfig.GROUND_Y_POSITION,
-                groundWidth,
-                PhysicsConfig.GROUND_HEIGHT
-        );
-    }
-
-    private void createPhysicsObject(double screenX, double screenY, ItemType type, String itemId
-    ) {
-        // Umrechnung von Bildschirm- in Physik-Koordinaten
-        float physicsX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
-        float physicsY = (float) ((simulationCanvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
-
-        Body body = physicsFactory.createBody(physicsX, physicsY, simulationCanvas.getHeight(), type, itemId);
-
-        renderWorld();
-    }
-
 
     private void initializeControls() {
         simulateButton.setOnAction(e -> toggleSimulation());
@@ -103,72 +45,26 @@ public class SandboxController {
         itemTypeList.getSelectionModel().selectFirst();
     }
 
-    private void setupGameLoop() {
-        gameLoop = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (isSimulating) {
-                    // Aktualisiere Ballons
-                    Body body = world.getBodyList();
-                    while (body != null) {
-                        ItemType type = PhysicsFactory.getItemType(body);
-                        if (type == ItemType.BALLOON) {
-                            float mass = body.getMass();
-                            float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);
-                            body.applyForceToCenter(new Vec2(0, upForce));
-                        }
-                        body = body.getNext();
-                    }
-
-                    world.step(
-                            PhysicsConfig.PHYSICS_STEP,
-                            PhysicsConfig.VELOCITY_ITERATIONS,
-                            PhysicsConfig.POSITION_ITERATIONS
-                    );
-                    renderWorld();
-                }
-            }
-        };
+    @Override
+    protected void toggleSimulation() {
+        super.toggleSimulation();
+        simulateButton.setText(isSimulating ? "Pause" : "Simulate");
     }
 
-
-    private void toggleSimulation() {
-        isSimulating = !isSimulating;
-        if (isSimulating) {
-            simulateButton.setText("Pause");
-            gameLoop.start();
-        } else {
-            simulateButton.setText("Simulate");
-            gameLoop.stop();
-        }
-    }
-
-    private void resetSimulation() {
-        isSimulating = false;
+    @Override
+    protected void resetSimulation() {
+        super.resetSimulation();
         simulateButton.setText("Simulate");
-        gameLoop.stop();
-        initializeWorld();
-        renderWorld();
+        itemTypeList.getItems().clear();
+        initializeItemTypes();
     }
 
-    private void renderWorld() {
-        gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
-
-        // Zeichne alle Körper in der Welt
-        Body body = world.getBodyList();
-        while (body != null) {
-            physicsRenderer.render(body);
-            body = body.getNext();
-        }
-    }
-
-
-    private void handleCanvasClick(javafx.scene.input.MouseEvent e) {
+    @Override
+    protected void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (!isSimulating) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
             if (selectedType != null) {
-                // Generiere eine eindeutige ID für platzierte Objekte
-                String itemId = "editor_" + System.currentTimeMillis() + "_" + Math.random();
+                String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
                 createPhysicsObject(e.getX(), e.getY(), selectedType, itemId);
             }
         }

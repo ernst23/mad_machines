@@ -269,4 +269,7 @@ public abstract class SimulationController {
         isSimulating = false;
         gameLoop.stop();
     }
+
+    protected abstract void handleCanvasClick(javafx.scene.input.MouseEvent e);
+
 }

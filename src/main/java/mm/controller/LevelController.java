@@ -82,7 +82,7 @@ public class LevelController extends SimulationController {
         createFixedItems();
     }
 
-    
+
     private void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
             @Override
@@ -159,7 +159,8 @@ public class LevelController extends SimulationController {
         simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
 
-    private void handleCanvasClick(javafx.scene.input.MouseEvent e) {
+    @Override
+    protected void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (isSimulating) {
             return;
         }
@@ -224,22 +225,6 @@ public class LevelController extends SimulationController {
     }
 
 
-    private void initializeItemTypes() {
-        if (currentLevelName == null) {
-            throw new IllegalStateException("Levelname wurde nicht gesetzt");
-        }
-
-        Level level = levelService.loadLevel(currentLevelName);
-        this.currentLevel = level;
-
-        ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
-        for (Item allowed : level.getAllowedItems()) {
-            itemChoices.add(allowed.getType());
-        }
-
-        itemTypeList.setItems(itemChoices);
-    }
-
     private void createFixedItems() {
         if (currentLevel == null) return;
 
@@ -258,11 +243,9 @@ public class LevelController extends SimulationController {
         super.resetSimulation();
         restStartTime = null;
 
-        if (currentLevel.getPlacedItems() != null) {
-            currentLevel.getPlacedItems().clear();
-        }
-
+        currentLevel.getPlacedItems().clear();
         itemTypeList.getItems().clear();
+
         for (Item allowed : currentLevel.getAllowedItems()) {
             itemTypeList.getItems().add(allowed.getType());
         }
