@@ -12,6 +12,7 @@ import javafx.scene.text.Font;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.LevelProgress;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 
@@ -23,9 +24,6 @@ import static mm.config.PhysicsConfig.*;
  * The type Menu view controller.
  */
 public class MenuViewController {
-    @FXML
-    private Button editorBtn;
-
     @FXML
     private Button exitBtn;
 
@@ -46,9 +44,9 @@ public class MenuViewController {
 
     @FXML
     private void initialize() {
-        //editorBtn.setOnAction(event -> navigationService.showLevelEditor());
         exitBtn.setOnAction(event -> System.exit(0));
 
+        //Oberfläche Sandbox
         BorderPane editorPane = new BorderPane();
         editorPane.setPrefSize(180, 120);
         Label nameLabel = new Label("Sandbox");
@@ -72,7 +70,6 @@ public class MenuViewController {
                     String levelName = file.getName().replace(".json", "");
                     try{
                         Level level = levelService.loadLevel(levelName);
-                        //Button levelButton = getButton(level, levelName);
                         Pane pane = createPane(level, levelName);
                         tilePane.getChildren().add(pane);
                     } catch (Exception e) {
@@ -115,7 +112,9 @@ public class MenuViewController {
         // Komponenten zum StackPane hinzufügen (Reihenfolge wichtig: zuerst Preview, dann Text)
         pane.getChildren().addAll(preview, textBox);
 
-        if(!level.getUnlocked()) {
+        LevelProgress levelProgress = LevelProgress.getInstance();
+
+        if(!levelProgress.isLevelUnlocked(level.getLevelId())) {
             lockedLabel.setText("LOCKED!");
         }else{
             lockedLabel.setText("");
