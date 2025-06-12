@@ -94,7 +94,7 @@ public final class PhysicsConfig {
     /**
      * The constant ZONE_SIZE.
      */
-    public static final float ZONE_SIZE = 1.0f;
+    public static final float ZONE_SIZE = 2.0f;
 
     /**
      * The constant GROUND_HEIGHT.

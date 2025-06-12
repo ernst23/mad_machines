@@ -253,7 +253,7 @@ public class PhysicsRenderer {
         gc.setStroke(Color.GREEN);
         gc.setLineWidth(2);
         gc.setLineDashes(5);
-        gc.strokeRect(-size, -size, size * 2, size * 2);
+        gc.strokeRect(-size, -size, size, size);
         gc.setLineDashes(0);
     }
 
@@ -263,7 +263,7 @@ public class PhysicsRenderer {
         gc.setStroke(Color.RED);
         gc.setLineWidth(2);
         gc.setLineDashes(5);
-        gc.strokeRect(-size, -size, size * 2, size * 2);
+        gc.strokeRect(-size, -size, size, size);
         gc.setLineDashes(0);
     }
 }

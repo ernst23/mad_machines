@@ -295,7 +295,7 @@ public class PhysicsFactory {
         Body body = world.createBody(bodyDef);
 
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(PhysicsConfig.ZONE_SIZE, PhysicsConfig.ZONE_SIZE);
+        shape.setAsBox(PhysicsConfig.ZONE_SIZE / 2, PhysicsConfig.ZONE_SIZE / 2);
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
