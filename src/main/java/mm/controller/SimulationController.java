@@ -1,0 +1,272 @@
+package mm.controller;
+
+import javafx.animation.AnimationTimer;
+import javafx.fxml.FXML;
+import javafx.scene.canvas.Canvas;
+import mm.config.PhysicsConfig;
+import mm.model.ItemType;
+import mm.model.physics.PhysicsFactory;
+import mm.service.CoordinateConverter;
+import mm.view.renderer.GridRenderer;
+import mm.view.renderer.PhysicsRenderer;
+import org.jbox2d.common.Vec2;
+import org.jbox2d.dynamics.Body;
+import org.jbox2d.dynamics.World;
+
+import static mm.config.PhysicsConfig.PIXELS_PER_METER;
+
+public abstract class SimulationController {
+    @FXML
+    protected Canvas simulationCanvas;
+    protected World world;
+    protected boolean isSimulating = false;
+    protected AnimationTimer gameLoop;
+    protected PhysicsRenderer physicsRenderer;
+    protected PhysicsFactory physicsFactory;
+    protected GridRenderer gridRenderer;
+
+    private long lastUpdateTime = 0;
+    private static final double TARGET_FPS = 120.0;
+    private static final double TARGET_TIME_PER_FRAME = 1000000000.0 / TARGET_FPS;
+
+    protected void initializeSimulation() {
+
+        // Setze Canvas-Größe
+        simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
+        simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
+
+        initializeWorld();
+        setupPhysicsSimulationLoop();
+
+        // Initial zeichnen
+        renderWorld();
+    }
+
+    protected void initializeWorld() {
+        world = new World(PhysicsConfig.GRAVITY);
+
+        // Renderer initialisieren
+        gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
+        physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
+        physicsFactory = new PhysicsFactory(world);
+
+        createGround();
+    }
+
+    private void setupPhysicsSimulationLoop() {
+        gameLoop = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (!isSimulating) {
+                    lastUpdateTime = 0;
+                    return;
+                }
+
+                if (lastUpdateTime == 0) {
+                    lastUpdateTime = now;
+                    return;
+                }
+
+                double elapsedNanos = now - lastUpdateTime;
+                if (elapsedNanos >= TARGET_TIME_PER_FRAME) {
+                    int stepCount = (int) (elapsedNanos / TARGET_TIME_PER_FRAME);
+                    stepCount = Math.min(stepCount, 3);
+
+                    for (int i = 0; i < stepCount; i++) {
+                        updateBalloons();
+                        updatePhysics();
+                    }
+
+                    renderWorld();
+                    lastUpdateTime = now;
+                }
+            }
+        };
+    }
+
+    private void updateBalloons() {
+        Body body = world.getBodyList();
+        while (body != null) {
+            applyBalloonForceIfNeeded(body);
+            body = body.getNext();
+        }
+    }
+
+    private void applyBalloonForceIfNeeded(Body body) {
+        ItemType type = PhysicsFactory.getItemType(body);
+        if (type != ItemType.BALLOON) return;
+
+        float mass = body.getMass();
+        float upForce = calculateBalloonForce(mass);
+        body.applyForceToCenter(new Vec2(0, upForce));
+    }
+
+    private float calculateBalloonForce(float mass) {
+        return mass * Math.abs(world.getGravity().y) * 1.5f;
+    }
+
+    private void updatePhysics() {
+        world.step(
+                PhysicsConfig.PHYSICS_STEP,
+                PhysicsConfig.VELOCITY_ITERATIONS,
+                PhysicsConfig.POSITION_ITERATIONS
+        );
+    }
+
+    protected void createGround() {
+        float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
+        physicsFactory.createGround(
+                groundWidth / 2,
+                PhysicsConfig.GROUND_Y_POSITION,
+                groundWidth,
+                PhysicsConfig.GROUND_HEIGHT
+        );
+    }
+
+    protected void renderWorld() {
+        gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
+
+        Body body = world.getBodyList();
+        while (body != null) {
+            physicsRenderer.render(body);
+            body = body.getNext();
+        }
+    }
+
+    protected void createPhysicsObject(double screenX, double screenY, ItemType type, String itemId) {
+        Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
+
+        physicsFactory.createBody(
+                physicsPos.x,
+                physicsPos.y,
+                simulationCanvas.getHeight(),
+                type,
+                itemId
+        );
+
+        renderWorld();
+    }
+
+    protected float[] getObjectDimensions(ItemType type) {
+        float width, height;
+
+        switch (type) {
+            case TENNIS_BALL:
+                width = height = 2 * PhysicsConfig.TENNIS_BALL_RADIUS;
+                break;
+            case SOCCER_BALL:
+                width = height = 2 * PhysicsConfig.SOCCER_BALL_RADIUS;
+                break;
+            case BOWLING_BALL:
+                width = height = 2 * PhysicsConfig.BOWLING_BALL_RADIUS;
+                break;
+            case BALLOON:
+                width = height = 2 * PhysicsConfig.BALLOON_RADIUS;
+                break;
+            case LOG:
+                width = height = 2 * PhysicsConfig.LOG_RADIUS;
+                break;
+            case PLANK:
+                width = PhysicsConfig.PLANK_WIDTH;
+                height = PhysicsConfig.PLANK_HEIGHT;
+                break;
+            case BOX:
+                width = height = PhysicsConfig.BOX_SIZE;
+                break;
+            case DOMINO:
+                width = PhysicsConfig.DOMINO_WIDTH;
+                height = PhysicsConfig.DOMINO_HEIGHT;
+                break;
+            case BUCKET:
+                width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+                height = PhysicsConfig.BUCKET_HEIGHT;
+                break;
+            default:
+                width = height = PhysicsConfig.BOX_SIZE;
+                break;
+        }
+
+        return new float[]{width, height};
+    }
+
+    protected void toggleSimulation() {
+        isSimulating = !isSimulating;
+        if (isSimulating) {
+            gameLoop.start();
+        } else {
+            gameLoop.stop();
+        }
+    }
+
+    protected boolean isWorldAtRest() {
+        Body body = world.getBodyList();
+        while (body != null) {
+            if (body.getLinearVelocity().lengthSquared() > 0.01f ||
+                    Math.abs(body.getAngularVelocity()) > 0.01f) {
+                return false;
+            }
+            body = body.getNext();
+        }
+        return true;
+    }
+
+    protected boolean isInNoPlaceZone(double x, double y, float width, float height) {
+        Body body = world.getBodyList();
+
+        while (body != null) {
+            ItemType type = PhysicsFactory.getItemType(body);
+            if (type != ItemType.NO_PLACE_ZONE) {
+                body = body.getNext();
+                continue;
+            }
+
+            Vec2 position = body.getPosition();
+            Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
+
+            // Spezielle Behandlung für Eimer
+            if (ItemType.BUCKET == type) {
+                if (checkBucketCollision(worldPos, position)) {
+                    return true;
+                }
+            } else {
+                if (checkStandardCollision(worldPos, position, width, height)) {
+                    return true;
+                }
+            }
+
+            body = body.getNext();
+        }
+        return false;
+    }
+
+    private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
+        float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+        float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
+
+        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
+                Math.abs((worldPos.y + totalHeight / 2) - zonePos.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2);
+    }
+
+    private boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
+        float halfWidth = (width / PhysicsConfig.PIXELS_PER_METER) / 2;
+        float halfHeight = (height / PhysicsConfig.PIXELS_PER_METER) / 2;
+
+        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
+                Math.abs(worldPos.y - zonePos.y) < (PhysicsConfig.ZONE_SIZE + halfHeight);
+    }
+
+    protected void resetSimulation() {
+        stopSimulation();
+        initializeWorld();
+        renderWorld();
+    }
+
+    protected void stopSimulation() {
+        isSimulating = false;
+        gameLoop.stop();
+    }
+}
