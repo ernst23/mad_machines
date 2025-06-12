@@ -178,6 +178,7 @@ public class LevelController extends SimulationController {
         float[] dimensions = getObjectDimensions(selectedType);
         float width = dimensions[0];
         float height = dimensions[1];
+        double angle = 0;
 
         if (isInNoPlaceZone(e.getX(), e.getY(), width, height)) {
             System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
@@ -185,7 +186,7 @@ public class LevelController extends SimulationController {
         }
 
         String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-        createPhysicsObjectPlaced(e.getX(), e.getY(), selectedType, itemId);
+        createPhysicsObjectPlaced(e.getX(), e.getY(), angle, selectedType, itemId);
 
         if (!canPlaceMoreOfType(selectedType)) {
             itemTypeList.getItems().remove(selectedType);
@@ -215,11 +216,11 @@ public class LevelController extends SimulationController {
         return alreadyPlaced < allowedToPlace;
     }
 
-    private void createPhysicsObjectPlaced(double screenX, double screenY, ItemType type, String itemId) {
+    private void createPhysicsObjectPlaced(double screenX, double screenY, double angle, ItemType type, String itemId) {
         createPhysicsObject(screenX, screenY, type, itemId);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
-        Item item = new Item(type, physicsPos.x, physicsPos.y, itemId);
+        Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
         currentLevel.addPlacedItem(item);
     }
 

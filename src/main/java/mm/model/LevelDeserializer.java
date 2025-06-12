@@ -58,12 +58,13 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                 ItemType type = ItemType.valueOf(itemNode.get("type").asText());
                 float x = itemNode.has("x") ? (float) itemNode.get("x").asDouble() : 0;
                 float y = itemNode.has("y") ? (float) itemNode.get("y").asDouble() : 0;
+                float angle = itemNode.has("angle") ? (float) itemNode.get("angle").asDouble() : 0;
                 String id = itemNode.has("id") ? itemNode.get("id").asText() : null;
 
                 Item item;
                 if (type == ItemType.WIN_ZONE) {
                     String targetId = itemNode.has("targetId") ? itemNode.get("targetId").asText() : null;
-                    item = new Item(type, x, y, id, targetId);
+                    item = new Item(type, x, y, angle, id, targetId);
 
                     // Optional: Dimensionen für WIN_ZONE
                     if (itemNode.has("width")) {
@@ -73,7 +74,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                         item.setHeight((float) itemNode.get("height").asDouble());
                     }
                 } else {
-                    item = new Item(type, x, y, id);
+                    item = new Item(type, x, y, angle, id);
                 }
 
                 level.addFixedItems(item);

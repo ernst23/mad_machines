@@ -10,6 +10,7 @@ public class Item {
     private ItemType itemType;
     private float positionX;
     private float positionY;
+    private double angle; // Neue Property für die Rotation
     private String id;
     private Float width;
     private Float height;
@@ -25,10 +26,11 @@ public class Item {
     }
 
     // Konstruktor für normale Items mit Position
-    public Item(ItemType itemType, float positionX, float positionY, String id) {
+    public Item(ItemType itemType, float positionX, float positionY, double angle, String id) {
         this.itemType = itemType;
         this.positionX = positionX;
         this.positionY = positionY;
+        this.angle = angle;
         this.id = id;
     }
 
@@ -39,13 +41,20 @@ public class Item {
     }
 
     // Konstruktor für WIN_ZONE
-    public Item(ItemType type, float x, float y, String id, String targetId) {
-        this(type, x, y, id);
+    public Item(ItemType type, float x, float y, double angle, String id, String targetId) {
+        this(type, x, y, angle, id);
         this.targetId = targetId;
     }
 
 
     // --- Getter & Setter ---
+    public double getAngle() {
+        return angle;
+    }
+
+    public void setAngle(double angle) {
+        this.angle = angle;
+    }
 
     /**
      * Gets item type.
