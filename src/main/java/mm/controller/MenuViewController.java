@@ -48,7 +48,7 @@ public class MenuViewController {
 
         //Oberfläche Sandbox
         BorderPane editorPane = new BorderPane();
-        editorPane.setPrefSize(180, 120);
+        editorPane.setPrefSize(180, 140);
         Label nameLabel = new Label("Sandbox");
         nameLabel.setTextFill(Color.WHITE);
         nameLabel.setFont(new Font("Roboto", 24));
@@ -86,7 +86,7 @@ public class MenuViewController {
 
     private Pane createPane(Level level, String levelName){
         StackPane pane = new StackPane();
-        pane.setPrefSize(180, 120);
+        pane.setPrefSize(180, 140);
 
         // Preview im Hintergrund
         Pane preview = createLevelPreview(level);
@@ -133,10 +133,13 @@ public class MenuViewController {
     public Pane createLevelPreview(Level level) {
         // Feste Größen für die Preview definieren
         final int PREVIEW_WIDTH = 180;  // Pixel
-        final int PREVIEW_HEIGHT = 120; // Pixel
+        final int PREVIEW_HEIGHT = 140; // Pixel
         final int GRID_COLS = 18;       // Anzahl der Spalten im Raster
-        final int GRID_ROWS = 12;       // Anzahl der Zeilen im Raster
-        
+        final int GRID_ROWS = 14;       // Anzahl der Zeilen im Raster
+        // Skalierungsfaktor basierend auf PIXELS_PER_METER
+        final double SCALE = PREVIEW_WIDTH / (GRID_COLS * PIXELS_PER_METER);
+
+
         // Größe einer Rasterzelle berechnen
         final double CELL_WIDTH = (double) PREVIEW_WIDTH / GRID_COLS;
         final double CELL_HEIGHT = (double) PREVIEW_HEIGHT / GRID_ROWS;
@@ -146,18 +149,22 @@ public class MenuViewController {
         pane.setStyle("-fx-background-color: lightblue;"); // Optional: hellblauer Hintergrund
 
         for (Item item: level.getFixedItems()) {
+            //Mittelpunkt der Zellen
+            double centerX = (item.getPositionX() + 0.5) * CELL_WIDTH;
+            double centerY = (GRID_ROWS - item.getPositionY() - 0.5) * CELL_HEIGHT;
+
             switch (item.getItemType()) {
                 case DOMINO:
                 case PLANK:
                 case BUCKET:
-                    double itemWidth = getWidth(item.getItemType()) * CELL_WIDTH;
-                    double itemHeight = getHeight(item.getItemType()) * CELL_HEIGHT;
-                    double xPos = item.getPositionX() * CELL_WIDTH;
-                    double yPos = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+                    double itemWidth = getWidth(item.getItemType()) * PIXELS_PER_METER * SCALE;
+                    double itemHeight = getHeight(item.getItemType()) * PIXELS_PER_METER * SCALE;
 
                     Rectangle rect = new Rectangle(itemWidth, itemHeight);
-                    rect.setX(xPos);
-                    rect.setY(yPos);
+                    // Positioniere vom Zentrum aus
+                    rect.setX(centerX - itemWidth/2);
+                    rect.setY(centerY - itemHeight/2);
+
 
 
                     switch (item.getItemType()) {
@@ -178,22 +185,25 @@ public class MenuViewController {
                 case BOX:
                 case WIN_ZONE:
                 case NO_PLACE_ZONE:
-                    double itemSize = getHeight(item.getItemType()) * CELL_HEIGHT;
-                    double xPos1 = item.getPositionX() * CELL_WIDTH;
-                    double yPos1 = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+                    double itemSize = getSize(item.getItemType()) * PIXELS_PER_METER * SCALE;
 
                     Rectangle quad = new Rectangle(itemSize, itemSize);
-                    quad.setX(xPos1);
-                    quad.setY(yPos1);
+                    quad.setX(centerX - itemSize/2);
+                    quad.setY(centerY - itemSize/2);
+
 
                     switch (item.getItemType()) {
                         case WIN_ZONE:
-                            quad.setFill(Color.TRANSPARENT);
-                            quad.setStroke(Color.LIGHTGREEN);
+                            //Position anpassen, da Zonen doppelt so groß wie Zelle
+                            quad.setX(quad.getX() - CELL_WIDTH);
+                            quad.setY(quad.getY() - CELL_HEIGHT);
+
+                            quad.setFill(Color.LIGHTGREEN);
                             break;
                         case NO_PLACE_ZONE:
-                            quad.setFill(Color.TRANSPARENT);
-                            quad.setStroke(Color.ORANGERED);
+                            quad.setX(quad.getX() - CELL_WIDTH);
+                            quad.setY(quad.getY() - CELL_HEIGHT);
+                            quad.setFill(Color.ORANGERED);
                             break;
                         case BOX:
                             quad.setFill(Color.ORANGE);
@@ -208,13 +218,13 @@ public class MenuViewController {
                 case BALLOON:
                 case LOG:
                 case BOWLING_BALL:
-                    double itemRadius = getSize(item.getItemType()) * CELL_HEIGHT /2;
+                    double itemRadius = getSize(item.getItemType()) * PIXELS_PER_METER * SCALE;
                     double xPos2 = item.getPositionX() * CELL_WIDTH;
-                    double yPos2 = (GRID_ROWS - item.getPositionY()) * CELL_HEIGHT;
+                    double yPos2 = PREVIEW_HEIGHT - (item.getPositionY() * CELL_HEIGHT) - (itemRadius * 2);
 
                     Circle circle = new Circle(itemRadius);
-                    circle.setCenterX(xPos2);
-                    circle.setCenterY(yPos2);
+                    circle.setCenterX(centerX);
+                    circle.setCenterY(centerY);
 
                     switch (item.getItemType()) {
                         case SOCCER_BALL:
