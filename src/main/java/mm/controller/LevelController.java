@@ -1,17 +1,14 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
-import mm.model.LevelProgress;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
@@ -47,7 +44,6 @@ public class LevelController extends SimulationController {
         try {
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
-
             // Basis-Initialisierung durch die Oberklasse
             initializeSimulation();
             initializeControls();
@@ -254,51 +250,16 @@ public class LevelController extends SimulationController {
     }
 
     private void checkWinCondition(boolean isTimeout) {
-        WinConditionChecker.WinCheckResult result = winConditionChecker.checkWinStatus(world, currentLevel, isTimeout);
-
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-            switch (result.getResult()) {
-                case WIN:
-                    handleWinCondition(alert);
-                    break;
-                case TIMEOUT:
-                    handleTimeoutCondition(alert);
-                    break;
-                case FAILED:
-                    handleFailedCondition(alert);
-                    break;
-            }
-        });
-    }
-
-    private void handleWinCondition(Alert alert) {
-        alert.setTitle("Level geschafft!");
-        alert.setHeaderText("Glückwunsch!");
-        alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
-        LevelProgress.getInstance().unlockNextLevel(currentLevel.getLevelId());
-        alert.setOnHidden(dialogEvent -> navigationService.showMenu());
-        alert.showAndWait();
-    }
-
-    private void handleTimeoutCondition(Alert alert) {
-        alert.setTitle("Zeit abgelaufen");
-        alert.setHeaderText("Leider nicht geschafft");
-        alert.setContentText("Die Zeit ist abgelaufen. Versuche es noch einmal!");
-        alert.showAndWait();
-        resetSimulation();
-    }
-
-    private void handleFailedCondition(Alert alert) {
-        alert.setTitle("Nicht geschafft");
-        alert.setHeaderText("Leider nicht gewonnen");
-        alert.setContentText("Versuch es noch einmal!");
-        alert.showAndWait();
-        resetSimulation();
+        winConditionChecker.checkAndHandleWinCondition(world, currentLevel, isTimeout);
+        resetSimulation();  // Nach dem Alert zurücksetzen
     }
 
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
+        if (winConditionChecker != null) {
+            winConditionChecker.setNavigationService(navigationService);
+        }
+
     }
+
 }

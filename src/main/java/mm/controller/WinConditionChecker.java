@@ -1,15 +1,21 @@
 package mm.controller;
 
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.LevelProgress;
 import mm.model.physics.PhysicsFactory;
+import mm.service.NavigationService;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
 public class WinConditionChecker {
+
+    private NavigationService navigationService;
 
     public enum SimulationResult {
         WIN,
@@ -128,5 +134,63 @@ public class WinConditionChecker {
 
         return isInZone;
     }
+
+    public WinConditionChecker() {
+    }
+
+    public void checkAndHandleWinCondition(World world, Level currentLevel, boolean isTimeout) {
+        WinCheckResult result = checkWinStatus(world, currentLevel, isTimeout);
+
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+            switch (result.getResult()) {
+                case WIN:
+                    handleWinCondition(alert, currentLevel);
+                    break;
+                case TIMEOUT:
+                    handleTimeoutCondition(alert);
+                    break;
+                case FAILED:
+                    handleFailedCondition(alert);
+                    break;
+            }
+        });
+    }
+
+    private void handleWinCondition(Alert alert, Level currentLevel) {
+        alert.setTitle("Level geschafft!");
+        alert.setHeaderText("Glückwunsch!");
+        alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
+        LevelProgress.getInstance().unlockNextLevel(currentLevel.getLevelId());
+        alert.setOnHidden(event -> {
+            if (navigationService != null) {
+                navigationService.showMenu();
+            }
+        });
+
+
+        alert.showAndWait();
+
+    }
+
+    private void handleTimeoutCondition(Alert alert) {
+        alert.setTitle("Zeit abgelaufen");
+        alert.setHeaderText("Leider nicht geschafft");
+        alert.setContentText("Die Zeit ist abgelaufen. Versuche es noch einmal!");
+        alert.showAndWait();
+    }
+
+    private void handleFailedCondition(Alert alert) {
+        alert.setTitle("Nicht geschafft");
+        alert.setHeaderText("Leider nicht gewonnen");
+        alert.setContentText("Versuch es noch einmal!");
+        alert.showAndWait();
+    }
+
+    public void setNavigationService(NavigationService navigationService) {
+        this.navigationService = navigationService;
+    }
+
 
 }
