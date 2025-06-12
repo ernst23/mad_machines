@@ -5,7 +5,7 @@ package mm.config;
  */
 public class GameConfig {
     // Simulations-Zeiten
-    public static final long MAX_SIMULATION_TIME = 10_000; // 10 Sekunden
+    public static final long MAX_SIMULATION_TIME = 15_000; // 15 Sekunden
     public static final long REST_DURATION = 1000; // 1 Sekunde Ruhezeit
 
     // FPS Einstellungen

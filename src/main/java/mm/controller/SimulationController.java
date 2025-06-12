@@ -206,11 +206,24 @@ public abstract class SimulationController {
 
     protected boolean isWorldAtRest() {
         Body body = world.getBodyList();
+        float canvasWidthInMeters = (float) simulationCanvas.getWidth() / PIXELS_PER_METER;
+        float canvasHeightInMeters = (float) simulationCanvas.getHeight() / PIXELS_PER_METER;
+
         while (body != null) {
-            if (body.getLinearVelocity().lengthSquared() > GameConfig.WORLD_REST_LINEAR_THRESHOLD ||
-                    Math.abs(body.getAngularVelocity()) > GameConfig.WORLD_REST_ANGULAR_THRESHOLD) {
+            Vec2 position = body.getPosition();
+
+            // Prüfen, ob das Objekt innerhalb des sichtbaren Bereichs ist
+            boolean isInView = position.x >= 0 &&
+                    position.x <= canvasWidthInMeters &&
+                    position.y >= 0 &&
+                    position.y <= canvasHeightInMeters;
+
+            // Nur bewegte Objekte im sichtbaren Bereich berücksichtigen
+            if (isInView && (body.getLinearVelocity().lengthSquared() > GameConfig.WORLD_REST_LINEAR_THRESHOLD ||
+                    Math.abs(body.getAngularVelocity()) > GameConfig.WORLD_REST_ANGULAR_THRESHOLD)) {
                 return false;
             }
+
             body = body.getNext();
         }
         return true;
