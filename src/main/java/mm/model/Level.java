@@ -1,5 +1,7 @@
 package mm.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.ArrayList;
@@ -16,7 +18,10 @@ public class Level {
     private List<Item> inventoryItems = new ArrayList<>();
     private boolean isCompleted = false;
     private List<Item> allowedItems;
-    private List<Item> fixedItems;
+    @JsonProperty("items")
+    public List<Item> fixedItems = new ArrayList<>();
+    ;
+    @JsonIgnore
     private List<Item> placedItems = new ArrayList<>();
     private int levelId;
 
@@ -58,6 +63,7 @@ public class Level {
         this.levelId = levelId;
     }
 
+
     /**
      * Add item.
      *
@@ -81,8 +87,9 @@ public class Level {
      *
      * @return the items
      */
+
     public List<Item> getItems() {
-        return new ArrayList<>(inventoryItems); // Defensive copy
+        return fixedItems;
     }
 
     public void setUnlocked(boolean unlocked) {
@@ -110,6 +117,11 @@ public class Level {
         this.allowedItems = allowedItems;
     }
 
+    public void setFixedItems(List<Item> items) {
+        this.fixedItems = items;
+    }
+
+    @JsonProperty("items")
     public List<Item> getFixedItems() {
         return fixedItems;
     }
@@ -136,5 +148,10 @@ public class Level {
     public int getLevelId() {
         return levelId;
     }
+
+    public void setItems(List<Item> items) {
+        this.fixedItems = items; // Wir verwenden fixedItems intern für die items
+    }
+
 
 }

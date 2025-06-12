@@ -76,7 +76,7 @@ public class FXMLViewFactory {
      */
     public Scene createLevelEditor() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/LevelEditor.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Sandbox.fxml"));
             Parent root = loader.load();
 
             SandboxController controller = loader.getController();

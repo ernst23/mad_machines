@@ -1,5 +1,7 @@
 package mm.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * The Item class represents an object that can exist in a game level with specific
  * properties, dimensions, positions, and associations with other objects.
@@ -7,9 +9,10 @@ package mm.model;
  * with additional properties for use in a game logic.
  */
 public class Item {
+    @JsonProperty("type")
     private ItemType itemType;
-    private float positionX;
-    private float positionY;
+    private float x;
+    private float y;
     private double angle; // Neue Property für die Rotation
     private String id;
     private Float width;
@@ -26,10 +29,10 @@ public class Item {
     }
 
     // Konstruktor für normale Items mit Position
-    public Item(ItemType itemType, float positionX, float positionY, double angle, String id) {
+    public Item(ItemType itemType, float x, float y, double angle, String id) {
         this.itemType = itemType;
-        this.positionX = positionX;
-        this.positionY = positionY;
+        this.x = x;
+        this.y = y;
         this.angle = angle;
         this.id = id;
     }
@@ -80,17 +83,17 @@ public class Item {
      *
      * @return the position x
      */
-    public float getPositionX() {
-        return positionX;
+    public float getX() {
+        return x;
     }
 
     /**
      * Sets position x.
      *
-     * @param positionX the position x
+     * @param x the position x
      */
-    public void setPositionX(float positionX) {
-        this.positionX = positionX;
+    public void setX(float x) {
+        this.x = x;
     }
 
     /**
@@ -98,17 +101,17 @@ public class Item {
      *
      * @return the position y
      */
-    public float getPositionY() {
-        return positionY;
+    public float getY() {
+        return y;
     }
 
     /**
      * Sets position y.
      *
-     * @param positionY the position y
+     * @param y the position y
      */
-    public void setPositionY(float positionY) {
-        this.positionY = positionY;
+    public void setY(float y) {
+        this.y = y;
     }
 
     public void setId(String id) {
@@ -155,11 +158,12 @@ public class Item {
         this.height = height;
     }
 
-
+    @JsonProperty("type")
     public ItemType getType() {
         return type;
     }
 
+    @JsonProperty("type")
     public void setType(ItemType type) {
         this.type = type;
     }
@@ -179,6 +183,5 @@ public class Item {
     public void setTargetId(String targetId) {
         this.targetId = targetId;
     }
-
 
 }

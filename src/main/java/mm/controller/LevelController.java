@@ -230,8 +230,8 @@ public class LevelController extends SimulationController {
 
         for (Item item : currentLevel.getFixedItems()) {
             createPhysicsObject(
-                    item.getPositionX() * PIXELS_PER_METER,
-                    simulationCanvas.getHeight() - (item.getPositionY() * PIXELS_PER_METER),
+                    item.getX() * PIXELS_PER_METER,
+                    simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
                     item.getItemType(),
                     item.getId()
             );

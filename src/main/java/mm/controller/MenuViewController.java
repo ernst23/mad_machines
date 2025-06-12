@@ -3,7 +3,6 @@ package mm.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -70,7 +69,7 @@ public class MenuViewController {
             if (levelFiles != null) {
                 for (File file : levelFiles) {
                     String levelName = file.getName().replace(".json", "");
-                    try{
+                    try {
                         Level level = levelService.loadLevel(levelName);
                         //Button levelButton = getButton(level, levelName);
                         Pane pane = createPane(level, levelName);
@@ -87,7 +86,7 @@ public class MenuViewController {
         }
     }
 
-    private Pane createPane(Level level, String levelName){
+    private Pane createPane(Level level, String levelName) {
         StackPane pane = new StackPane();
         pane.setPrefSize(180, 120);
 
@@ -115,17 +114,15 @@ public class MenuViewController {
         // Komponenten zum StackPane hinzufügen (Reihenfolge wichtig: zuerst Preview, dann Text)
         pane.getChildren().addAll(preview, textBox);
 
-        if(!level.getUnlocked()) {
+        if (!level.getUnlocked()) {
             lockedLabel.setText("LOCKED!");
-        }else{
+        } else {
             lockedLabel.setText("");
             pane.setOnMouseClicked(e -> {
                 System.out.println("Level geladen: " + levelName);
                 navigationService.showLevel(levelName);
             });
         }
-
-
 
 
         return pane;
@@ -137,7 +134,7 @@ public class MenuViewController {
         final int PREVIEW_HEIGHT = 120; // Pixel
         final int GRID_COLS = 18;       // Anzahl der Spalten im Raster
         final int GRID_ROWS = 12;       // Anzahl der Zeilen im Raster
-        
+
         // Größe einer Rasterzelle berechnen
         final double CELL_WIDTH = (double) PREVIEW_WIDTH / GRID_COLS;
         final double CELL_HEIGHT = (double) PREVIEW_HEIGHT / GRID_ROWS;
@@ -146,15 +143,15 @@ public class MenuViewController {
         pane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
         pane.setStyle("-fx-background-color: lightblue;"); // Optional: hellblauer Hintergrund
 
-        for (Item item: level.getFixedItems()) {
+        for (Item item : level.getFixedItems()) {
             switch (item.getItemType()) {
                 case DOMINO:
                 case PLANK:
                 case BUCKET:
                     double itemWidth = getWidth(item.getItemType()) * CELL_WIDTH;
                     double itemHeight = getHeight(item.getItemType()) * CELL_HEIGHT;
-                    double xPos = item.getPositionX() * CELL_WIDTH;
-                    double yPos = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+                    double xPos = item.getX() * CELL_WIDTH;
+                    double yPos = (GRID_ROWS - item.getY() - getHeight(item.getItemType())) * CELL_HEIGHT;
 
                     Rectangle rect = new Rectangle(itemWidth, itemHeight);
                     rect.setX(xPos);
@@ -180,8 +177,8 @@ public class MenuViewController {
                 case WIN_ZONE:
                 case NO_PLACE_ZONE:
                     double itemSize = getHeight(item.getItemType()) * CELL_HEIGHT;
-                    double xPos1 = item.getPositionX() * CELL_WIDTH;
-                    double yPos1 = (GRID_ROWS - item.getPositionY() - getHeight(item.getItemType())) * CELL_HEIGHT;
+                    double xPos1 = item.getX() * CELL_WIDTH;
+                    double yPos1 = (GRID_ROWS - item.getY() - getHeight(item.getItemType())) * CELL_HEIGHT;
 
                     Rectangle quad = new Rectangle(itemSize, itemSize);
                     quad.setX(xPos1);
@@ -209,9 +206,9 @@ public class MenuViewController {
                 case BALLOON:
                 case LOG:
                 case BOWLING_BALL:
-                    double itemRadius = getSize(item.getItemType()) * CELL_HEIGHT /2;
-                    double xPos2 = item.getPositionX() * CELL_WIDTH;
-                    double yPos2 = (GRID_ROWS - item.getPositionY()) * CELL_HEIGHT;
+                    double itemRadius = getSize(item.getItemType()) * CELL_HEIGHT / 2;
+                    double xPos2 = item.getX() * CELL_WIDTH;
+                    double yPos2 = (GRID_ROWS - item.getY()) * CELL_HEIGHT;
 
                     Circle circle = new Circle(itemRadius);
                     circle.setCenterX(xPos2);
@@ -271,6 +268,7 @@ public class MenuViewController {
                 return 0.5;
         }
     }
+
     //Bei allen Types für die es nur eine Größe gibt
     private double getSize(ItemType type) {
         switch (type) {

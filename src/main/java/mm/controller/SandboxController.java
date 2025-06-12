@@ -3,8 +3,17 @@ package mm.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextInputDialog;
+import mm.model.Item;
 import mm.model.ItemType;
+import mm.model.Level;
+import mm.service.LevelService;
 import mm.service.NavigationService;
+
+import java.util.List;
+import java.util.Optional;
+
+import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
 public class SandboxController extends SimulationController {
 
@@ -15,9 +24,15 @@ public class SandboxController extends SimulationController {
     @FXML
     private Button backButton;
     @FXML
+    private Button saveButton;
+    @FXML
+    private Button loadButton;
+    @FXML
     private ListView<ItemType> itemTypeList;
 
     private NavigationService navigationService;
+    private LevelService levelService;
+    private static final String LEVEL_FOLDER = "src/main/resources/level";
 
     @FXML
     private void initialize() {
@@ -26,6 +41,7 @@ public class SandboxController extends SimulationController {
             initializeSimulation();
             initializeControls();
             initializeItemTypes();
+            levelService = new LevelService();
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
@@ -36,7 +52,8 @@ public class SandboxController extends SimulationController {
         simulateButton.setOnAction(e -> toggleSimulation());
         resetButton.setOnAction(e -> resetSimulation());
         backButton.setOnAction(e -> navigationService.showMenu());
-
+        saveButton.setOnAction(e -> saveLevelDialog());
+        loadButton.setOnAction(e -> showLevelLoadDialog());
         simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
 
@@ -68,6 +85,55 @@ public class SandboxController extends SimulationController {
                 createPhysicsObject(e.getX(), e.getY(), selectedType, itemId);
             }
         }
+    }
+
+    private void saveLevelDialog() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Level speichern");
+        dialog.setHeaderText("Geben Sie einen Namen für das Level ein");
+        dialog.setContentText("Level-Name:");
+
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(name -> {
+            try {
+
+                levelService.saveLevel(name, world);
+            } catch (Exception e) {
+                System.err.println("Fehler beim Speichern: " + e.getMessage());
+            }
+        });
+    }
+
+
+    private void showLevelLoadDialog() {
+        List<String> levelNames = levelService.getAvailableLevels();
+        if (levelNames.isEmpty()) {
+            System.out.println("Keine Level verfügbar");
+            return;
+        }
+
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Level laden");
+        dialog.setHeaderText("Verfügbare Level: " + String.join(", ", levelNames));
+        dialog.setContentText("Level-Name:");
+
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(levelName -> {
+            try {
+                resetSimulation();
+                Level level = levelService.loadLevel(levelName);
+                for (Item item : level.getFixedItems()) {
+                    createPhysicsObject(
+                            item.getX() * PIXELS_PER_METER,
+                            simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
+                            item.getItemType(),
+                            item.getId()
+                    );
+                }
+            } catch (Exception e) {
+                System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
+            }
+        });
     }
 
     public void setNavigationService(NavigationService navigationService) {
