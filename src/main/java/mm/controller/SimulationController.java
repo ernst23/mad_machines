@@ -3,6 +3,7 @@ package mm.controller;
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
+import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
@@ -26,8 +27,8 @@ public abstract class SimulationController {
     protected GridRenderer gridRenderer;
 
     private long lastUpdateTime = 0;
-    private static final double TARGET_FPS = 120.0;
-    private static final double TARGET_TIME_PER_FRAME = 1000000000.0 / TARGET_FPS;
+    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
+    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
 
     protected void initializeSimulation() {
 
@@ -102,8 +103,9 @@ public abstract class SimulationController {
     }
 
     private float calculateBalloonForce(float mass) {
-        return mass * Math.abs(world.getGravity().y) * 1.5f;
+        return mass * Math.abs(world.getGravity().y) * GameConfig.BALLOON_FORCE_MULTIPLIER;
     }
+
 
     private void updatePhysics() {
         world.step(
@@ -205,8 +207,8 @@ public abstract class SimulationController {
     protected boolean isWorldAtRest() {
         Body body = world.getBodyList();
         while (body != null) {
-            if (body.getLinearVelocity().lengthSquared() > 0.01f ||
-                    Math.abs(body.getAngularVelocity()) > 0.01f) {
+            if (body.getLinearVelocity().lengthSquared() > GameConfig.WORLD_REST_LINEAR_THRESHOLD ||
+                    Math.abs(body.getAngularVelocity()) > GameConfig.WORLD_REST_ANGULAR_THRESHOLD) {
                 return false;
             }
             body = body.getNext();

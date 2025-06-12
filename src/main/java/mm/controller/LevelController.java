@@ -6,6 +6,7 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import mm.config.GameConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -33,10 +34,12 @@ public class LevelController extends SimulationController {
     private String currentLevelName;
     private Level currentLevel;
 
-    private static final long MAX_SIMULATION_TIME = 10_000; // 10 Sekunden
+    private static final long MAX_SIMULATION_TIME = GameConfig.MAX_SIMULATION_TIME;
+    private static final long REST_DURATION = GameConfig.REST_DURATION;
+    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
+    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
-    private static final long REST_DURATION = 1000; // 1 Sekunde Ruhezeit
     private Long restStartTime = null;
 
     @FXML

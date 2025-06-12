@@ -2,6 +2,7 @@ package mm.controller;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
@@ -112,7 +113,7 @@ public class WinConditionChecker {
 
         float zoneWidth = PhysicsConfig.ZONE_SIZE * 2; // Verdoppelt, um die gesamte Breite darzustellen
         float zoneHeight = PhysicsConfig.ZONE_SIZE * 2; // Verdoppelt, um die gesamte Höhe darzustellen
-        float tolerance = 0.5f; // Erhöht für mehr Toleranz
+        float tolerance = GameConfig.COLLISION_TOLERANCE;
 
         // Größe der Win-Zone aus dem Level holen
         for (Item item : currentLevel.getFixedItems()) {
