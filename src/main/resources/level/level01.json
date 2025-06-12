@@ -63,7 +63,15 @@
 
     {
       "type": "NO_PLACE_ZONE",
-      "x": 6.5,
+      "x": 8,
+      "y": 6,
+      "width": 2.0,
+      "height": 0.5
+    },
+
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 8,
       "y": 8,
       "width": 2.0,
       "height": 0.5
@@ -71,24 +79,16 @@
 
     {
       "type": "NO_PLACE_ZONE",
-      "x": 6.5,
+      "x": 8,
       "y": 10,
       "width": 2.0,
       "height": 0.5
     },
 
     {
-      "type": "NO_PLACE_ZONE",
-      "x": 6.5,
-      "y": 12,
-      "width": 2.0,
-      "height": 0.5
-    },
-
-    {
       "type": "WIN_ZONE",
-      "x": 12,
-      "y": 2,
+      "x": 13,
+      "y": 1,
       "width": 1.0,
       "height": 1.0,
       "targetId": "goalBall"
