@@ -4,102 +4,82 @@
   "unlocked": true,
   "allowedItems": [
     {
-      "type": "BOWLING_BALL", "amount": 1
+      "type": "BOWLING_BALL",
+      "amount": 1
     },
     {
-      "type": "LOG", "amount": 7
+      "type": "LOG",
+      "amount": 7
     }
-
   ],
   "items": [
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 7,
+      "y": 7.5
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 7,
+      "y": 9.5
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 7,
+      "y": 11.5
+    },
+    {
+      "type": "WIN_ZONE",
+      "x": 12,
+      "y": 2,
+      "targetId": "goalBall"
+    },
     {
       "type": "SOCCER_BALL",
       "x": 6.5,
       "y": 7,
       "id": "goalBall"
     },
-
     {
       "type": "PLANK",
       "x": 5.5,
       "y": 6.5
     },
-
     {
       "type": "PLANK",
       "x": 7,
       "y": 6.5
     },
-
     {
       "type": "DOMINO",
       "x": 6,
       "y": 7
     },
-
     {
       "type": "DOMINO",
       "x": 5.75,
       "y": 7
     },
-
     {
       "type": "DOMINO",
       "x": 5.5,
       "y": 7
     },
-
     {
       "type": "DOMINO",
       "x": 5.25,
       "y": 7
     },
-
     {
       "type": "DOMINO",
       "x": 5,
       "y": 7
     },
-
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 6.5,
-      "y": 8,
-      "width": 2.0,
-      "height": 0.5
-    },
-
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 6.5,
-      "y": 10,
-      "width": 2.0,
-      "height": 0.5
-    },
-
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 6.5,
-      "y": 12,
-      "width": 2.0,
-      "height": 0.5
-    },
-
-    {
-      "type": "WIN_ZONE",
-      "x": 12,
-      "y": 2,
-      "width": 1.0,
-      "height": 1.0,
-      "targetId": "goalBall"
-    },
-
     {
       "type": "PLANK",
       "x": 12,
       "y": 1
     },
-
     {
       "type": "BUCKET",
       "x": 12,
