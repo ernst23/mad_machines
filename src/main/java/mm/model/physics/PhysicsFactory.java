@@ -389,6 +389,9 @@ public class PhysicsFactory {
         }
         return false;
     }
-
-
+    public void destroyBody(Body body) {
+        if (body != null) {
+            world.destroyBody(body);
+        }
+    }
 }

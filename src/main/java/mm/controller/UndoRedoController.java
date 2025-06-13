@@ -6,10 +6,16 @@ import mm.model.Item;
 
 import java.util.List;
 
-public class UndoRedoController {
+public class UndoRedoController{
 
     private List<Action> actions;
     private int pointer = 0;
+    private LevelController levelController;
+
+
+    public void setLevelController(LevelController levelController) {
+        this.levelController = levelController;
+    }
 
     public void setActions(List<Action> actions) {
         this.actions = actions;
@@ -69,11 +75,17 @@ public class UndoRedoController {
     }
 
     private void place(Item item){
+        float x = item.getX();
+        float y = item.getY();
+        levelController.redoPhysicsItem(x,y,item.getAngle(),item.getType(),item.getId(),true);
         System.out.println("Item " + item.getType() + " placed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
 
     private void remove(Item item){
+        float x = item.getX();
+        float y = item.getY();
+        levelController.removePhysicsItem(x,y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }

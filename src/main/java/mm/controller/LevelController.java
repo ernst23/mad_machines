@@ -58,6 +58,7 @@ public class LevelController extends SimulationController {
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
             undoRedoController = new UndoRedoController();
+            undoRedoController.setLevelController(this);
             actions.add(new Action(null, "init"));
             undoRedoController.setActions(actions);
             // Basis-Initialisierung durch die Oberklasse
@@ -260,7 +261,7 @@ public class LevelController extends SimulationController {
         return alreadyPlaced < allowedToPlace;
     }
 
-    public void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
+    private void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
         createPhysicsItem(screenX, screenY, angle, type, itemId, true);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
@@ -268,10 +269,6 @@ public class LevelController extends SimulationController {
         currentLevel.addItem(item);
         Action action = new Action(item, "place");
         undoRedoController.addAction(action);
-    }
-
-    public void removeUserPlacedItem(Item item) {
-
     }
 
     private void checkWinCondition(boolean isTimeout) {

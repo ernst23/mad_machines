@@ -153,6 +153,20 @@ public abstract class SimulationController {
         renderWorld();
     }
 
+    public void redoPhysicsItem(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
+
+        physicsFactory.createBody(
+                x,
+                y,
+                angle,
+                type,
+                itemId,
+                isMutable
+        );
+
+        renderWorld();
+    }
+
     protected float[] getItemDimensions(ItemType type) {
         float width, height;
 
@@ -289,5 +303,28 @@ public abstract class SimulationController {
     }
 
     protected abstract void handleCanvasClick(javafx.scene.input.MouseEvent e);
+
+    public void removePhysicsItem(double screenX, double screenY) {
+        if (isSimulating) return;
+
+        // Konvertieren Sie die Bildschirmkoordinaten in Weltkoordinaten
+        Vec2 worldPoint = new Vec2((float)screenX, (float)screenY);
+
+        // Finden Sie den Body an dieser Position
+        Body selectedBody = null;
+        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            if (body.getFixtureList().testPoint(worldPoint)) {
+                selectedBody = body;
+                break;
+            }
+        }
+
+        // Wenn ein Body gefunden wurde und er veränderbar ist, entfernen Sie ihn
+        if (selectedBody != null && PhysicsFactory.isMutable(selectedBody)) {
+            physicsFactory.destroyBody(selectedBody);
+        }
+
+        renderWorld();
+    }
 
 }
