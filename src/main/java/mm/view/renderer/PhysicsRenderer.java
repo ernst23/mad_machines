@@ -250,20 +250,18 @@ public class PhysicsRenderer {
     private void drawWinZone() {
         double size = PhysicsConfig.ZONE_SIZE * PhysicsConfig.PIXELS_PER_METER;
 
-        gc.setStroke(Color.GREEN);
-        gc.setLineWidth(2);
-        gc.setLineDashes(5);
-        gc.strokeRect(-size / 2, -size / 2, size, size);
-        gc.setLineDashes(0);
+        // Halbtransparentes Grün für die Fläche
+        gc.setFill(Color.rgb(0, 255, 0, 0.1));
+        gc.fillRect(-size / 2, -size / 2, size, size);
+
     }
 
     private void drawNoPlaceZone() {
         double size = PhysicsConfig.ZONE_SIZE * PhysicsConfig.PIXELS_PER_METER;
 
-        gc.setStroke(Color.RED);
-        gc.setLineWidth(2);
-        gc.setLineDashes(5);
-        gc.strokeRect(-size / 2, -size / 2, size, size);
-        gc.setLineDashes(0);
+        // Halbtransparentes Rot für die Fläche
+        gc.setFill(Color.rgb(255, 0, 0, 0.1));
+        gc.fillRect(-size / 2, -size / 2, size, size);
     }
 }
+
