@@ -27,7 +27,6 @@ public abstract class SimulationController {
     protected GridRenderer gridRenderer;
 
     private long lastUpdateTime = 0;
-    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
 
     protected void initializeSimulation() {
@@ -258,20 +257,22 @@ public abstract class SimulationController {
         return false;
     }
 
-    private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
-        float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
-        float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
-
-        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + totalWidth / 2) &&
-                Math.abs((worldPos.y + totalHeight / 2) - zonePos.y) < (PhysicsConfig.ZONE_SIZE + totalHeight / 2);
-    }
-
     private boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
         float halfWidth = (width / PhysicsConfig.PIXELS_PER_METER) / 2;
         float halfHeight = (height / PhysicsConfig.PIXELS_PER_METER) / 2;
+        float zoneHalfSize = PhysicsConfig.ZONE_SIZE / 2;  // Keine Verdoppelung mehr nötig
 
-        return Math.abs(worldPos.x - zonePos.x) < (PhysicsConfig.ZONE_SIZE + halfWidth) &&
-                Math.abs(worldPos.y - zonePos.y) < (PhysicsConfig.ZONE_SIZE + halfHeight);
+        return Math.abs(worldPos.x - zonePos.x) < (zoneHalfSize + halfWidth) &&
+                Math.abs(worldPos.y - zonePos.y) < (zoneHalfSize + halfHeight);
+    }
+
+    private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
+        float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
+        float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
+        float zoneHalfSize = PhysicsConfig.ZONE_SIZE / 2;  // Keine Verdoppelung mehr nötig
+
+        return Math.abs(worldPos.x - zonePos.x) < (zoneHalfSize + totalWidth / 2) &&
+                Math.abs((worldPos.y + totalHeight / 2) - zonePos.y) < (zoneHalfSize + totalHeight / 2);
     }
 
     protected void resetSimulation() {
