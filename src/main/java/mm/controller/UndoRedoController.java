@@ -1,4 +1,66 @@
 package mm.controller;
 
+import javafx.event.ActionEvent;
+import mm.model.Action;
+
+import java.util.List;
+
 public class UndoRedoController {
+
+    private List<Action> actions;
+    private int pointer = 0;
+
+    public void setActions(List<Action> actions) {
+        this.actions = actions;
+    }
+
+    public void addAction(Action action){
+
+        while(actions.size() > pointer){
+            actions.remove(actions.size()-1);
+        }
+        if(actions.size() == pointer){
+            actions.add(action);
+            pointer++;
+        }
+    }
+
+    public void undo() {
+        if (actions.size() > 0) {
+            if (actions.get(pointer) != null){
+                Action action = actions.get(pointer);
+                if(action.getActionType().equals("remove")){
+                    place(action.getItem());
+                    pointer--;
+                }else if(action.getActionType().equals("place")){
+                    remove(action.getItem());
+                    pointer--;
+                }else if(action.getActionType().equals("move")){
+                    remove(action.getItem());
+                    place(action.getItemBefore());
+                    pointer--;
+                }
+            }
+        }
+    }
+
+    public void redo() {
+        if (actions.size() > 0) {
+            //+1 um die nächste Action zu bekommen, kann null sein (also gar nicht existieren)
+            if (actions.get(pointer+1) != null){
+                Action action = actions.get(pointer+1);
+                if(action.getActionType().equals("remove")){
+                    remove(action.getItem());
+                    pointer++;
+                }else if(action.getActionType().equals("place")){
+                    place(action.getItem());
+                    pointer++;
+                }else if(action.getActionType().equals("move")){
+                    remove(action.getItemBefore());
+                    place(action.getItem());
+                    pointer++;
+                }
+            }
+        }
+    }
 }
