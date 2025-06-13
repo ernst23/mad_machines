@@ -89,7 +89,8 @@ public class LevelController extends SimulationController {
                     simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
                     item.getAngle(),
                     item.getType(),
-                    item.getId()
+                    item.getId(),
+                    false // LeveItems sind nicht modifizierbar
             );
         }
     }
@@ -107,7 +108,7 @@ public class LevelController extends SimulationController {
         }
 
         loadLevel(currentLevelName);
-        
+
     }
 
     private void setupSimulationTimer() {
@@ -214,7 +215,7 @@ public class LevelController extends SimulationController {
         }
 
         String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-        createPhysicsObjectPlaced(e.getX(), e.getY(), angle, selectedType, itemId);
+        createUserPlacedItem(e.getX(), e.getY(), angle, selectedType, itemId);
 
         if (!canPlaceMoreOfType(selectedType)) {
             itemTypeList.getItems().remove(selectedType);
@@ -244,8 +245,8 @@ public class LevelController extends SimulationController {
         return alreadyPlaced < allowedToPlace;
     }
 
-    private void createPhysicsObjectPlaced(double screenX, double screenY, double angle, ItemType type, String itemId) {
-        createPhysicsItem(screenX, screenY, angle, type, itemId);
+    private void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
+        createPhysicsItem(screenX, screenY, angle, type, itemId, true);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);

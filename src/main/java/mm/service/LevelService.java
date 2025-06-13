@@ -1,5 +1,7 @@
 package mm.service;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -37,8 +39,10 @@ public class LevelService {
     public LevelService() {
         this.mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+        mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
     }
-
 
     public Level loadLevel(String levelName) {
         try {
@@ -48,7 +52,11 @@ public class LevelService {
                 throw new FileNotFoundException("Level-Datei nicht gefunden: " + levelName + ".json");
             }
 
-            return mapper.readValue(inputStream, Level.class);
+            Level level = mapper.readValue(inputStream, Level.class);
+            System.out.println("Geladenes Level: " + mapper.writeValueAsString(level));
+
+            return level;
+
         } catch (Exception e) {
             throw new RuntimeException("Failed to load level: " + levelName, e);
         }
@@ -70,7 +78,7 @@ public class LevelService {
 
             // Erstelle ein neues Level-Objekt
             Level level = new Level(levelName);
-            level.setName(levelName);
+            level.setLevelName(levelName);
             level.setLevelId(-1);
 
             // Sammle alle Items
@@ -86,6 +94,7 @@ public class LevelService {
                             currentBody.getAngle(),
                             "item_" + System.currentTimeMillis() + "_" + Math.random()
                     );
+                    item.setIsMutable(false); // beim Abspeichern machen wir alle Items nicht veränderbar
                     items.add(item);
                     System.out.println("Adding item: " + type + " at " + currentBody.getPosition().x + "," + currentBody.getPosition().y);
                 }

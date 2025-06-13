@@ -134,7 +134,7 @@ public abstract class SimulationController {
         }
     }
 
-    protected void createPhysicsItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
+    protected void createPhysicsItem(double screenX, double screenY, double angle, ItemType type, String itemId, boolean isMutable) {
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX,
                 screenY,
@@ -146,7 +146,8 @@ public abstract class SimulationController {
                 physicsPos.y,
                 angle,
                 type,
-                itemId
+                itemId,
+                isMutable
         );
 
         renderWorld();

@@ -32,7 +32,7 @@ public class PhysicsFactory {
      * @param type the type
      * @return the body
      */
-    public Body createBody(float x, float y, double angle, ItemType type, String itemId) {
+    public Body createBody(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(x, y);
         bodyDef.angle = (float) Math.toRadians(angle); // Konvertierung von Grad zu Radiant
@@ -77,7 +77,7 @@ public class PhysicsFactory {
                 throw new IllegalArgumentException("Unbekannter ItemType: " + type);
         }
 
-        ItemInfo itemInfo = new ItemInfo(type, itemId != null ? itemId : "");
+        ItemInfo itemInfo = new ItemInfo(type, itemId != null ? itemId : "", isMutable);
         body.setUserData(itemInfo);
 
         return body;
@@ -333,10 +333,12 @@ public class PhysicsFactory {
     public static class ItemInfo {
         private final ItemType type;
         private final String id;
+        private final boolean isMutable;
 
-        public ItemInfo(ItemType type, String id) {
+        public ItemInfo(ItemType type, String id, boolean isMutable) {
             this.type = type;
             this.id = id;
+            this.isMutable = isMutable;
         }
 
         public ItemType getType() {
@@ -345,6 +347,10 @@ public class PhysicsFactory {
 
         public String getId() {
             return id;
+        }
+
+        public boolean isMutable() {
+            return isMutable;
         }
     }
 
@@ -369,5 +375,20 @@ public class PhysicsFactory {
 
         return null;
     }
+
+    /**
+     * Determines if a given Body object is modifiable. A Body is considered modifiable if its
+     * user data is an instance of the ItemInfo class and its `isMutable` property is true.
+     *
+     * @param body the Body object to check for modifiability
+     * @return true if the Body is modifiable, false otherwise
+     */
+    public static boolean isMutable(Body body) {
+        if (body.getUserData() instanceof ItemInfo) {
+            return ((ItemInfo) body.getUserData()).isMutable();
+        }
+        return false;
+    }
+
 
 }

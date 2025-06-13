@@ -12,7 +12,8 @@ import java.util.List;
  * The type Level.
  */
 public class Level {
-    private String name;
+    @JsonProperty("levelName")
+    private String levelName;
     private int levelId;
     private List<Item> allowedItems = new ArrayList<>();
     ; // User platzierbare Items
@@ -21,17 +22,17 @@ public class Level {
     private List<Item> levelItems = new ArrayList<>();
 
     // Konstruktor
-    public Level(String name) {
-        this.name = name;
+    public Level(String levelName) {
+        this.levelName = levelName;
     }
 
     // Basis Getter/Setter
-    public String getName() {
-        return name;
+    public String getLevelName() {
+        return levelName;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setLevelName(String levelName) {
+        this.levelName = levelName;
     }
 
     public int getLevelId() {

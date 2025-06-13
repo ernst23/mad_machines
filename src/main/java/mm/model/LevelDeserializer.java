@@ -18,7 +18,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
     @Override
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         JsonNode node = p.getCodec().readTree(p);
-        Level level = new Level("defaultLevelName");
+        Level level = new Level("level");
 
         // Level-ID setzen
         if (node.has("levelId")) {
@@ -27,7 +27,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
 
         // Level-Name setzen
         if (node.has("levelName")) {
-            level.setName(node.get("levelName").asText());
+            level.setLevelName(node.get("levelName").asText());
         }
 
         // Erlaubte Items verarbeiten
@@ -38,7 +38,9 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                 if (itemNode.has("type") && itemNode.has("amount")) {
                     ItemType type = ItemType.valueOf(itemNode.get("type").asText());
                     int amount = itemNode.get("amount").asInt();
-                    allowedItems.add(new Item(type, amount));
+                    Item item = new Item(type, amount);
+                    item.setIsMutable(true); // Erlaubte Items sind immer modifizierbar
+                    allowedItems.add(item);
                 }
             }
             level.setAllowedItems(allowedItems);
@@ -59,22 +61,8 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
 
                 String id = itemNode.has("id") ? itemNode.get("id").asText() : null;
 
-                Item item;
-                if (type == ItemType.WIN_ZONE) {
-                    String targetId = itemNode.has("targetId") ? itemNode.get("targetId").asText() : null;
-                    item = new Item(type, x, y, angle, id, targetId);
-
-                    // Optional: Dimensionen für WIN_ZONE
-                    if (itemNode.has("width")) {
-                        item.setWidth((float) itemNode.get("width").asDouble());
-                    }
-                    if (itemNode.has("height")) {
-                        item.setHeight((float) itemNode.get("height").asDouble());
-                    }
-                } else {
-                    item = new Item(type, x, y, angle, id);
-                }
-
+                Item item = new Item(type, x, y, angle, id);
+                item.setIsMutable(false); // LevelItems sind nicht bearbeitbar
                 level.addItem(item);
             }
         }

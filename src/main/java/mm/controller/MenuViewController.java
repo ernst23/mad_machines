@@ -96,7 +96,7 @@ public class MenuViewController {
         textBox.setSpacing(5);
 
         // Level-Name
-        Label nameLabel = new Label(level.getName());
+        Label nameLabel = new Label(level.getLevelName());
         nameLabel.setTextFill(Color.WHITE);
         nameLabel.setFont(new Font("Roboto", 24));
 

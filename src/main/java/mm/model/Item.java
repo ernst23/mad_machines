@@ -18,6 +18,9 @@ public class Item {
     private String id;
     private int amount;       // Für allowedItems (vom User platzierbar)
 
+    @JsonProperty("isMutable")
+    private boolean isMutable = true; // Standardmäßig modifizierbar
+
     @JsonIgnore
     private Float width;
     @JsonIgnore
@@ -165,6 +168,16 @@ public class Item {
 
     public void setTargetId(String targetId) {
         this.targetId = targetId;
+    }
+
+    @JsonProperty("isMutable")
+    public boolean isMutable() {
+        return isMutable;
+    }
+
+    @JsonProperty("isMutable")
+    public void setIsMutable(boolean isMutable) {
+        this.isMutable = isMutable;
     }
 
 }
