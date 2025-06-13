@@ -83,7 +83,7 @@ public class SandboxController extends SimulationController {
             if (selectedType != null) {
                 double angle = 0; // baseline: place without rotation
                 String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-                createPhysicsObject(e.getX(), e.getY(), angle, selectedType, itemId);
+                createPhysicsItem(e.getX(), e.getY(), angle, selectedType, itemId);
             }
         }
     }
@@ -124,7 +124,7 @@ public class SandboxController extends SimulationController {
                 resetSimulation();
                 Level level = levelService.loadLevel(levelName);
                 for (Item item : level.getItems()) {
-                    createPhysicsObject(
+                    createPhysicsItem(
                             item.getX() * PIXELS_PER_METER,
                             simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
                             item.getAngle(),

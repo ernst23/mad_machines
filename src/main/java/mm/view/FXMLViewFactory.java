@@ -97,7 +97,7 @@ public class FXMLViewFactory {
 
             LevelController controller = loader.getController();
             controller.setNavigationService(navigationService);
-            controller.setCurrentLevelName(levelName);
+            controller.loadLevel(levelName);
 
             Scene scene = new Scene(root);
             scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());

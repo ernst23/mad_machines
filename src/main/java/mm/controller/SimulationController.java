@@ -134,7 +134,7 @@ public abstract class SimulationController {
         }
     }
 
-    protected void createPhysicsObject(double screenX, double screenY, double angle, ItemType type, String itemId) {
+    protected void createPhysicsItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX,
                 screenY,
@@ -152,7 +152,7 @@ public abstract class SimulationController {
         renderWorld();
     }
 
-    protected float[] getObjectDimensions(ItemType type) {
+    protected float[] getItemDimensions(ItemType type) {
         float width, height;
 
         switch (type) {
@@ -278,6 +278,7 @@ public abstract class SimulationController {
     protected void resetSimulation() {
         stopSimulation();
         initializeWorld();
+
         renderWorld();
     }
 

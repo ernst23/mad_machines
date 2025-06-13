@@ -57,34 +57,58 @@ public class LevelController extends SimulationController {
         }
     }
 
-    public void setCurrentLevelName(String levelName) {
+    public void loadLevel(String levelName) {
         try {
             this.currentLevelName = levelName;
             Level level = levelService.loadLevel(levelName);
             this.currentLevel = level;
-            initializeLevelItems();
+            initializeAllowedItemsList();
+            createLevelItems();
         } catch (Exception e) {
             System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
-    private void initializeLevelItems() {
+    private void initializeAllowedItemsList() {
         // Initialisiere die erlaubten Items in der ListView
         ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
-        // Null-Check hinzufügen
-        if (currentLevel.getAllowedItems() != null) {
-            for (Item allowed : currentLevel.getAllowedItems()) {
-                itemChoices.add(allowed.getType());
-            }
+        for (Item allowed : currentLevel.getAllowedItems()) {
+            itemChoices.add(allowed.getType());
         }
 
         itemTypeList.setItems(itemChoices);
-
-        // Erstelle die festen Level-Objekte
-        createFixedItems();
     }
 
+    private void createLevelItems() {
+        if (currentLevel == null) return;
+
+        for (Item item : currentLevel.getItems()) {
+            createPhysicsItem(
+                    item.getX() * PIXELS_PER_METER,
+                    simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
+                    item.getAngle(),
+                    item.getType(),
+                    item.getId()
+            );
+        }
+    }
+
+    @Override
+    protected void resetSimulation() {
+        super.resetSimulation();
+        restStartTime = null;
+
+        currentLevel.getItems().clear();
+        itemTypeList.getItems().clear();
+
+        for (Item allowed : currentLevel.getAllowedItems()) {
+            itemTypeList.getItems().add(allowed.getType());
+        }
+
+        loadLevel(currentLevelName);
+        
+    }
 
     private void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
@@ -179,7 +203,7 @@ public class LevelController extends SimulationController {
             return;
         }
 
-        float[] dimensions = getObjectDimensions(selectedType);
+        float[] dimensions = getItemDimensions(selectedType);
         float width = dimensions[0];
         float height = dimensions[1];
         double angle = 0;
@@ -221,41 +245,11 @@ public class LevelController extends SimulationController {
     }
 
     private void createPhysicsObjectPlaced(double screenX, double screenY, double angle, ItemType type, String itemId) {
-        createPhysicsObject(screenX, screenY, angle, type, itemId);
+        createPhysicsItem(screenX, screenY, angle, type, itemId);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
         currentLevel.addItem(item);
-    }
-
-
-    private void createFixedItems() {
-        if (currentLevel == null) return;
-
-        for (Item item : currentLevel.getItems()) {
-            createPhysicsObject(
-                    item.getX() * PIXELS_PER_METER,
-                    simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
-                    item.getAngle(),
-                    item.getType(),
-                    item.getId()
-            );
-        }
-    }
-
-    @Override
-    protected void resetSimulation() {
-        super.resetSimulation();
-        restStartTime = null;
-
-        currentLevel.getItems().clear();
-        itemTypeList.getItems().clear();
-
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            itemTypeList.getItems().add(allowed.getType());
-        }
-
-        createFixedItems();
     }
 
     private void checkWinCondition(boolean isTimeout) {
