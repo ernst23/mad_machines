@@ -7,6 +7,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import mm.config.GameConfig;
+import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -14,6 +15,9 @@ import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 import org.jbox2d.common.Vec2;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
@@ -26,10 +30,15 @@ public class LevelController extends SimulationController {
     private Button backButton;
     @FXML
     private ListView<ItemType> itemTypeList;
+    @FXML
+    private Button undoButton;
+    @FXML
+    private Button redoButton;
 
     private LevelService levelService;
     private NavigationService navigationService;
     private WinConditionChecker winConditionChecker;
+    private UndoRedoController undoRedoController;
 
     private String currentLevelName;
     private Level currentLevel;
@@ -41,12 +50,16 @@ public class LevelController extends SimulationController {
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
+    private List<Action> actions = new ArrayList<>();
 
     @FXML
     private void initialize() {
         try {
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
+            undoRedoController = new UndoRedoController();
+            actions.add(new Action(null, "init"));
+            undoRedoController.setActions(actions);
             // Basis-Initialisierung durch die Oberklasse
             initializeSimulation();
             initializeControls();
@@ -183,6 +196,8 @@ public class LevelController extends SimulationController {
         simulateButton.setOnAction(e -> toggleSimulation());
         resetButton.setOnAction(e -> resetSimulation());
         backButton.setOnAction(e -> navigationService.showMenu());
+        redoButton.setOnAction(e -> undoRedoController.redo());
+        undoButton.setOnAction(e -> undoRedoController.undo());
 
         simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
@@ -245,12 +260,18 @@ public class LevelController extends SimulationController {
         return alreadyPlaced < allowedToPlace;
     }
 
-    private void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
+    public void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
         createPhysicsItem(screenX, screenY, angle, type, itemId, true);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
         currentLevel.addItem(item);
+        Action action = new Action(item, "place");
+        undoRedoController.addAction(action);
+    }
+
+    public void removeUserPlacedItem(Item item) {
+
     }
 
     private void checkWinCondition(boolean isTimeout) {

@@ -2,6 +2,7 @@ package mm.controller;
 
 import javafx.event.ActionEvent;
 import mm.model.Action;
+import mm.model.Item;
 
 import java.util.List;
 
@@ -21,14 +22,15 @@ public class UndoRedoController {
         }
         if(actions.size() == pointer){
             actions.add(action);
+            System.out.println("Action " + action.getActionType() + " added");
             pointer++;
         }
     }
 
     public void undo() {
-        if (actions.size() > 0) {
-            if (actions.get(pointer) != null){
-                Action action = actions.get(pointer);
+        if (actions.size() > 0 && pointer > 0) {
+            if (actions.get(pointer-1) != null){
+                Action action = actions.get(pointer-1);
                 if(action.getActionType().equals("remove")){
                     place(action.getItem());
                     pointer--;
@@ -39,16 +41,18 @@ public class UndoRedoController {
                     remove(action.getItem());
                     place(action.getItemBefore());
                     pointer--;
+                }else if(action.getActionType().equals("init")){
+                    System.out.println("Ende der Action Liste erreicht!");
                 }
             }
         }
     }
 
     public void redo() {
-        if (actions.size() > 0) {
-            //+1 um die nächste Action zu bekommen, kann null sein (also gar nicht existieren)
-            if (actions.get(pointer+1) != null){
-                Action action = actions.get(pointer+1);
+        if (actions.size() > 0 && pointer < actions.size()) {
+            //kann null sein (also gar nicht existieren)
+            if (actions.get(pointer) != null){
+                Action action = actions.get(pointer);
                 if(action.getActionType().equals("remove")){
                     remove(action.getItem());
                     pointer++;
@@ -62,5 +66,15 @@ public class UndoRedoController {
                 }
             }
         }
+    }
+
+    private void place(Item item){
+        System.out.println("Item " + item.getType() + " placed");
+        System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
+    }
+
+    private void remove(Item item){
+        System.out.println("Item " + item.getType() + " removed");
+        System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
 }
