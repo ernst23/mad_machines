@@ -1,9 +1,7 @@
 package mm.controller;
 
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.*;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -107,17 +105,41 @@ public class SandboxController extends SimulationController {
 
 
     private void showLevelLoadDialog() {
+        levelService = new LevelService(); // Neue Instanz für frische Liste
         List<String> levelNames = levelService.getAvailableLevels();
         if (levelNames.isEmpty()) {
             System.out.println("Keine Level verfügbar");
             return;
         }
 
-        TextInputDialog dialog = new TextInputDialog();
+        // Dialog erstellen
+        Dialog<String> dialog = new Dialog<>();
         dialog.setTitle("Level laden");
-        dialog.setHeaderText("Verfügbare Level: " + String.join(", ", levelNames));
-        dialog.setContentText("Level-Name:");
+        dialog.setHeaderText("Wählen Sie ein Level aus");
 
+        // Buttons konfigurieren
+        ButtonType loadButtonType = new ButtonType("Laden", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButtonType = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(loadButtonType, cancelButtonType);
+
+        // ListView erstellen und konfigurieren
+        ListView<String> listView = new ListView<>();
+        listView.getItems().addAll(levelNames);
+        listView.setPrefWidth(200);
+        listView.setPrefHeight(300);
+
+        // ListView dem Dialog hinzufügen
+        dialog.getDialogPane().setContent(listView);
+
+        // Ergebnis-Konverter setzen
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == loadButtonType) {
+                return listView.getSelectionModel().getSelectedItem();
+            }
+            return null;
+        });
+
+        // Dialog anzeigen und Ergebnis verarbeiten
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(levelName -> {
             try {
