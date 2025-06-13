@@ -69,10 +69,9 @@ public class LevelService {
             System.out.println("Total bodies found: " + bodyCount);
 
             // Erstelle ein neues Level-Objekt
-            Level level = new Level();
+            Level level = new Level(levelName);
             level.setName(levelName);
             level.setLevelId(-1);
-            level.setUnlocked(true);
 
             // Sammle alle Items
             List<Item> items = new ArrayList<>();
@@ -96,7 +95,7 @@ public class LevelService {
             // Debug: Überprüfe die gesammelten Items
             System.out.println("Collected " + items.size() + " items");
 
-            level.setFixedItems(items);  // Verwende die setter Methode
+            level.setItems(items);  // Verwende die setter Methode
 
             // Konfiguriere den ObjectMapper
             mapper.enable(SerializationFeature.INDENT_OUTPUT);

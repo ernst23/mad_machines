@@ -1,5 +1,6 @@
 package mm.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
@@ -9,18 +10,19 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * with additional properties for use in a game logic.
  */
 public class Item {
-    @JsonProperty("type")
-    private ItemType itemType;
     private float x;
     private float y;
-    private double angle; // Neue Property für die Rotation
+    private double angle;     // Neue Property für die Rotation
+    @JsonProperty("type")
+    private ItemType type;
     private String id;
+    private int amount;       // Für allowedItems (vom User platzierbar)
+
+    @JsonIgnore
     private Float width;
+    @JsonIgnore
     private Float height;
     private String targetId;  // Nur für WIN_ZONE
-    private ItemType type;    // Für allowedItems
-    private int amount;       // Für allowedItems
-
 
     /**
      * Instantiates a new Item.
@@ -29,8 +31,8 @@ public class Item {
     }
 
     // Konstruktor für normale Items mit Position
-    public Item(ItemType itemType, float x, float y, double angle, String id) {
-        this.itemType = itemType;
+    public Item(ItemType type, float x, float y, double angle, String id) {
+        this.type = type;
         this.x = x;
         this.y = y;
         this.angle = angle;
@@ -58,25 +60,6 @@ public class Item {
     public void setAngle(double angle) {
         this.angle = angle;
     }
-
-    /**
-     * Gets item type.
-     *
-     * @return the item type
-     */
-    public ItemType getItemType() {
-        return itemType;
-    }
-
-    /**
-     * Sets item type.
-     *
-     * @param itemType the item type
-     */
-    public void setItemType(ItemType itemType) {
-        this.itemType = itemType;
-    }
-
 
     /**
      * Gets position x.

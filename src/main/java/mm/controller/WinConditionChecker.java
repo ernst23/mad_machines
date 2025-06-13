@@ -47,8 +47,8 @@ public class WinConditionChecker {
         String targetId = null;
 
         // Finde die Win-Zone und deren Ziel-ID
-        for (Item item : currentLevel.getFixedItems()) {
-            if (item.getItemType() == ItemType.WIN_ZONE) {
+        for (Item item : currentLevel.getItems()) {
+            if (item.getType() == ItemType.WIN_ZONE) {
                 targetId = item.getTargetId();
                 System.out.println("WinZone gefunden, suche nach targetId: " + targetId);
                 break;
@@ -116,8 +116,8 @@ public class WinConditionChecker {
         float tolerance = GameConfig.COLLISION_TOLERANCE;
 
         // Größe der Win-Zone aus dem Level holen
-        for (Item item : currentLevel.getFixedItems()) {
-            if (item.getItemType() == ItemType.WIN_ZONE) {
+        for (Item item : currentLevel.getItems()) {
+            if (item.getType() == ItemType.WIN_ZONE) {
                 zoneWidth = (item.getWidth() != null) ? item.getWidth() : PhysicsConfig.ZONE_SIZE * 2;
                 zoneHeight = (item.getHeight() != null) ? item.getHeight() : PhysicsConfig.ZONE_SIZE * 2;
                 break;

@@ -72,9 +72,13 @@ public class LevelController extends SimulationController {
     private void initializeLevelItems() {
         // Initialisiere die erlaubten Items in der ListView
         ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            itemChoices.add(allowed.getType());
+        // Null-Check hinzufügen
+        if (currentLevel.getAllowedItems() != null) {
+            for (Item allowed : currentLevel.getAllowedItems()) {
+                itemChoices.add(allowed.getType());
+            }
         }
+
         itemTypeList.setItems(itemChoices);
 
         // Erstelle die festen Level-Objekte
@@ -205,9 +209,9 @@ public class LevelController extends SimulationController {
             }
         }
 
-        if (currentLevel.getPlacedItems() != null) {
-            for (Item item : currentLevel.getPlacedItems()) {
-                if (item.getItemType() == type) {
+        if (currentLevel.getItems() != null) {
+            for (Item item : currentLevel.getItems()) {
+                if (item.getType() == type) {
                     alreadyPlaced++;
                 }
             }
@@ -221,19 +225,19 @@ public class LevelController extends SimulationController {
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
-        currentLevel.addPlacedItem(item);
+        currentLevel.addItem(item);
     }
 
 
     private void createFixedItems() {
         if (currentLevel == null) return;
 
-        for (Item item : currentLevel.getFixedItems()) {
+        for (Item item : currentLevel.getItems()) {
             createPhysicsObject(
                     item.getX() * PIXELS_PER_METER,
                     simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
                     item.getAngle(),
-                    item.getItemType(),
+                    item.getType(),
                     item.getId()
             );
         }
@@ -244,7 +248,7 @@ public class LevelController extends SimulationController {
         super.resetSimulation();
         restStartTime = null;
 
-        currentLevel.getPlacedItems().clear();
+        currentLevel.getItems().clear();
         itemTypeList.getItems().clear();
 
         for (Item allowed : currentLevel.getAllowedItems()) {

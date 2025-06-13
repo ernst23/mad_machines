@@ -18,7 +18,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
     @Override
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         JsonNode node = p.getCodec().readTree(p);
-        Level level = new Level();
+        Level level = new Level("defaultLevelName");
 
         // Level-ID setzen
         if (node.has("levelId")) {
@@ -28,11 +28,6 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         // Level-Name setzen
         if (node.has("levelName")) {
             level.setName(node.get("levelName").asText());
-        }
-
-        // Unlock-Status setzen
-        if (node.has("unlocked")) {
-            level.setUnlocked(node.get("unlocked").asBoolean());
         }
 
         // Erlaubte Items verarbeiten
@@ -80,7 +75,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                     item = new Item(type, x, y, angle, id);
                 }
 
-                level.addFixedItems(item);
+                level.addItem(item);
             }
         }
 

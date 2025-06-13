@@ -3,7 +3,6 @@ package mm.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -68,7 +67,7 @@ public class MenuViewController {
             if (levelFiles != null) {
                 for (File file : levelFiles) {
                     String levelName = file.getName().replace(".json", "");
-                    try{
+                    try {
                         Level level = levelService.loadLevel(levelName);
                         Pane pane = createPane(level, levelName);
                         tilePane.getChildren().add(pane);
@@ -84,7 +83,7 @@ public class MenuViewController {
         }
     }
 
-    private Pane createPane(Level level, String levelName){
+    private Pane createPane(Level level, String levelName) {
         StackPane pane = new StackPane();
         pane.setPrefSize(180, 140);
 
@@ -114,9 +113,9 @@ public class MenuViewController {
 
         LevelProgress levelProgress = LevelProgress.getInstance();
 
-        if(!levelProgress.isLevelUnlocked(level.getLevelId())) {
+        if (!levelProgress.isLevelUnlocked(level.getLevelId())) {
             lockedLabel.setText("LOCKED!");
-        }else{
+        } else {
             lockedLabel.setText("");
             pane.setOnMouseClicked(e -> {
                 System.out.println("Level geladen: " + levelName);
@@ -144,26 +143,25 @@ public class MenuViewController {
         pane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
         pane.setStyle("-fx-background-color: lightblue;"); // Optional: hellblauer Hintergrund
 
-        for (Item item: level.getFixedItems()) {
+        for (Item item : level.getItems()) {
             //Mittelpunkt der Zellen
             double centerX = (item.getX() + 0.5) * CELL_WIDTH;
             double centerY = (GRID_ROWS - item.getY() - 0.5) * CELL_HEIGHT;
 
-            switch (item.getItemType()) {
+            switch (item.getType()) {
                 case DOMINO:
                 case PLANK:
                 case BUCKET:
-                    double itemWidth = getWidth(item.getItemType()) * PIXELS_PER_METER * SCALE;
-                    double itemHeight = getHeight(item.getItemType()) * PIXELS_PER_METER * SCALE;
+                    double itemWidth = getWidth(item.getType()) * PIXELS_PER_METER * SCALE;
+                    double itemHeight = getHeight(item.getType()) * PIXELS_PER_METER * SCALE;
 
                     Rectangle rect = new Rectangle(itemWidth, itemHeight);
                     // Positioniere vom Zentrum aus
-                    rect.setX(centerX - itemWidth/2);
-                    rect.setY(centerY - itemHeight/2);
+                    rect.setX(centerX - itemWidth / 2);
+                    rect.setY(centerY - itemHeight / 2);
 
 
-
-                    switch (item.getItemType()) {
+                    switch (item.getType()) {
                         case PLANK:
                             rect.setFill(Color.FIREBRICK);
                             break;
@@ -181,14 +179,14 @@ public class MenuViewController {
                 case BOX:
                 case WIN_ZONE:
                 case NO_PLACE_ZONE:
-                    double itemSize = getSize(item.getItemType()) * PIXELS_PER_METER * SCALE;
+                    double itemSize = getSize(item.getType()) * PIXELS_PER_METER * SCALE;
 
                     Rectangle quad = new Rectangle(itemSize, itemSize);
-                    quad.setX(centerX - itemSize/2);
-                    quad.setY(centerY - itemSize/2);
+                    quad.setX(centerX - itemSize / 2);
+                    quad.setY(centerY - itemSize / 2);
 
 
-                    switch (item.getItemType()) {
+                    switch (item.getType()) {
                         case WIN_ZONE:
                             //Position anpassen, da Zonen doppelt so groß wie Zelle
                             quad.setX(quad.getX() - CELL_WIDTH);
@@ -214,7 +212,7 @@ public class MenuViewController {
                 case BALLOON:
                 case LOG:
                 case BOWLING_BALL:
-                    double itemRadius = getSize(item.getItemType()) * PIXELS_PER_METER * SCALE;
+                    double itemRadius = getSize(item.getType()) * PIXELS_PER_METER * SCALE;
                     double xPos2 = item.getX() * CELL_WIDTH;
                     double yPos2 = PREVIEW_HEIGHT - (item.getY() * CELL_HEIGHT) - (itemRadius * 2);
 
@@ -222,7 +220,7 @@ public class MenuViewController {
                     circle.setCenterX(centerX);
                     circle.setCenterY(centerY);
 
-                    switch (item.getItemType()) {
+                    switch (item.getType()) {
                         case SOCCER_BALL:
                             circle.setFill(Color.BLUE);
                             break;
@@ -276,6 +274,7 @@ public class MenuViewController {
                 return 0.5;
         }
     }
+
     //Bei allen Types für die es nur eine Größe gibt
     private double getSize(ItemType type) {
         switch (type) {

@@ -123,12 +123,12 @@ public class SandboxController extends SimulationController {
             try {
                 resetSimulation();
                 Level level = levelService.loadLevel(levelName);
-                for (Item item : level.getFixedItems()) {
+                for (Item item : level.getItems()) {
                     createPhysicsObject(
                             item.getX() * PIXELS_PER_METER,
                             simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
                             item.getAngle(),
-                            item.getItemType(),
+                            item.getType(),
                             item.getId()
                     );
                 }
