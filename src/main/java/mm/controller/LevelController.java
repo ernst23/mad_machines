@@ -5,6 +5,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import mm.config.GameConfig;
 import mm.model.Item;
@@ -78,7 +79,48 @@ public class LevelController extends SimulationController {
         }
 
         itemTypeList.setItems(itemChoices);
+
+        //Damit wird den verbleibenden Amount dynamisch anzeigen lassen können
+        itemTypeList.setCellFactory(listView -> new ListCell<ItemType>() {
+            //Wird für jedes ItemType aufgerufen
+            @Override
+            protected void updateItem(ItemType itemType, boolean empty) {
+                super.updateItem(itemType, empty);
+
+                if (empty || itemType == null) {
+                    setText(null);
+                } else {
+                    // Verwende die gleiche Logik wie in canPlaceMoreOfType
+                    int allowedToPlace = 0; //Wie viele Items können platziert werden?
+                    int alreadyPlaced = 0; //Wie viele Items sind bereits platziert?
+
+                    // Hole den ursprünglichen amount
+                    for (Item allowed : currentLevel.getAllowedItems()) {
+                        if (allowed.getType() == itemType) {
+                            allowedToPlace = allowed.getAmount();
+                            break;
+                        }
+                    }
+
+                    // Zähle bereits platzierte Items
+                    if (currentLevel.getItems() != null) {
+                        for (Item item : currentLevel.getItems()) {
+                            if (item.getType() == itemType) {
+                                alreadyPlaced++;
+                            }
+                        }
+                    }
+
+                    // Zeige verbleibende Anzahl an
+                    int remaining = allowedToPlace - alreadyPlaced;
+                    setText(itemType.name() + " (" + remaining + ")");
+                }
+            }
+        });
+
     }
+
+
 
     private void createLevelItems() {
         if (currentLevel == null) return;
@@ -216,6 +258,9 @@ public class LevelController extends SimulationController {
 
         String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
         createUserPlacedItem(e.getX(), e.getY(), angle, selectedType, itemId);
+
+        // Damit die Liste aktualisiert wird
+        itemTypeList.refresh();
 
         if (!canPlaceMoreOfType(selectedType)) {
             itemTypeList.getItems().remove(selectedType);
