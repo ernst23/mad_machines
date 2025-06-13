@@ -6,8 +6,8 @@
 
 <AnchorPane prefHeight="600" prefWidth="900" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.controller.MenuViewController">
 
-    <ImageView fitHeight="600" fitWidth="900">
-        <Image url="@../assets/MenuBackground.png" />
+    <ImageView fx:id="backgroundImage" fitHeight="600" fitWidth="900">
+        <Image url="@../assets/TexturePack1/MenuBackground.png" />
     </ImageView>
 
     <ScrollPane fx:id="scrollPane" fitToWidth="true" layoutX="160.0" layoutY="220.0" prefHeight="283.0" prefViewportHeight="400" prefWidth="600" VBox.vgrow="ALWAYS">
