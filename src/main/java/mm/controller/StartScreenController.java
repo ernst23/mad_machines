@@ -41,6 +41,16 @@ public class StartScreenController {
     private void initialize() {
         playButton.setOnAction(event -> navigationService.showMenu());
 
+        // Theme-Button: wechselt das TexturePack
+        themeButton.setOnAction(event -> {
+            themeService.switchToNextPack();
+            updateTheme();
+            themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
+        });
+
+        // Anfangs-Text für Theme-Button setzen
+        themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
+
         // KeyEvent-Handler für den Cheat-Code
         playButton.sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene != null) {
@@ -56,14 +66,6 @@ public class StartScreenController {
             LevelProgress.getInstance().unlockAllLevels();
         }
 
-        themeButton.setOnAction(event -> {
-            themeService.switchToNextPack();
-            updateTheme();
-            themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
-        });
-
-        // Initialen Theme-Text setzen
-        themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
     }
 
     private void updateTheme() {
