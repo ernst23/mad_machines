@@ -6,8 +6,8 @@
 
 <AnchorPane prefHeight="600" prefWidth="900" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.controller.MenuViewController">
 
-    <ImageView fitHeight="600" fitWidth="900">
-        <Image url="@../assets/MenuBackground.png" />
+    <ImageView fx:id="backgroundImage" fitHeight="600" fitWidth="900">
+        <Image url="@../assets/TexturePack1/MenuBackground.png" />
     </ImageView>
 
     <Button fx:id="editorBtn" layoutX="325" layoutY="450" prefHeight="80" prefWidth="290" styleClass="game-button" text="Editor Modus" />
