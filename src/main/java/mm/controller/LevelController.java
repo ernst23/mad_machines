@@ -217,7 +217,7 @@ public class LevelController extends SimulationController {
     }
 
     private void createPhysicsObjectPlaced(double screenX, double screenY, double angle, ItemType type, String itemId) {
-        createPhysicsObject(screenX, screenY, type, itemId);
+        createPhysicsObject(screenX, screenY, angle, type, itemId);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
@@ -232,6 +232,7 @@ public class LevelController extends SimulationController {
             createPhysicsObject(
                     item.getX() * PIXELS_PER_METER,
                     simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
+                    item.getAngle(),
                     item.getItemType(),
                     item.getId()
             );

@@ -27,15 +27,15 @@ public class PhysicsFactory {
     /**
      * Create body body.
      *
-     * @param x            the world x
-     * @param y            the world y
-     * @param canvasHeight the canvas height
-     * @param type         the type
+     * @param x    the world x
+     * @param y    the world y
+     * @param type the type
      * @return the body
      */
-    public Body createBody(float x, float y, double canvasHeight, ItemType type, String itemId) {
+    public Body createBody(float x, float y, double angle, ItemType type, String itemId) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(x, y);
+        bodyDef.angle = (float) Math.toRadians(angle); // Konvertierung von Grad zu Radiant
 
         Body body;
 

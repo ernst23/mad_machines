@@ -44,7 +44,8 @@
     {
       "type": "PLANK",
       "x": 5.5,
-      "y": 6.5
+      "y": 6.5,
+      "angle": 45
     },
     {
       "type": "PLANK",

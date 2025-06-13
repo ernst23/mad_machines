@@ -59,6 +59,9 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                 float x = itemNode.has("x") ? (float) itemNode.get("x").asDouble() : 0;
                 float y = itemNode.has("y") ? (float) itemNode.get("y").asDouble() : 0;
                 float angle = itemNode.has("angle") ? (float) itemNode.get("angle").asDouble() : 0;
+                // In LevelDeserializer
+                System.out.println("Parsed angle for " + type + ": " + angle);
+
                 String id = itemNode.has("id") ? itemNode.get("id").asText() : null;
 
                 Item item;

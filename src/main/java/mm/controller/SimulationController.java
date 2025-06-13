@@ -134,7 +134,7 @@ public abstract class SimulationController {
         }
     }
 
-    protected void createPhysicsObject(double screenX, double screenY, ItemType type, String itemId) {
+    protected void createPhysicsObject(double screenX, double screenY, double angle, ItemType type, String itemId) {
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX,
                 screenY,
@@ -144,7 +144,7 @@ public abstract class SimulationController {
         physicsFactory.createBody(
                 physicsPos.x,
                 physicsPos.y,
-                simulationCanvas.getHeight(),
+                angle,
                 type,
                 itemId
         );
