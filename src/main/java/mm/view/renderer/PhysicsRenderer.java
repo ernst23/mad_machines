@@ -2,9 +2,11 @@ package mm.view.renderer;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.image.Image;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
+import mm.service.TextureService;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
@@ -42,36 +44,86 @@ public class PhysicsRenderer {
         gc.translate(screenX, screenY);
         gc.rotate(Math.toDegrees(-angle));
 
-        switch (type) {
-            case PLANK:
-                drawPlank();
-                break;
-            case LOG:
-                drawLog();
-                break;
-            case SOCCER_BALL:
-            case BOWLING_BALL:
-            case TENNIS_BALL:
-                drawBall(type);
-                break;
-            case BOX:
-                drawBox();
-                break;
-            case DOMINO:
-                drawDomino();
-                break;
-            case BALLOON:
-                drawBalloon();
-                break;
-            case BUCKET:
-                drawBucket();
-                break;
-            case WIN_ZONE:
-                drawWinZone();
-                break;
-            case NO_PLACE_ZONE:
-                drawNoPlaceZone();
-                break;
+        // Versuche Bild zu zeichnen
+        Image img = TextureService.getImageOrNull(type);
+        if (img != null) {
+            double width = img.getWidth();
+            double height = img.getHeight();
+
+            // Optional: skalieren je nach ItemType
+            switch (type) {
+                case PLANK:
+                    width = PhysicsConfig.PLANK_WIDTH * PhysicsConfig.PIXELS_PER_METER;
+                    height = PhysicsConfig.PLANK_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case LOG:
+                    width = height = PhysicsConfig.LOG_RADIUS * 2 * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case SOCCER_BALL:
+                    width = height = PhysicsConfig.SOCCER_BALL_RADIUS * 2 * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case BOWLING_BALL:
+                    width = height = PhysicsConfig.BOWLING_BALL_RADIUS * 2 * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case TENNIS_BALL:
+                    width = height = PhysicsConfig.TENNIS_BALL_RADIUS * 2 * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case BOX:
+                    width = height = PhysicsConfig.BOX_SIZE * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case DOMINO:
+                    width = PhysicsConfig.DOMINO_WIDTH * PhysicsConfig.PIXELS_PER_METER;
+                    height = PhysicsConfig.DOMINO_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case BALLOON:
+                    width = height = PhysicsConfig.BALLOON_RADIUS * 2 * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case BUCKET:
+                    width = PhysicsConfig.BUCKET_WIDTH * PhysicsConfig.PIXELS_PER_METER;
+                    height = PhysicsConfig.BUCKET_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+                case WIN_ZONE:
+                case NO_PLACE_ZONE:
+                    width = height = PhysicsConfig.ZONE_SIZE * PhysicsConfig.PIXELS_PER_METER;
+                    break;
+            }
+
+            // Zeichne das Bild zentriert
+            gc.drawImage(img, -width / 2, -height / 2, width, height);
+
+        } else {
+            // Kein Bild vorhanden – fallback auf bestehende Zeichenmethoden
+            switch (type) {
+                case PLANK:
+                    drawPlank();
+                    break;
+                case LOG:
+                    drawLog();
+                    break;
+                case SOCCER_BALL:
+                case BOWLING_BALL:
+                case TENNIS_BALL:
+                    drawBall(type);
+                    break;
+                case BOX:
+                    drawBox();
+                    break;
+                case DOMINO:
+                    drawDomino();
+                    break;
+                case BALLOON:
+                    drawBalloon();
+                    break;
+                case BUCKET:
+                    drawBucket();
+                    break;
+                case WIN_ZONE:
+                    drawWinZone();
+                    break;
+                case NO_PLACE_ZONE:
+                    drawNoPlaceZone();
+                    break;
+            }
         }
 
         gc.restore();
