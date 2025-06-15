@@ -4,6 +4,8 @@ import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
@@ -332,7 +334,7 @@ public abstract class SimulationController {
         gameLoop.stop();
     }
 
-    protected abstract void handleCanvasClick(javafx.scene.input.MouseEvent e);
+    public abstract void handleCanvasClick(javafx.scene.input.MouseEvent e);
 
     public void removePhysicsItem(double screenX, double screenY) {
         if (isSimulating) return;
@@ -361,7 +363,7 @@ public abstract class SimulationController {
         renderWorld();
     }
 
-    private Body findBodyAtPoint(Vec2 worldPoint) {
+    protected Body findBodyAtPoint(Vec2 worldPoint) {
         for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
             if (body.getFixtureList().testPoint(worldPoint)) {
                 return body;
@@ -379,6 +381,7 @@ public abstract class SimulationController {
         double height = dimensions[1] * PhysicsConfig.PIXELS_PER_METER;
 
         TransparentOverlay overlay = new TransparentOverlay(body, width, height);
+        overlay.setController(this);
         dragAndDropController.makeDraggable(overlay, body);
         dragLayer.getChildren().add(overlay);
 
@@ -398,6 +401,8 @@ public abstract class SimulationController {
         overlay.setRotate(-Math.toDegrees(body.getAngle()));
     }
 
+    //beim rechtsclick soll der Angle eines Items um 30 erhöht werden
+    public abstract void handleRightClick(MouseEvent event);
 
-
+    public abstract void handlePrimaryClick(MouseEvent event, double screenX, double screenY);
 }

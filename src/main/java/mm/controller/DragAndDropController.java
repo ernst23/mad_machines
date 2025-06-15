@@ -2,6 +2,7 @@ package mm.controller;
 
 import javafx.scene.Node;
 import javafx.scene.input.*;
+import mm.model.physics.PhysicsFactory;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;
 
@@ -10,6 +11,11 @@ public class DragAndDropController {
     private double dragStartY;
 
     public void makeDraggable(TransparentOverlay overlay, Body body) {
+        if (!PhysicsFactory.isMutable(body)) {
+            return; // Nur veränderbare Bodies können verschoben werden
+        }
+
+
         overlay.setOnDragDetected(event -> {
             dragStartX = event.getX();
             dragStartY = event.getY();

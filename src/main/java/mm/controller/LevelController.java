@@ -9,6 +9,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.input.DragEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
@@ -23,6 +24,7 @@ import mm.service.NavigationService;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
+import org.jbox2d.dynamics.BodyType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -300,7 +302,7 @@ public class LevelController extends SimulationController {
     }
 
     @Override
-    protected void handleCanvasClick(javafx.scene.input.MouseEvent e) {
+    public void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (isSimulating) {
             return;
         }
@@ -381,6 +383,51 @@ public class LevelController extends SimulationController {
             winConditionChecker.setNavigationService(navigationService);
         }
 
+    }
+
+    @Override
+    public void handleRightClick(MouseEvent event) {
+        /*
+        Vec2 worldPoint = new Vec2((float)event.getX(), (float)event.getY());
+
+        // Finden Sie den Body an dieser Position
+        final Body selectedBody = findBodyAtPoint(worldPoint);
+        selectedBody.getType();
+
+
+        double angle = item.getAngle();
+        item.setAngle(angle + 30);
+
+         */
+        System.out.println("Right click in LevelController");
+    }
+
+    @Override
+    public void handlePrimaryClick(MouseEvent event, double screenX, double screenY){
+
+        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
+
+        // Finden Sie den Body an dieser Position
+        Body selectedBody = findBodyAtPoint(worldPoint);
+        ItemType type = PhysicsFactory.getItemType(selectedBody);
+        if (type == ItemType.WIN_ZONE) {
+            if (!isSimulating) {
+                ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+                if (selectedType != null) {
+                    double angle = 0; // baseline: place without rotation
+                    String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                    createPhysicsItem(screenX, screenY, angle, selectedType, itemId, true);
+                    Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
+                    Item item = new Item(selectedType, physicsPos.x, physicsPos.y, angle, itemId);
+                    Action action = new Action(item, "place");
+                    undoRedoController.addAction(action);
+                }
+            }
+        }
     }
 
 }

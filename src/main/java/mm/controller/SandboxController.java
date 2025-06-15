@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.input.DragEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
@@ -138,7 +139,7 @@ public class SandboxController extends SimulationController {
     }
 
     @Override
-    protected void handleCanvasClick(javafx.scene.input.MouseEvent e) {
+    public void handleCanvasClick(javafx.scene.input.MouseEvent e) {
         if (!isSimulating) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
             if (selectedType != null) {
@@ -230,5 +231,42 @@ public class SandboxController extends SimulationController {
 
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
+    }
+
+    @Override
+    public void handleRightClick(MouseEvent event) {
+        /*
+        double angle = item.getAngle();
+        item.setAngle(angle + 30);
+
+         */
+        System.out.println("Right click in SandboxController");
+    }
+    //Methode die es erlaubt, dass über NoPlaceZones und WinZones Objekte platziert werden, ähnlich zu handleCanvasClick
+    @Override
+    public void handlePrimaryClick(MouseEvent event, double screenX, double screenY) {
+        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
+                screenX,
+                screenY,
+                simulationCanvas.getHeight()
+        );
+
+        // Finden Sie den Body an dieser Position
+        Body selectedBody = findBodyAtPoint(worldPoint);
+        ItemType type = PhysicsFactory.getItemType(selectedBody);
+        if (type == ItemType.WIN_ZONE || type == ItemType.NO_PLACE_ZONE) {
+            if (!isSimulating) {
+                ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+                if (selectedType != null) {
+                    double angle = 0; // baseline: place without rotation
+                    String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                    createPhysicsItem(screenX, screenY, angle, selectedType, itemId, true);
+                    Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
+                    Item item = new Item(selectedType, physicsPos.x, physicsPos.y, angle, itemId);
+                    Action action = new Action(item, "place");
+                    undoRedoController.addAction(action);
+                }
+            }
+        }
     }
 }
