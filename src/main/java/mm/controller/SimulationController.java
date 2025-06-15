@@ -322,7 +322,7 @@ public abstract class SimulationController {
     protected void resetSimulation() {
         stopSimulation();
         initializeWorld();
-        dragLayer.getChildren().removeAll();
+        dragLayer.getChildren().clear();
 
         renderWorld();
     }

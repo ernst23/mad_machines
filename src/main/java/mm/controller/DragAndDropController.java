@@ -1,61 +1,52 @@
 package mm.controller;
 
 import javafx.scene.Node;
-import javafx.scene.input.ClipboardContent;
-import javafx.scene.input.DataFormat;
-import javafx.scene.input.Dragboard;
-import javafx.scene.input.TransferMode;
-import mm.config.PhysicsConfig;
-import mm.model.ItemType;
-import mm.model.physics.PhysicsFactory;
+import javafx.scene.input.*;
+import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;
-import org.jbox2d.common.Vec2;
-
 
 public class DragAndDropController {
-    
-    public void makeDraggable(Node node, Body body) {
-        if (!PhysicsFactory.isMutable(body)) {
-            return; // Nur veränderbare Bodies können verschoben werden
-        }
+    private double dragStartX;
+    private double dragStartY;
 
-
-        node.setOnDragDetected(event -> {
-            Dragboard db = node.startDragAndDrop(TransferMode.MOVE);
+    public void makeDraggable(TransparentOverlay overlay, Body body) {
+        overlay.setOnDragDetected(event -> {
+            dragStartX = event.getX();
+            dragStartY = event.getY();
+            
+            Dragboard db = overlay.startDragAndDrop(TransferMode.MOVE);
             ClipboardContent content = new ClipboardContent();
-            Vec2 position = body.getPosition();
-            content.put(DataFormat.PLAIN_TEXT, position.x + "," + position.y);
+            content.putString("dragging");
             db.setContent(content);
+            
             event.consume();
         });
 
-        node.setOnDragOver(event -> {
-            event.acceptTransferModes(TransferMode.MOVE);
+        // Drag-Over-Handler für das Ziel
+        overlay.setOnDragOver(event -> {
+            if (event.getGestureSource() instanceof TransparentOverlay) {
+                event.acceptTransferModes(TransferMode.MOVE);
+            }
             event.consume();
         });
 
+        // Drag-Entered für visuelles Feedback
+        overlay.setOnDragEntered(event -> {
+            if (event.getGestureSource() instanceof TransparentOverlay) {
+                overlay.setStyle("-fx-border-color: #00ff00; -fx-border-width: 2; -fx-background-color: rgba(0, 255, 0, 0.1);");
+            }
+        });
 
-        node.setOnDragDropped(event -> {
-            float worldX = convertToWorldX(event.getSceneX());
-            float worldY = convertToWorldY(event.getSceneY());
+        // Drag-Exited für visuelles Feedback zurücksetzen
+        overlay.setOnDragExited(event -> {
+            overlay.setStyle("-fx-background-color: rgba(0, 255, 0, 0.1);");
+        });
 
-            body.setTransform(new Vec2(worldX, worldY), body.getAngle());
-            body.setLinearVelocity(new Vec2(0, 0));
-            body.setAngularVelocity(0);
-
-            event.setDropCompleted(true);
-            event.consume();
-
+        // Drag-Done-Handler für die Quelle
+        overlay.setOnDragDone(event -> {
+            if (event.getTransferMode() == TransferMode.MOVE) {
+                event.consume();
+            }
         });
     }
-
-    private float convertToWorldX(double screenX) {
-        return (float) screenX / PhysicsConfig.PIXELS_PER_METER;
-    }
-
-    private float convertToWorldY(double screenY) {
-        // Beachten Sie, dass Y-Koordinaten in Box2D von unten nach oben gehen
-        return (float) (PhysicsConfig.CANVAS_HEIGHT - screenY) / PhysicsConfig.PIXELS_PER_METER;
-    }
-
 }

@@ -5,22 +5,23 @@ import org.jbox2d.dynamics.Body;
 
 public class TransparentOverlay extends Pane {
     private final Body body;
-    
+
     public TransparentOverlay(Body body, double width, double height) {
         this.body = body;
-        this.setPickOnBounds(true); // Nur auf tatsächliche Form reagieren
+        
+        // Wichtige Eigenschaften für Drag & Drop
+        this.setPickOnBounds(true);
         this.setMouseTransparent(false);
 
-        // Größe des Overlays setzen
+        // Größe setzen
         setPrefSize(width, height);
-        
-        // Overlay vollständig transparent machen
-        //setStyle("-fx-background-color: transparent;");
-        
-        // Optional: Bei Debugging sichtbar machen
-        setStyle("-fx-background-color: rgba(255,0,0,0.2);");
+        setMinSize(width, height);
+        setMaxSize(width, height);
+
+        // Grundstil
+        setStyle("-fx-background-color: rgba(0, 255, 0, 0.1);");
     }
-    
+
     public Body getBody() {
         return body;
     }
