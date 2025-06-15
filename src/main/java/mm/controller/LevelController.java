@@ -78,25 +78,30 @@ public class LevelController extends SimulationController {
                 Vec2 oldPos = body.getPosition();
                 ItemType type = PhysicsFactory.getItemType(body);
                 Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+                float width = getItemDimensions(type)[0];
+                float height = getItemDimensions(type)[1];
 
-                // Setze neue Position
-                float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
-                        PhysicsConfig.PIXELS_PER_METER);
+                if (!isInNoPlaceZone(event.getSceneX(), event.getSceneY(), width, height)) {
+                    // Setze neue Position
+                    float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
+                    float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
+                            PhysicsConfig.PIXELS_PER_METER);
 
-                body.setTransform(new Vec2(worldX, worldY), body.getAngle());
-                body.setLinearVelocity(new Vec2(0, 0));
-                body.setAngularVelocity(0);
+                    body.setTransform(new Vec2(worldX, worldY), body.getAngle());
+                    body.setLinearVelocity(new Vec2(0, 0));
+                    body.setAngularVelocity(0);
 
-                // Erstelle Item mit neuer Position
-                Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+                    // Erstelle Item mit neuer Position
+                    Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
 
-                // Füge Action hinzu
-                Action action = new Action(itemAfter, itemBefore, "move");
-                undoRedoController.addAction(action);
+                    // Füge Action hinzu
+                    Action action = new Action(itemAfter, itemBefore, "move");
+                    undoRedoController.addAction(action);
 
-                event.setDropCompleted(true);
-                renderWorld(); // Aktualisiere die Anzeige sofort
+                    event.setDropCompleted(true);
+                    renderWorld(); // Aktualisiere die Anzeige sofort
+                }
+
             }
             event.consume();
         }
