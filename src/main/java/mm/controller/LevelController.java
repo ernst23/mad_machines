@@ -7,6 +7,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import mm.config.GameConfig;
 import mm.model.Item;
 import mm.model.ItemType;
@@ -14,7 +16,10 @@ import mm.model.Level;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
+import mm.service.TextureService;
 import org.jbox2d.common.Vec2;
+
+
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
@@ -72,7 +77,6 @@ public class LevelController extends SimulationController {
     }
 
     private void initializeAllowedItemsList() {
-        // Initialisiere die erlaubten Items in der ListView
         ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
         for (Item allowed : currentLevel.getAllowedItems()) {
             itemChoices.add(allowed.getType());
@@ -80,44 +84,30 @@ public class LevelController extends SimulationController {
 
         itemTypeList.setItems(itemChoices);
 
-        //Damit wird den verbleibenden Amount dynamisch anzeigen lassen können
         itemTypeList.setCellFactory(listView -> new ListCell<ItemType>() {
-            //Wird für jedes ItemType aufgerufen
             @Override
             protected void updateItem(ItemType itemType, boolean empty) {
                 super.updateItem(itemType, empty);
 
                 if (empty || itemType == null) {
+                    setGraphic(null);
                     setText(null);
                 } else {
-                    // Verwende die gleiche Logik wie in canPlaceMoreOfType
-                    int allowedToPlace = 0; //Wie viele Items können platziert werden?
-                    int alreadyPlaced = 0; //Wie viele Items sind bereits platziert?
-
-                    // Hole den ursprünglichen amount
-                    for (Item allowed : currentLevel.getAllowedItems()) {
-                        if (allowed.getType() == itemType) {
-                            allowedToPlace = allowed.getAmount();
-                            break;
-                        }
+                    Image image = TextureService.getImageOrNull(itemType);
+                    if (image != null) {
+                        ImageView imageView = new ImageView(image);
+                        imageView.setFitWidth(50); // optional anpassen
+                        imageView.setFitHeight(50); // optional anpassen
+                        imageView.setPreserveRatio(true);
+                        setGraphic(imageView);
+                    } else {
+                        setGraphic(null);
                     }
 
-                    // Zähle bereits platzierte Items
-                    if (currentLevel.getItems() != null) {
-                        for (Item item : currentLevel.getItems()) {
-                            if (item.getType() == itemType) {
-                                alreadyPlaced++;
-                            }
-                        }
-                    }
-
-                    // Zeige verbleibende Anzahl an
-                    int remaining = allowedToPlace - alreadyPlaced;
-                    setText(itemType.name() + " (" + remaining + ")");
+                    setText(null); // wirklich kein Text
                 }
             }
         });
-
     }
 
 

@@ -23,4 +23,12 @@ public class TextureService {
             return null;
         }
     }
+
+    // Neue Methode – Hintergründe (z.B. "LevelBackground.png")
+    // TO-DO Eventuell Startscreen und Levelübersicht auch über diese Methode laufen lassen
+    public static Image getImageOrNull(String fileName) {
+        String texturePath = PathService.getInstance().getAssetPath(fileName);
+        InputStream stream = TextureService.class.getResourceAsStream(texturePath);
+        return stream != null ? new Image(stream) : null;
+    }
 }

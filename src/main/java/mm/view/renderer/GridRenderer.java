@@ -2,6 +2,8 @@ package mm.view.renderer;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.image.Image;
+import mm.service.TextureService;
 
 /**
  * The type Grid renderer.
@@ -31,6 +33,13 @@ public class GridRenderer {
     }
 
     private void drawBackground(double width, double height) {
+        Image background = TextureService.getImageOrNull("LevelBackground.png");
+
+       /* if (background != null) {
+            //gc.drawImage(background, 0, 0, width, height);
+        } else {
+
+        }*/
         gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, width, height);
     }
