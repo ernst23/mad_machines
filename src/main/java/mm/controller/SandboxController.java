@@ -234,14 +234,43 @@ public class SandboxController extends SimulationController {
     }
 
     @Override
-    public void handleRightClick(MouseEvent event) {
-        /*
-        double angle = item.getAngle();
-        item.setAngle(angle + 30);
+    public void handleRightClick(MouseEvent event, double absolutX, double absolutY) {
 
-         */
-        System.out.println("Right click in SandboxController");
+        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
+                absolutX,
+                absolutY,
+                simulationCanvas.getHeight()
+        );
+
+        // Finden Sie den Body an dieser Position
+        Body selectedBody = findBodyAtPoint(worldPoint);
+
+        Vec2 oldPos = selectedBody.getPosition();
+        ItemType type = PhysicsFactory.getItemType(selectedBody);
+
+        // Konvertiere die Physics-Position in Bildschirmkoordinaten für das Item
+        double screenX = oldPos.x * PhysicsConfig.PIXELS_PER_METER;
+        double screenY = simulationCanvas.getHeight() - (oldPos.y * PhysicsConfig.PIXELS_PER_METER);
+
+
+        Item itemBefore = new Item(type, (float)screenX, (float)screenY, selectedBody.getAngle(), selectedBody.getUserData().toString());
+
+        float newAngle = selectedBody.getAngle() + (float) Math.toRadians(22.5);
+        selectedBody.setTransform(oldPos, newAngle );
+        selectedBody.setLinearVelocity(new Vec2(0, 0));
+        selectedBody.setAngularVelocity(0);
+
+        // Erstelle Item mit neuer Position
+        Item itemAfter = new Item(type, (float)screenX, (float)screenY, newAngle, selectedBody.getUserData().toString());
+
+        // Füge Action hinzu
+        Action action = new Action(itemAfter, itemBefore, "move");
+        undoRedoController.addAction(action);
+
+        renderWorld(); // Aktualisiere die Anzeige sofortSystem.out.println("Right click in SandboxController");
     }
+
+
     //Methode die es erlaubt, dass über NoPlaceZones und WinZones Objekte platziert werden, ähnlich zu handleCanvasClick
     @Override
     public void handlePrimaryClick(MouseEvent event, double screenX, double screenY) {

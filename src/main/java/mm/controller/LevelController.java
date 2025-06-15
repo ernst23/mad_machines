@@ -386,19 +386,37 @@ public class LevelController extends SimulationController {
     }
 
     @Override
-    public void handleRightClick(MouseEvent event) {
-        /*
-        Vec2 worldPoint = new Vec2((float)event.getX(), (float)event.getY());
+    public void handleRightClick(MouseEvent event, double absolutX, double absolutY) {
+
+        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
+                absolutX,
+                absolutY,
+                simulationCanvas.getHeight()
+        );
 
         // Finden Sie den Body an dieser Position
-        final Body selectedBody = findBodyAtPoint(worldPoint);
-        selectedBody.getType();
+        Body selectedBody = findBodyAtPoint(worldPoint);
 
+        Vec2 oldPos = selectedBody.getPosition();
+        ItemType type = PhysicsFactory.getItemType(selectedBody);
+        Item itemBefore = new Item(type, oldPos.x, oldPos.y, selectedBody.getAngle(), selectedBody.getUserData().toString());
 
-        double angle = item.getAngle();
-        item.setAngle(angle + 30);
+        if (!PhysicsFactory.isMutable(selectedBody)) {
+            return; // Nur veränderbare Bodies können verschoben werden
+        }
 
-         */
+        selectedBody.setTransform(oldPos, selectedBody.getAngle() + (float)Math.toRadians(22.5));
+        selectedBody.setLinearVelocity(new Vec2(0, 0));
+        selectedBody.setAngularVelocity(0);
+
+        // Erstelle Item mit neuer Position
+        Item itemAfter = new Item(type, oldPos.x, oldPos.y, selectedBody.getAngle(), selectedBody.getUserData().toString());
+
+        // Füge Action hinzu
+        Action action = new Action(itemAfter, itemBefore, "move");
+        undoRedoController.addAction(action);
+
+        renderWorld(); // Aktualisiere die Anzeige sofort
         System.out.println("Right click in LevelController");
     }
 

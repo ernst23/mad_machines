@@ -402,7 +402,7 @@ public abstract class SimulationController {
     }
 
     //beim rechtsclick soll der Angle eines Items um 30 erhöht werden
-    public abstract void handleRightClick(MouseEvent event);
+    public abstract void handleRightClick(MouseEvent event, double absoluteX, double absoluteY);
 
     public abstract void handlePrimaryClick(MouseEvent event, double screenX, double screenY);
 }

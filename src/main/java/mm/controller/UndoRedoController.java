@@ -7,73 +7,64 @@ import org.jbox2d.dynamics.Body;
 
 import java.util.List;
 
-public class UndoRedoController{
-
+public class UndoRedoController {
     private List<Action> actions;
     private int pointer = 0;
     private SimulationController Controller;
 
-
-    public void setLevelController(LevelController levelController) {
-        this.Controller = levelController;
-    }
-
-    public void setSandboxController(SandboxController sandboxController) {this.Controller = sandboxController;}
-
-    public void setActions(List<Action> actions) {
-        this.actions = actions;
-    }
-
-    public void addAction(Action action){
-
-        while(actions.size() > pointer){
-            actions.remove(actions.size()-1);
+    public void addAction(Action action) {
+        // Entferne alle Aktionen nach dem aktuellen Pointer
+        while (actions.size() > pointer) {
+            actions.remove(pointer);
         }
-        if(actions.size() == pointer){
-            actions.add(action);
-            System.out.println("Action " + action.getActionType() + " added");
-            pointer++;
-        }
+        actions.add(action);
+        pointer++;
+        System.out.println("Action " + action.getActionType() + " added at " + (pointer-1));
     }
 
     public void undo() {
-        if (actions.size() > 0 && pointer > 0) {
-            if (actions.get(pointer-1) != null){
-                Action action = actions.get(pointer-1);
-                if(action.getActionType().equals("remove")){
+        if (pointer > 1) {  // Änderung von 0 auf 1, da wir init nicht rückgängig machen wollen
+            pointer--;
+            Action action = actions.get(pointer);
+            
+            switch(action.getActionType()) {
+                case "remove":
                     place(action.getItem());
-                    pointer--;
-                }else if(action.getActionType().equals("place")){
+                    break;
+                case "place":
                     remove(action.getItem());
-                    pointer--;
-                }else if(action.getActionType().equals("move")){
+                    break;
+                case "move":
+                    // Erst neuen Zustand entfernen
                     remove(action.getItem());
+                    // Dann alten Zustand wiederherstellen
                     place(action.getItemBefore());
-                    pointer--;
-                }else if(action.getActionType().equals("init")){
-                    System.out.println("Ende der Action Liste erreicht!");
-                }
+                    break;
             }
+            System.out.println("Undo: " + action.getActionType() + " at " + pointer);
         }
     }
 
     public void redo() {
-        if (actions.size() > 0 && pointer < actions.size()) {
-            //kann null sein (also gar nicht existieren)
-            if (actions.get(pointer) != null){
-                Action action = actions.get(pointer);
-                if(action.getActionType().equals("remove")){
+        if (pointer < actions.size()) {
+            Action action = actions.get(pointer);
+            
+            switch(action.getActionType()) {
+                case "remove":
                     remove(action.getItem());
-                    pointer++;
-                }else if(action.getActionType().equals("place")){
+                    break;
+                case "place":
                     place(action.getItem());
-                    pointer++;
-                }else if(action.getActionType().equals("move")){
+                    break;
+                case "move":
+                    // Erst alten Zustand entfernen
                     remove(action.getItemBefore());
+                    // Dann neuen Zustand wiederherstellen
                     place(action.getItem());
-                    pointer++;
-                }
+                    break;
             }
+            pointer++;
+            System.out.println("Redo: " + action.getActionType() + " at " + (pointer-1));
         }
     }
 
@@ -91,5 +82,15 @@ public class UndoRedoController{
         Controller.removePhysicsItem(x,y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
+    }
+
+    public void setLevelController(LevelController levelController) {
+        this.Controller = levelController;
+    }
+
+    public void setSandboxController(SandboxController sandboxController) {this.Controller = sandboxController;}
+
+    public void setActions(List<Action> actions) {
+        this.actions = actions;
     }
 }

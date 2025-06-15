@@ -33,7 +33,10 @@ public class TransparentOverlay extends Pane {
                 controller.handlePrimaryClick(event,absolutX, absolutY);
             } else if (event.getButton() == MouseButton.SECONDARY) {
                 System.out.println("Rechte Maustaste wurde geklickt.");
-                controller.handleRightClick(event);
+                double absolutX = event.getX() + this.getTranslateX();
+                double absolutY = event.getY() + this.getTranslateY();
+
+                controller.handleRightClick(event,absolutX, absolutY);
             } else if (event.getButton() == MouseButton.MIDDLE) {
                 System.out.println("Mittlere Maustaste wurde geklickt.");
             }
