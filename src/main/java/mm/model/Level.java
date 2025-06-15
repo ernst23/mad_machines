@@ -58,6 +58,13 @@ public class Level {
         if (levelItems == null) {
             levelItems = new ArrayList<>();
         }
+        if (item.getType() == ItemType.WIN_ZONE) {
+            System.out.println("WIN_ZONE wird hinzugefügt mit targetId: " + item.getTargetId());
+        }
+        if (item.getId() != null) {
+            System.out.println("Item wird hinzugefügt mit ID: " + item.getId());
+        }
+
         levelItems.add(item);
     }
 

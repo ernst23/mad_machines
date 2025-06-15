@@ -62,6 +62,13 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
                 String id = itemNode.has("id") ? itemNode.get("id").asText() : null;
 
                 Item item = new Item(type, x, y, angle, id);
+
+                // Hier die targetId für WIN_ZONE setzen
+                if (type == ItemType.WIN_ZONE && itemNode.has("targetId")) {
+                    item.setTargetId(itemNode.get("targetId").asText());
+                    System.out.println("WIN_ZONE: targetId gesetzt auf " + item.getTargetId());
+                }
+
                 item.setIsMutable(false); // LevelItems sind nicht bearbeitbar
                 level.addItem(item);
             }
