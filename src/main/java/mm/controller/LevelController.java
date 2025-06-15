@@ -4,10 +4,14 @@ import javafx.animation.AnimationTimer;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.TransferMode;
 import mm.config.GameConfig;
+import mm.config.PhysicsConfig;
 import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
@@ -15,7 +19,9 @@ import mm.model.Level;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
+import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
+import org.jbox2d.dynamics.Body;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +41,35 @@ public class LevelController extends SimulationController {
     private Button undoButton;
     @FXML
     private Button redoButton;
+    @FXML
+    private void handleDragOver(DragEvent event) {
+        event.acceptTransferModes(TransferMode.MOVE);
+        event.consume();
+    }
+    @FXML
+    private void handleDragDropped(DragEvent event) {
+        if (!isSimulating) {
+            // Hole die Node, die gezogen wird
+            Node source = (Node) event.getGestureSource();
+            if (source instanceof TransparentOverlay) {
+                TransparentOverlay overlay = (TransparentOverlay) source;
+                Body body = overlay.getBody();
+
+                float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
+                        PhysicsConfig.PIXELS_PER_METER);
+
+                body.setTransform(new Vec2(worldX, worldY), body.getAngle());
+                body.setLinearVelocity(new Vec2(0, 0));
+                body.setAngularVelocity(0);
+
+                event.setDropCompleted(true);
+            }
+            renderWorld();
+            event.consume();
+        }
+    }
+
 
     private LevelService levelService;
     private NavigationService navigationService;

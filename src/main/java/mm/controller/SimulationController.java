@@ -2,7 +2,9 @@ package mm.controller;
 
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
@@ -10,6 +12,7 @@ import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.view.renderer.GridRenderer;
 import mm.view.renderer.PhysicsRenderer;
+import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
@@ -19,12 +22,16 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 public abstract class SimulationController {
     @FXML
     protected Canvas simulationCanvas;
+    @FXML
+    protected Pane dragLayer;
     protected World world;
     protected boolean isSimulating = false;
     protected AnimationTimer gameLoop;
     protected PhysicsRenderer physicsRenderer;
     protected PhysicsFactory physicsFactory;
     protected GridRenderer gridRenderer;
+    private DragAndDropController dragAndDropController;
+
 
     private long lastUpdateTime = 0;
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
@@ -34,6 +41,14 @@ public abstract class SimulationController {
         // Setze Canvas-Größe
         simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
         simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
+        dragLayer.setPrefSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
+
+        dragLayer.setOnMouseClicked(event -> {
+            // Wenn das Event nicht von einem Overlay kommt
+            if (event.getTarget() == dragLayer) {
+                handleCanvasClick(event);
+            }
+        });
 
         initializeWorld();
         setupPhysicsSimulationLoop();
@@ -49,6 +64,7 @@ public abstract class SimulationController {
         gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
         physicsFactory = new PhysicsFactory(world);
+        dragAndDropController = new DragAndDropController();
 
         createGround();
     }
@@ -132,6 +148,14 @@ public abstract class SimulationController {
             physicsRenderer.render(body);
             body = body.getNext();
         }
+        //Overlays sollen bei jedem Rendervorgang aktualisiert werden
+        dragLayer.getChildren().forEach(node -> {
+            if (node instanceof TransparentOverlay) {
+                TransparentOverlay overlay = (TransparentOverlay) node;
+                updateOverlayPosition(overlay, overlay.getBody());
+            }
+        });
+
     }
 
     protected void createPhysicsItem(double screenX, double screenY, double angle, ItemType type, String itemId, boolean isMutable) {
@@ -141,7 +165,7 @@ public abstract class SimulationController {
                 simulationCanvas.getHeight()
         );
 
-        physicsFactory.createBody(
+        Body body = physicsFactory.createBody(
                 physicsPos.x,
                 physicsPos.y,
                 angle,
@@ -149,7 +173,7 @@ public abstract class SimulationController {
                 itemId,
                 isMutable
         );
-
+        createBodyWithOverlay(body);
         renderWorld();
     }
 
@@ -326,5 +350,34 @@ public abstract class SimulationController {
 
         renderWorld();
     }
+
+    protected void createBodyWithOverlay(Body body) {
+        // Größe des Overlays basierend auf dem Body-Typ
+        ItemType type = PhysicsFactory.getItemType(body);
+        float[] dimensions = getItemDimensions(type);
+        double width = dimensions[0] * PhysicsConfig.PIXELS_PER_METER;
+        double height = dimensions[1] * PhysicsConfig.PIXELS_PER_METER;
+
+        TransparentOverlay overlay = new TransparentOverlay(body, width, height);
+        dragAndDropController.makeDraggable(overlay, body);
+        dragLayer.getChildren().add(overlay);
+
+        // Position aktualisieren
+        updateOverlayPosition(overlay, body);
+    }
+
+    private void updateOverlayPosition(TransparentOverlay overlay, Body body) {
+        Vec2 position = body.getPosition();
+        double screenX = position.x * PhysicsConfig.PIXELS_PER_METER;
+        double screenY = simulationCanvas.getHeight() -
+                (position.y * PhysicsConfig.PIXELS_PER_METER);
+
+        // Zentriere das Overlay
+        overlay.setTranslateX(screenX - overlay.getPrefWidth() / 2);
+        overlay.setTranslateY(screenY - overlay.getPrefHeight() / 2);
+        overlay.setRotate(-Math.toDegrees(body.getAngle()));
+    }
+
+
 
 }

@@ -7,7 +7,11 @@
 <BorderPane xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.controller.LevelController">
 
     <center>
-        <Canvas fx:id="simulationCanvas" />
+        <StackPane>
+            <Canvas fx:id="simulationCanvas"/>
+            <Pane fx:id="dragLayer" mouseTransparent="false" pickOnBounds="false" style="-fx-background-color: transparent;" onDragOver="#handleDragOver" onDragDropped="#handleDragDropped"/>
+        </StackPane>
+
     </center>
 
     <right>
