@@ -42,6 +42,25 @@ public class LevelController extends SimulationController {
     private Button undoButton;
     @FXML
     private Button redoButton;
+
+
+    private LevelService levelService;
+    private NavigationService navigationService;
+    private WinConditionChecker winConditionChecker;
+    private UndoRedoController undoRedoController;
+
+    private String currentLevelName;
+    private Level currentLevel;
+
+    private static final long MAX_SIMULATION_TIME = GameConfig.MAX_SIMULATION_TIME;
+    private static final long REST_DURATION = GameConfig.REST_DURATION;
+    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
+    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
+    private long simulationStartTime;
+    private AnimationTimer timerAnimation;
+    private Long restStartTime = null;
+    private List<Action> actions = new ArrayList<>();
+
     @FXML
     private void handleDragOver(DragEvent event) {
         event.acceptTransferModes(TransferMode.MOVE);
@@ -82,25 +101,6 @@ public class LevelController extends SimulationController {
             event.consume();
         }
     }
-
-
-
-    private LevelService levelService;
-    private NavigationService navigationService;
-    private WinConditionChecker winConditionChecker;
-    private UndoRedoController undoRedoController;
-
-    private String currentLevelName;
-    private Level currentLevel;
-
-    private static final long MAX_SIMULATION_TIME = GameConfig.MAX_SIMULATION_TIME;
-    private static final long REST_DURATION = GameConfig.REST_DURATION;
-    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
-    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
-    private long simulationStartTime;
-    private AnimationTimer timerAnimation;
-    private Long restStartTime = null;
-    private List<Action> actions = new ArrayList<>();
 
     @FXML
     private void initialize() {

@@ -5,11 +5,16 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.Pane?>
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="mm.controller.SandboxController">
 
     <center>
-        <Canvas fx:id="simulationCanvas"/>
+        <StackPane>
+            <Canvas fx:id="simulationCanvas"/>
+            <Pane fx:id="dragLayer" mouseTransparent="false" pickOnBounds="false" style="-fx-background-color: transparent;" onDragOver="#handleDragOver" onDragDropped="#handleDragDropped"/>
+        </StackPane>
     </center>
 
     <right>
@@ -18,6 +23,7 @@
             <Button fx:id="saveButton" text="Level speichern" maxWidth="Infinity"/>
             <Button fx:id="loadButton" text="Level laden" maxWidth="Infinity"/>
         </VBox>
+
     </right>
 
     <bottom>
@@ -25,6 +31,8 @@
             <Button fx:id="simulateButton" text="Simulate"/>
             <Button fx:id="resetButton" text="Reset"/>
             <Button fx:id="backButton" text="Back to Menu"/>
+            <Button fx:id="undoButton" mnemonicParsing="false" text="undo" />
+            <Button fx:id="redoButton" mnemonicParsing="false" text="redo" />
         </HBox>
     </bottom>
 

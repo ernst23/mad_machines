@@ -1,12 +1,22 @@
 package mm.controller;
 
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.TransferMode;
+import mm.config.PhysicsConfig;
+import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.physics.PhysicsFactory;
+import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
+import mm.view.renderer.TransparentOverlay;
+import org.jbox2d.common.Vec2;
+import org.jbox2d.dynamics.Body;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,14 +37,65 @@ public class SandboxController extends SimulationController {
     private Button loadButton;
     @FXML
     private ListView<ItemType> itemTypeList;
+    @FXML
+    private Button undoButton;
+    @FXML
+    private Button redoButton;
 
     private NavigationService navigationService;
+    private UndoRedoController undoRedoController;
+    private List<Action> actions = new java.util.ArrayList<>();
     private LevelService levelService;
     private static final String LEVEL_FOLDER = "src/main/resources/level";
 
     @FXML
+    private void handleDragOver(DragEvent event) {
+        event.acceptTransferModes(TransferMode.MOVE);
+        event.consume();
+    }
+    @FXML
+    private void handleDragDropped(DragEvent event) {
+        if (!isSimulating) {
+            Node source = (Node) event.getGestureSource();
+            if (source instanceof TransparentOverlay) {
+                TransparentOverlay overlay = (TransparentOverlay) source;
+                Body body = overlay.getBody();
+
+                // Erstelle Item mit alter Position für itemBefore
+                Vec2 oldPos = body.getPosition();
+                ItemType type = PhysicsFactory.getItemType(body);
+                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+
+                // Setze neue Position
+                float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
+                        PhysicsConfig.PIXELS_PER_METER);
+
+                body.setTransform(new Vec2(worldX, worldY), body.getAngle());
+                body.setLinearVelocity(new Vec2(0, 0));
+                body.setAngularVelocity(0);
+
+                // Erstelle Item mit neuer Position
+                Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+
+                // Füge Action hinzu
+                Action action = new Action(itemAfter, itemBefore, "move");
+                undoRedoController.addAction(action);
+
+                event.setDropCompleted(true);
+                renderWorld(); // Aktualisiere die Anzeige sofort
+            }
+            event.consume();
+        }
+    }
+
+    @FXML
     private void initialize() {
         try {
+            undoRedoController = new UndoRedoController();
+            undoRedoController.setSandboxController(this);
+            actions.add(new Action(null, "init"));
+            undoRedoController.setActions(actions);
             // Basis-Initialisierung durch die Oberklasse
             initializeSimulation();
             initializeControls();
@@ -52,6 +113,8 @@ public class SandboxController extends SimulationController {
         backButton.setOnAction(e -> navigationService.showMenu());
         saveButton.setOnAction(e -> saveLevelDialog());
         loadButton.setOnAction(e -> showLevelLoadDialog());
+        redoButton.setOnAction(e -> undoRedoController.redo());
+        undoButton.setOnAction(e -> undoRedoController.undo());
         simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
     }
 
@@ -82,6 +145,10 @@ public class SandboxController extends SimulationController {
                 double angle = 0; // baseline: place without rotation
                 String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
                 createPhysicsItem(e.getX(), e.getY(), angle, selectedType, itemId, true);
+                Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+                Item item = new Item(selectedType, physicsPos.x, physicsPos.y, angle, itemId);
+                Action action = new Action(item, "place");
+                undoRedoController.addAction(action);
             }
         }
     }

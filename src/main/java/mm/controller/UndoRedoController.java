@@ -11,12 +11,14 @@ public class UndoRedoController{
 
     private List<Action> actions;
     private int pointer = 0;
-    private LevelController levelController;
+    private SimulationController Controller;
 
 
     public void setLevelController(LevelController levelController) {
-        this.levelController = levelController;
+        this.Controller = levelController;
     }
+
+    public void setSandboxController(SandboxController sandboxController) {this.Controller = sandboxController;}
 
     public void setActions(List<Action> actions) {
         this.actions = actions;
@@ -78,7 +80,7 @@ public class UndoRedoController{
     private void place(Item item){
         float x = item.getX();
         float y = item.getY();
-        levelController.redoPhysicsItem(x,y,item.getAngle(),item.getType(),item.getId(),true);
+        Controller.redoPhysicsItem(x,y,item.getAngle(),item.getType(),item.getId(),true);
         System.out.println("Item " + item.getType() + " placed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
@@ -86,7 +88,7 @@ public class UndoRedoController{
     private void remove(Item item){
         float x = item.getX();
         float y = item.getY();
-        levelController.removePhysicsItem(x,y);
+        Controller.removePhysicsItem(x,y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }

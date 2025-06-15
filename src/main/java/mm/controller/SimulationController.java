@@ -24,6 +24,7 @@ public abstract class SimulationController {
     protected Canvas simulationCanvas;
     @FXML
     protected Pane dragLayer;
+
     protected World world;
     protected boolean isSimulating = false;
     protected AnimationTimer gameLoop;
@@ -226,6 +227,9 @@ public abstract class SimulationController {
                 width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
                 height = PhysicsConfig.BUCKET_HEIGHT;
                 break;
+            case NO_PLACE_ZONE:
+            case WIN_ZONE:
+                width = height = PhysicsConfig.ZONE_SIZE;
             default:
                 width = height = PhysicsConfig.BOX_SIZE;
                 break;
@@ -318,6 +322,7 @@ public abstract class SimulationController {
     protected void resetSimulation() {
         stopSimulation();
         initializeWorld();
+        dragLayer.getChildren().removeAll();
 
         renderWorld();
     }
