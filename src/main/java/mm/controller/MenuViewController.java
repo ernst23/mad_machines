@@ -13,7 +13,10 @@ import mm.model.ItemType;
 import mm.model.Level;
 import mm.model.LevelProgress;
 import mm.service.LevelService;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import mm.service.NavigationService;
+import mm.service.PathService;
 
 import java.io.File;
 
@@ -29,8 +32,13 @@ public class MenuViewController {
     @FXML
     private TilePane tilePane;
 
+    @FXML
+    private ImageView backgroundImage;
+
     private NavigationService navigationService;
     private static final String LEVEL_FOLDER = "src/main/resources/level";
+    private final PathService pathService = PathService.getInstance();
+
 
     /**
      * Sets navigation service.
@@ -43,6 +51,8 @@ public class MenuViewController {
 
     @FXML
     private void initialize() {
+        updateTheme();
+
         exitBtn.setOnAction(event -> System.exit(0));
 
         //Oberfläche Sandbox
@@ -297,4 +307,11 @@ public class MenuViewController {
                 return 0.5;
         }
     }
+
+    private void updateTheme() {
+        String backgroundPath = pathService.getAssetPath("MenuBackground.png");
+        Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
+        backgroundImage.setImage(newImage);
+    }
+
 }

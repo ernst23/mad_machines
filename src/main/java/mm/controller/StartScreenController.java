@@ -2,10 +2,11 @@ package mm.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
-import mm.model.LevelProgress;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import mm.service.NavigationService;
+import mm.service.PathService;
+
 
 /**
  * The type Start screen controller.
@@ -13,8 +14,16 @@ import mm.service.NavigationService;
 public class StartScreenController {
     @FXML
     private Button playButton;
+    @FXML
+    private Button themeButton;
+
+    @FXML
+    private ImageView backgroundImage;
+
 
     private NavigationService navigationService;
+    private final PathService pathService = PathService.getInstance();
+
 
     /**
      * Sets navigation service.
@@ -29,19 +38,22 @@ public class StartScreenController {
     private void initialize() {
         playButton.setOnAction(event -> navigationService.showMenu());
 
-        // KeyEvent-Handler für den Cheat-Code
-        playButton.sceneProperty().addListener((observable, oldScene, newScene) -> {
-            if (newScene != null) {
-                newScene.setOnKeyPressed(this::handleKeyPress);
-            }
+        themeButton.setOnAction(event -> {
+            pathService.switchToNextPack();
+            updateTheme();
+            themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
         });
 
+        // Initialen Theme-Text setzen
+        themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
     }
 
-    private void handleKeyPress(KeyEvent event) {
-        if (event.getCode() == KeyCode.U) {
-            System.out.println("DEBUG: Cheat-Code aktiviert - Alle Level werden freigeschaltet!");
-            LevelProgress.getInstance().unlockAllLevels();
-        }
+    private void updateTheme() {
+        String backgroundPath = pathService.getAssetPath("StartScreenBackground.png");
+        Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
+        backgroundImage.setImage(newImage);
     }
+
 }
+
+
