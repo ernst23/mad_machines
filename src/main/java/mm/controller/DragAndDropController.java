@@ -6,6 +6,7 @@ import javafx.scene.input.DataFormat;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import mm.config.PhysicsConfig;
+import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.common.Vec2;
@@ -17,6 +18,7 @@ public class DragAndDropController {
         if (!PhysicsFactory.isMutable(body)) {
             return; // Nur veränderbare Bodies können verschoben werden
         }
+
 
         node.setOnDragDetected(event -> {
             Dragboard db = node.startDragAndDrop(TransferMode.MOVE);

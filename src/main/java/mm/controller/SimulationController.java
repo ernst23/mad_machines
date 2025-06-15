@@ -179,7 +179,7 @@ public abstract class SimulationController {
 
     public void redoPhysicsItem(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
 
-        physicsFactory.createBody(
+        Body body = physicsFactory.createBody(
                 x,
                 y,
                 angle,
@@ -187,6 +187,7 @@ public abstract class SimulationController {
                 itemId,
                 isMutable
         );
+        createBodyWithOverlay(body);
 
         renderWorld();
     }
@@ -335,21 +336,35 @@ public abstract class SimulationController {
         Vec2 worldPoint = new Vec2((float)screenX, (float)screenY);
 
         // Finden Sie den Body an dieser Position
-        Body selectedBody = null;
-        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
-            if (body.getFixtureList().testPoint(worldPoint)) {
-                selectedBody = body;
-                break;
-            }
-        }
+        final Body selectedBody = findBodyAtPoint(worldPoint);
 
         // Wenn ein Body gefunden wurde und er veränderbar ist, entfernen Sie ihn
         if (selectedBody != null && PhysicsFactory.isMutable(selectedBody)) {
+            // Finde und entferne das zugehörige Overlay
+            dragLayer.getChildren().removeIf(node -> {
+                if (node instanceof TransparentOverlay) {
+                    TransparentOverlay overlay = (TransparentOverlay) node;
+                    return overlay.getBody() == selectedBody;
+                }
+                return false;
+            });
+
             physicsFactory.destroyBody(selectedBody);
         }
 
+
         renderWorld();
     }
+
+    private Body findBodyAtPoint(Vec2 worldPoint) {
+        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            if (body.getFixtureList().testPoint(worldPoint)) {
+                return body;
+            }
+        }
+        return null;
+    }
+
 
     protected void createBodyWithOverlay(Body body) {
         // Größe des Overlays basierend auf dem Body-Typ

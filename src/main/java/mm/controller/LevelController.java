@@ -16,6 +16,7 @@ import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
@@ -49,12 +50,17 @@ public class LevelController extends SimulationController {
     @FXML
     private void handleDragDropped(DragEvent event) {
         if (!isSimulating) {
-            // Hole die Node, die gezogen wird
             Node source = (Node) event.getGestureSource();
             if (source instanceof TransparentOverlay) {
                 TransparentOverlay overlay = (TransparentOverlay) source;
                 Body body = overlay.getBody();
 
+                // Erstelle Item mit alter Position für itemBefore
+                Vec2 oldPos = body.getPosition();
+                ItemType type = PhysicsFactory.getItemType(body);
+                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+
+                // Setze neue Position
                 float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
                 float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
                         PhysicsConfig.PIXELS_PER_METER);
@@ -63,12 +69,20 @@ public class LevelController extends SimulationController {
                 body.setLinearVelocity(new Vec2(0, 0));
                 body.setAngularVelocity(0);
 
+                // Erstelle Item mit neuer Position
+                Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+
+                // Füge Action hinzu
+                Action action = new Action(itemAfter, itemBefore, "move");
+                undoRedoController.addAction(action);
+
                 event.setDropCompleted(true);
+                renderWorld(); // Aktualisiere die Anzeige sofort
             }
-            renderWorld();
             event.consume();
         }
     }
+
 
 
     private LevelService levelService;
