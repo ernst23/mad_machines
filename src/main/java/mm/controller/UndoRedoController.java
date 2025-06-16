@@ -23,6 +23,10 @@ public class UndoRedoController {
     }
 
     public void undo() {
+        for( int i = 0; i < actions.size(); i++ ) {
+            System.out.println("Undo ausführen, Listenelement: " + i + ", Aktion: " + actions.get(i).getActionType());
+        }
+
         if (pointer > 1) {  // Änderung von 0 auf 1, da wir init nicht rückgängig machen wollen
             pointer--;
             Action action = actions.get(pointer);
@@ -36,9 +40,7 @@ public class UndoRedoController {
                     break;
                 case "move":
                     // Erst neuen Zustand entfernen
-                    remove(action.getItem());
-                    // Dann alten Zustand wiederherstellen
-                    place(action.getItemBefore());
+                    move(action.getItem(), action.getItemBefore());
                     break;
             }
             System.out.println("Undo: " + action.getActionType() + " at " + pointer);
@@ -57,10 +59,8 @@ public class UndoRedoController {
                     place(action.getItem());
                     break;
                 case "move":
-                    // Erst alten Zustand entfernen
-                    remove(action.getItemBefore());
-                    // Dann neuen Zustand wiederherstellen
-                    place(action.getItem());
+                    //gleiche Methode wie bei undo, aber getauschte Items
+                    move(action.getItemBefore(), action.getItem());
                     break;
             }
             pointer++;
@@ -82,6 +82,10 @@ public class UndoRedoController {
         Controller.removePhysicsItem(x,y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
+    }
+
+    public void move(Item item, Item itemBefore){
+        Controller.moveItem(item, itemBefore);
     }
 
     public void setLevelController(LevelController levelController) {

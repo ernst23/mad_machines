@@ -248,12 +248,8 @@ public class SandboxController extends SimulationController {
         Vec2 oldPos = selectedBody.getPosition();
         ItemType type = PhysicsFactory.getItemType(selectedBody);
 
-        // Konvertiere die Physics-Position in Bildschirmkoordinaten für das Item
-        double screenX = oldPos.x * PhysicsConfig.PIXELS_PER_METER;
-        double screenY = simulationCanvas.getHeight() - (oldPos.y * PhysicsConfig.PIXELS_PER_METER);
 
-
-        Item itemBefore = new Item(type, (float)screenX, (float)screenY, selectedBody.getAngle(), selectedBody.getUserData().toString());
+        Item itemBefore = new Item(type, oldPos.x, oldPos.y, selectedBody.getAngle(), selectedBody.getUserData().toString());
 
         float newAngle = selectedBody.getAngle() + (float) Math.toRadians(22.5);
         selectedBody.setTransform(oldPos, newAngle );
@@ -261,7 +257,7 @@ public class SandboxController extends SimulationController {
         selectedBody.setAngularVelocity(0);
 
         // Erstelle Item mit neuer Position
-        Item itemAfter = new Item(type, (float)screenX, (float)screenY, newAngle, selectedBody.getUserData().toString());
+        Item itemAfter = new Item(type, oldPos.x, oldPos.y, newAngle, selectedBody.getUserData().toString());
 
         // Füge Action hinzu
         Action action = new Action(itemAfter, itemBefore, "move");

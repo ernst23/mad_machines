@@ -9,6 +9,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
+import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
@@ -192,6 +193,42 @@ public abstract class SimulationController {
         );
         createBodyWithOverlay(body);
 
+        renderWorld();
+    }
+
+    public void moveItem(Item item, Item itemBefore){
+        //Position des neuen Items finden, dass wir verschieben wollen
+        float x = item.getX();
+        float y = item.getY();
+        Vec2 worldPoint = new Vec2(x, y);
+
+        System.out.println("Ursprüngliche Koordinaten: x=" + x + ", y=" + y + " und Vec: " + worldPoint.x + ", " + worldPoint.y + " in Pixeln");
+
+        // Alle Bodies in der Welt ausgeben
+        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            Vec2 pos = body.getPosition();
+            System.out.println("Body Position: x=" + pos.x + ", y=" + pos.y);
+        }
+
+
+        // Finden Sie den Body an dieser Position
+        Body selectedBody = findBodyAtPoint(worldPoint);
+        //Position und Angle des alten Items auslesen
+        float xBefore = itemBefore.getX();
+        float yBefore = itemBefore.getY();
+        Vec2 worldPointBefore = new Vec2(xBefore, yBefore);
+        System.out.println("Ursprüngliche Koordinaten (Before): x=" + xBefore + ", y=" + yBefore + " und Vec: " + worldPointBefore.x + ", " + worldPointBefore.y + " in Pixeln");
+
+
+        if (selectedBody == null) {
+            System.out.println("Kein Body an Position gefunden!");
+            return;
+        }
+
+        double angle = itemBefore.getAngle();
+        selectedBody.setTransform(worldPointBefore, (float)angle);
+        selectedBody.setLinearVelocity(new Vec2(0, 0));
+        selectedBody.setAngularVelocity(0);
         renderWorld();
     }
 
