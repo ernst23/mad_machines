@@ -13,17 +13,23 @@ public class MadMachinesApp extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setMinWidth(800);
-        primaryStage.setMinHeight(600);
-
-        primaryStage.setResizable(false);
+        // Titel und Resize-Policy
+        primaryStage.setResizable(true);
         primaryStage.setTitle("Mad Machines!");
 
         // LevelProgress initialisieren
-        LevelProgress.getInstance(); // Dies erstellt die Singleton-Instanz mit Level 1 freigeschaltet
+        LevelProgress.getInstance();
 
+        // NavigationService bauen und ersten Screen anzeigen
         navigationService = new NavigationService(primaryStage);
-        navigationService.showStartScreen();
+        navigationService.showStartScreen();  // hier wird scene gesetzt und show() gerufen
+
+        // Jetzt erst die Größen­anpassung und Mindestgröße festlegen
+        primaryStage.sizeToScene();                   // Fenster exakt an die FXML-Scene anpassen
+        primaryStage.setMinWidth(primaryStage.getWidth());
+        primaryStage.setMinHeight(primaryStage.getHeight());
+
+        primaryStage.setResizable(false);
     }
 
     /**

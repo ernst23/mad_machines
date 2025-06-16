@@ -2,9 +2,7 @@ package mm.controller;
 
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
@@ -47,11 +45,9 @@ public abstract class SimulationController {
         simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
         dragLayer.setPrefSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
 
-        dragLayer.setOnMouseClicked(event -> {
-            // Wenn das Event nicht von einem Overlay kommt
-            if (event.getTarget() == dragLayer) {
-                handleCanvasClick(event);
-            }
+        dragLayer.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+            handleCanvasClick(event);
+            event.consume();
         });
 
         initializeWorld();
@@ -196,7 +192,7 @@ public abstract class SimulationController {
         renderWorld();
     }
 
-    public void moveItem(Item item, Item itemBefore){
+    public void moveItem(Item item, Item itemBefore) {
         //Position des neuen Items finden, dass wir verschieben wollen
         float x = item.getX();
         float y = item.getY();
@@ -226,7 +222,7 @@ public abstract class SimulationController {
         }
 
         double angle = itemBefore.getAngle();
-        selectedBody.setTransform(worldPointBefore, (float)angle);
+        selectedBody.setTransform(worldPointBefore, (float) angle);
         selectedBody.setLinearVelocity(new Vec2(0, 0));
         selectedBody.setAngularVelocity(0);
         renderWorld();
@@ -377,7 +373,7 @@ public abstract class SimulationController {
         if (isSimulating) return;
 
         // Konvertieren Sie die Bildschirmkoordinaten in Weltkoordinaten
-        Vec2 worldPoint = new Vec2((float)screenX, (float)screenY);
+        Vec2 worldPoint = new Vec2((float) screenX, (float) screenY);
 
         // Finden Sie den Body an dieser Position
         final Body selectedBody = findBodyAtPoint(worldPoint);
