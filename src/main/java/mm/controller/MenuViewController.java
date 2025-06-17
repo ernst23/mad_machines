@@ -199,15 +199,17 @@ public class MenuViewController {
                     switch (item.getType()) {
                         case WIN_ZONE:
                             //Position anpassen, da Zonen doppelt so groß wie Zelle
-                            quad.setX(quad.getX() - CELL_WIDTH);
-                            quad.setY(quad.getY() - CELL_HEIGHT);
+                            quad.setX(quad.getX());
+                            quad.setY(quad.getY());
 
                             quad.setFill(Color.LIGHTGREEN);
+                            quad.setOpacity(0.5);
                             break;
                         case NO_PLACE_ZONE:
-                            quad.setX(quad.getX() - CELL_WIDTH);
-                            quad.setY(quad.getY() - CELL_HEIGHT);
-                            quad.setFill(Color.ORANGERED);
+                            quad.setX(quad.getX());
+                            quad.setY(quad.getY());
+                            quad.setFill(Color.RED);
+                            quad.setOpacity(0.3);
                             break;
                         case BOX:
                             quad.setFill(Color.ORANGE);
