@@ -1,9 +1,7 @@
 package mm.controller;
 
-import javafx.event.ActionEvent;
 import mm.model.Action;
 import mm.model.Item;
-import org.jbox2d.dynamics.Body;
 
 import java.util.List;
 
@@ -19,19 +17,19 @@ public class UndoRedoController {
         }
         actions.add(action);
         pointer++;
-        System.out.println("Action " + action.getActionType() + " added at " + (pointer-1));
+        System.out.println("Action " + action.getActionType() + " added at " + (pointer - 1));
     }
 
     public void undo() {
-        for( int i = 0; i < actions.size(); i++ ) {
+        for (int i = 0; i < actions.size(); i++) {
             System.out.println("Undo ausführen, Listenelement: " + i + ", Aktion: " + actions.get(i).getActionType());
         }
 
         if (pointer > 1) {  // Änderung von 0 auf 1, da wir init nicht rückgängig machen wollen
             pointer--;
             Action action = actions.get(pointer);
-            
-            switch(action.getActionType()) {
+
+            switch (action.getActionType()) {
                 case "remove":
                     place(action.getItem());
                     break;
@@ -50,8 +48,8 @@ public class UndoRedoController {
     public void redo() {
         if (pointer < actions.size()) {
             Action action = actions.get(pointer);
-            
-            switch(action.getActionType()) {
+
+            switch (action.getActionType()) {
                 case "remove":
                     remove(action.getItem());
                     break;
@@ -64,27 +62,27 @@ public class UndoRedoController {
                     break;
             }
             pointer++;
-            System.out.println("Redo: " + action.getActionType() + " at " + (pointer-1));
+            System.out.println("Redo: " + action.getActionType() + " at " + (pointer - 1));
         }
     }
 
-    private void place(Item item){
+    private void place(Item item) {
         float x = item.getX();
         float y = item.getY();
-        Controller.redoPhysicsItem(x,y,item.getAngle(),item.getType(),item.getId(),true);
+        Controller.redoPhysicsItem(x, y, item.getAngle(), item.getType(), item.getId(), true);
         System.out.println("Item " + item.getType() + " placed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
 
-    private void remove(Item item){
+    private void remove(Item item) {
         float x = item.getX();
         float y = item.getY();
-        Controller.removePhysicsItem(x,y);
+        Controller.removePhysicsItem(x, y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
 
-    public void move(Item item, Item itemBefore){
+    public void move(Item item, Item itemBefore) {
         Controller.moveItem(item, itemBefore);
     }
 
@@ -92,9 +90,29 @@ public class UndoRedoController {
         this.Controller = levelController;
     }
 
-    public void setSandboxController(SandboxController sandboxController) {this.Controller = sandboxController;}
+    public void setSandboxController(SandboxController sandboxController) {
+        this.Controller = sandboxController;
+    }
 
     public void setActions(List<Action> actions) {
         this.actions = actions;
+    }
+
+    /**
+     * Gibt true zurück, wenn eine Rückgängig-Aktion möglich ist.
+     */
+    public boolean canUndo() {
+        return pointer > 1; // init-Action soll nicht rückgängig gemacht werden
+    }
+
+    /**
+     * Gibt true zurück, wenn eine Wiederholen-Aktion möglich ist.
+     */
+    public boolean canRedo() {
+        return pointer < actions.size();
+    }
+
+    public void setPointer(int size) {
+        this.pointer = size;
     }
 }
