@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<BorderPane xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="mm.controller.LevelController" prefWidth="900"
-            prefHeight="600"
->
+<BorderPane xmlns="http://javafx.com/javafx/17.0.12"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="mm.controller.LevelController"
+            prefWidth="900" prefHeight="600">
 
+    <!-- CENTER: Canvas & Drag-Layer wie am Anfang -->
     <center>
-        <StackPane style="-fx-padding: 0;" prefWidth="600" prefHeight="500">
+        <StackPane prefWidth="600" prefHeight="500" style="-fx-padding:0;">
             <Canvas fx:id="simulationCanvas"/>
             <Pane fx:id="dragLayer"
-                  prefWidth="600"
-                  prefHeight="500"
+                  prefWidth="600" prefHeight="500"
                   mouseTransparent="false"
                   pickOnBounds="false"
                   style="-fx-background-color: transparent;"
@@ -22,59 +21,62 @@
         </StackPane>
     </center>
 
-
+    <!-- RIGHT: Inventar + Toolbar wieder Original -->
     <right>
-        <VBox spacing="10" style="-fx-padding: 10;">
-
-            <!-- 1) Die Item-Liste oben -->
+        <VBox spacing="10" style="-fx-padding:10;">
             <ListView fx:id="itemTypeList"
                       prefWidth="200" prefHeight="400">
                 <tooltip>
                     <Tooltip text="Verfügbare Objekte zum Platzieren"/>
                 </tooltip>
             </ListView>
-
-            <!-- 2) Die Button-Leiste unten -->
-            <HBox spacing="10" alignment="CENTER" style="-fx-padding: 10;">
-                <!-- Undo-Button als Icon -->
+            <HBox spacing="10" alignment="CENTER" style="-fx-padding:10;">
                 <Button fx:id="undoButton"
                         text="↺"
                         mnemonicParsing="false"
                         prefWidth="40" prefHeight="40"
-                        style="-fx-background-color: white; -fx-font-size: 16;">
+                        style="-fx-background-color:white; -fx-font-size:18;">
                     <tooltip>
                         <Tooltip text="Rückgängig"/>
                     </tooltip>
                 </Button>
-                <!-- Redo-Button als Icon -->
                 <Button fx:id="redoButton"
                         text="↻"
                         mnemonicParsing="false"
                         prefWidth="40" prefHeight="40"
-                        style="-fx-background-color: white; -fx-font-size: 16;">
+                        style="-fx-background-color:white; -fx-font-size:18;">
                     <tooltip>
                         <Tooltip text="Wiederholen"/>
                     </tooltip>
                 </Button>
-                <!-- Delete-Mode Toggle-Button -->
                 <ToggleButton fx:id="deletionModeToggle"
                               text="🗑"
                               prefWidth="40" prefHeight="40"
-                              style="-fx-background-color: white; -fx-font-size: 16;">
+                              style="-fx-background-color:white; -fx-font-size:18;">
                     <tooltip>
-                        <Tooltip text="Lösch-Modus (klicken zum Umschalten)"/>
+                        <Tooltip text="Lösch-Modus"/>
                     </tooltip>
                 </ToggleButton>
             </HBox>
         </VBox>
     </right>
 
-
     <bottom>
-        <HBox alignment="CENTER" spacing="10" style="-fx-padding: 10;">
-            <Button fx:id="simulateButton" text="Simulate"/>
-            <Button fx:id="resetButton" text="Reset"/>
-            <Button fx:id="backButton" text="Back to Menu"/>
+        <HBox
+                alignment="CENTER_LEFT"
+                spacing="10"
+                style="-fx-padding:0 0 30 40;">
+
+            <Button fx:id="simulateButton"
+                    text="▶ Simulation starten"
+                    styleClass="bottom-button"/>
+            <Button fx:id="resetButton"
+                    text="⟳ Zurücksetzen"
+                    styleClass="bottom-button"/>
+            <Button fx:id="backButton"
+                    text="🏠 Menü"
+                    styleClass="bottom-button"/>
+
         </HBox>
     </bottom>
 
