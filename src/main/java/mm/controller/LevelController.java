@@ -89,10 +89,10 @@ public class LevelController extends SimulationController {
                 float width = getItemDimensions(type)[0];
                 float height = getItemDimensions(type)[1];
 
-                if (!isInNoPlaceZone(event.getSceneX(), event.getSceneY(), width, height)) {
+                if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
                     // Setze neue Position
-                    float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
-                    float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
+                    float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                    float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
                             PhysicsConfig.PIXELS_PER_METER);
 
                     body.setTransform(new Vec2(worldX, worldY), body.getAngle());
