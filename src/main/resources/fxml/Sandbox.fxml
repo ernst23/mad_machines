@@ -8,12 +8,19 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.Pane?>
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="mm.controller.SandboxController">
+            fx:controller="mm.controller.SandboxController" prefWidth="900" prefHeight="600">
 
     <center>
-        <StackPane>
+        <StackPane style="-fx-padding: 0;" prefWidth="600" prefHeight="500">
             <Canvas fx:id="simulationCanvas"/>
-            <Pane fx:id="dragLayer" mouseTransparent="false" pickOnBounds="false" style="-fx-background-color: transparent;" onDragOver="#handleDragOver" onDragDropped="#handleDragDropped"/>
+            <Pane fx:id="dragLayer"
+                  prefWidth="600"
+                  prefHeight="500"
+                  mouseTransparent="false"
+                  pickOnBounds="false"
+                  style="-fx-background-color: transparent;"
+                  onDragOver="#handleDragOver"
+                  onDragDropped="#handleDragDropped"/>
         </StackPane>
     </center>
 

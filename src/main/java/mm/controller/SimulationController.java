@@ -43,7 +43,11 @@ public abstract class SimulationController {
         // Setze Canvas-Größe
         simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
         simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
+
+        // Setze die Größe der dragLayer
+        dragLayer.setMaxSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
         dragLayer.setPrefSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
+
 
         dragLayer.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             handleCanvasClick(event);
@@ -428,9 +432,14 @@ public abstract class SimulationController {
         double screenY = simulationCanvas.getHeight() -
                 (position.y * PhysicsConfig.PIXELS_PER_METER);
 
+        // Berechne die relative Position innerhalb der StackPane
+        double relativeX = screenX - overlay.getPrefWidth() / 2.0;
+        double relativeY = screenY - overlay.getPrefHeight() / 2.0;
+
+
         // Zentriere das Overlay
-        overlay.setTranslateX(screenX - overlay.getPrefWidth() / 2);
-        overlay.setTranslateY(screenY - overlay.getPrefHeight() / 2);
+        overlay.setTranslateX(relativeX);
+        overlay.setTranslateY(relativeY);
         overlay.setRotate(-Math.toDegrees(body.getAngle()));
     }
 

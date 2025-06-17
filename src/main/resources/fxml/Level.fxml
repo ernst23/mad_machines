@@ -4,17 +4,24 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <BorderPane xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="mm.controller.LevelController">
+            fx:controller="mm.controller.LevelController" prefWidth="900"
+            prefHeight="600"
+>
 
     <center>
-        <StackPane>
+        <StackPane style="-fx-padding: 0;" prefWidth="600" prefHeight="500">
             <Canvas fx:id="simulationCanvas"/>
-            <Pane fx:id="dragLayer" mouseTransparent="false" pickOnBounds="false"
-                  style="-fx-background-color: transparent;" onDragOver="#handleDragOver"
+            <Pane fx:id="dragLayer"
+                  prefWidth="600"
+                  prefHeight="500"
+                  mouseTransparent="false"
+                  pickOnBounds="false"
+                  style="-fx-background-color: transparent;"
+                  onDragOver="#handleDragOver"
                   onDragDropped="#handleDragDropped"/>
         </StackPane>
-
     </center>
+
 
     <right>
         <VBox spacing="10" style="-fx-padding: 10;">
