@@ -68,10 +68,10 @@
                 style="-fx-padding:0 0 30 40;">
 
             <Button fx:id="simulateButton"
-                    text="▶ Simulation starten"
+                    text="Simulate"
                     styleClass="bottom-button"/>
             <Button fx:id="resetButton"
-                    text="⟳ Zurücksetzen"
+                    text="⟳ Reset"
                     styleClass="bottom-button"/>
             <Button fx:id="backButton"
                     text="🏠 Menü"
