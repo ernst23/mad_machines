@@ -10,7 +10,8 @@ import org.jbox2d.dynamics.*;
 
 
 /**
- * The type Physics factory.
+ * The PhysicsFactory class is responsible for creating various types of physical bodies within a given physics world.
+ * It provides methods to generate predefined objects such as planks, balls, zones, and other shapes needed in a physics simulation.
  */
 public class PhysicsFactory {
     private World world;
@@ -85,6 +86,15 @@ public class PhysicsFactory {
 
     }
 
+    /**
+     * Creates a new plank-shaped static body in the physics world.
+     * The body is defined as a rectangular shape with dimensions specified
+     * by the PhysicsConfig class constants for plank width and height.
+     *
+     * @param bodyDef the body definition object used to define the physical properties of the body,
+     *                such as its type, position, and angle
+     * @return the created static body representing a plank
+     */
     private Body createPlank(BodyDef bodyDef) {
         bodyDef.type = BodyType.STATIC;
         Body body = world.createBody(bodyDef);
@@ -101,6 +111,14 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a static circular body representing a log in the physics world.
+     * The body is defined with a specific radius using the configuration from PhysicsConfig.
+     *
+     * @param bodyDef the body definition object that specifies the properties of the body,
+     *                such as its type and initial position
+     * @return the created static Body object representing a log
+     */
     private Body createLog(BodyDef bodyDef) {
         bodyDef.type = BodyType.STATIC;
         Body body = world.createBody(bodyDef);
@@ -117,6 +135,15 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a dynamic physics body representing a soccer ball in the physics world.
+     * The body is configured with a circular shape, medium weight, friction, and restitution.
+     * It also has linear and angular damping applied.
+     *
+     * @param bodyDef the body definition object specifying the physical attributes of the body,
+     *                such as its type and initial position
+     * @return the created Body object representing a soccer ball
+     */
     private Body createSoccerBall(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -137,6 +164,15 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a dynamic physics body representing a bowling ball in the physics world.
+     * The body is configured with specific characteristics such as radius, density, friction,
+     * restitution, and damping to mimic the properties of a real bowling ball.
+     *
+     * @param bodyDef the body definition object specifying the physical attributes of the body,
+     *                including its type and initial position
+     * @return the created Body object representing a bowling ball
+     */
     private Body createBowlingBall(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -157,6 +193,14 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a dynamic physics body representing a tennis ball within the physics world.
+     * The body is configured with a specific radius, low density, low friction,
+     * high restitution (bounciness), and minimal damping to simulate realistic tennis ball behavior.
+     *
+     * @param bodyDef the BodyDef object specifying the body's initial properties such as its type and position
+     * @return the created Body object representing the tennis ball
+     */
     private Body createTennisBall(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -177,7 +221,15 @@ public class PhysicsFactory {
         return body;
     }
 
-
+    /**
+     * Creates a dynamic rectangular physics body in the world using the specified body definition.
+     * The body is initialized with a box shape, standard density, friction, and size based on
+     * the PhysicsConfig constants.
+     *
+     * @param bodyDef the body definition object specifying the properties of the body,
+     *                such as its type, position, and angle
+     * @return the created Body object representing the box
+     */
     private Body createBox(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -194,6 +246,15 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a dynamic rectangular physics body representing a domino in the world.
+     * The dimensions and physical properties of the domino are defined using the constants
+     * provided in the PhysicsConfig class.
+     *
+     * @param bodyDef the body definition object specifying the physical properties of the domino,
+     *                such as its type and initial position
+     * @return the created Body object representing a domino
+     */
     private Body createDomino(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -210,6 +271,16 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a dynamic physics body representing a balloon in the physics world.
+     * The balloon is configured with a circular shape, very low density,
+     * moderate friction, and a small restitution for reduced bounciness.
+     * An upward force is applied to simulate the buoyant effect of a balloon.
+     *
+     * @param bodyDef the BodyDef object specifying the initial properties of the balloon,
+     *                such as its type and position
+     * @return the created Body object representing the balloon
+     */
     private Body createBalloon(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -232,7 +303,16 @@ public class PhysicsFactory {
         return body;
     }
 
-
+    /**
+     * Creates a dynamic physics body representing a bucket in the physics world.
+     * The body is composed of a bottom and two side walls, defined using polygon shapes.
+     * It is configured with standard physics properties such as density, friction, and restitution.
+     * Additionally, a center of mass adjustment is applied for stability and a sensor fixture is added.
+     *
+     * @param bodyDef the BodyDef object specifying the initial properties
+     *                such as the body's type, position, and angle
+     * @return the created Body object representing the bucket
+     */
     private Body createBucket(BodyDef bodyDef) {
         bodyDef.type = BodyType.DYNAMIC;
         Body body = world.createBody(bodyDef);
@@ -299,6 +379,15 @@ public class PhysicsFactory {
         return body;
     }
 
+    /**
+     * Creates a static physics body representing a zone in the world. The zone is created with a
+     * rectangular shape and is configured as a sensor, allowing it to detect interactions without
+     * causing physical collisions. The zone can optionally represent a win area.
+     *
+     * @param bodyDef the BodyDef object specifying the initial properties of the zone, such as its type and position
+     * @param isWinZone a boolean indicating if the zone represents a win zone (true) or a regular zone (false)
+     * @return the created Body object representing the zone
+     */
     private Body createZone(BodyDef bodyDef, boolean isWinZone) {
         bodyDef.type = BodyType.STATIC;
         Body body = world.createBody(bodyDef);
@@ -338,7 +427,11 @@ public class PhysicsFactory {
         return ground;
     }
 
-    //  Hilfsklasse zum Speichern der Item-Informationen
+    /**
+     * The ItemInfo class encapsulates the properties of an item in the game world.
+     * It provides details such as the item's type, its unique identifier,
+     * and whether the item is mutable.
+     */
     public static class ItemInfo {
         private final ItemType type;
         private final String id;
@@ -399,6 +492,11 @@ public class PhysicsFactory {
         return false;
     }
 
+    /**
+     * Destroys the specified physics body in the world, if it exists.
+     *
+     * @param body the physics body to be destroyed; if null, this method does nothing
+     */
     public void destroyBody(Body body) {
         if (body != null) {
             world.destroyBody(body);

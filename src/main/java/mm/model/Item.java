@@ -17,10 +17,8 @@ public class Item {
     private ItemType type;
     private String id;
     private int amount;       // Für allowedItems (vom User platzierbar)
-
     @JsonProperty("isMutable")
     private boolean isMutable = true; // Standardmäßig modifizierbar
-
     @JsonIgnore
     private Float width;
     @JsonIgnore
@@ -33,7 +31,15 @@ public class Item {
     public Item() {
     }
 
-    // Konstruktor für normale Items mit Position
+    /**
+     * Constructs a new Item object with the specified parameters.
+     *
+     * @param type  the type of the item, represented as an ItemType enum
+     * @param x     the x-coordinate position of the item
+     * @param y     the y-coordinate position of the item
+     * @param angle the rotational angle of the item, in degrees
+     * @param id    the unique identifier for the item
+     */
     public Item(ItemType type, float x, float y, double angle, String id) {
         this.type = type;
         this.x = x;
@@ -42,13 +48,27 @@ public class Item {
         this.id = id;
     }
 
-    // Konstruktor für allowedItems
+    /**
+     * Constructs a new Item object with the specified type and amount.
+     *
+     * @param type   the type of the item, represented as an ItemType enum
+     * @param amount the quantity of the item
+     */
     public Item(ItemType type, int amount) {
         this.type = type;
         this.amount = amount;
     }
 
-    // Konstruktor für WIN_ZONE
+    /**
+     * Constructs a new Item object with the specified parameters, including a target identifier.
+     *
+     * @param type      the type of the item, represented as an ItemType enum
+     * @param x         the x-coordinate position of the item
+     * @param y         the y-coordinate position of the item
+     * @param angle     the rotational angle of the item, in degrees
+     * @param id        the unique identifier for the item
+     * @param targetId  the identifier of the target associated with the item
+     */
     public Item(ItemType type, float x, float y, double angle, String id, String targetId) {
         this(type, x, y, angle, id);
         this.targetId = targetId;
@@ -56,10 +76,21 @@ public class Item {
 
 
     // --- Getter & Setter ---
+
+    /**
+     * Retrieves the rotational angle of the item in degrees.
+     *
+     * @return the rotational angle of the item as a double
+     */
     public double getAngle() {
         return angle;
     }
 
+    /**
+     * Sets the rotational angle of the item in degrees.
+     *
+     * @param angle the rotational angle to set, specified in degrees
+     */
     public void setAngle(double angle) {
         this.angle = angle;
     }
@@ -100,10 +131,20 @@ public class Item {
         this.y = y;
     }
 
+    /**
+     * Sets the unique identifier for the item.
+     *
+     * @param id the unique identifier for the item
+     */
     public void setId(String id) {
         this.id = id;
     }
 
+    /**
+     * Retrieves the unique identifier for the item.
+     *
+     * @return the unique identifier of the item as a String
+     */
     public String getId() {
         return id;
     }
@@ -144,37 +185,77 @@ public class Item {
         this.height = height;
     }
 
+    /**
+     * Retrieves the type of the item.
+     *
+     * @return the type of the item as an ItemType enum
+     */
     @JsonProperty("type")
     public ItemType getType() {
         return type;
     }
 
+    /**
+     * Sets the type of the item.
+     *
+     * @param type the type of the item, represented as an {@code ItemType} enum
+     */
     @JsonProperty("type")
     public void setType(ItemType type) {
         this.type = type;
     }
 
+    /**
+     * Retrieves the amount associated with the item.
+     *
+     * @return the amount of the item as an integer
+     */
     public int getAmount() {
         return amount;
     }
 
+    /**
+     * Updates the amount value associated with the item.
+     *
+     * @param amount the new value to set for the amount
+     */
     public void setAmount(int amount) {
         this.amount = amount;
     }
 
+    /**
+     * Retrieves the identifier of the target associated with the item.
+     *
+     * @return the target identifier as a String
+     */
     public String getTargetId() {
         return targetId;
     }
 
+    /**
+     * Sets the identifier of the target associated with the item.
+     *
+     * @param targetId the target identifier to associate with this item
+     */
     public void setTargetId(String targetId) {
         this.targetId = targetId;
     }
 
+    /**
+     * Determines whether the item is mutable.
+     *
+     * @return true if the item is mutable; false otherwise
+     */
     @JsonProperty("isMutable")
     public boolean isMutable() {
         return isMutable;
     }
 
+    /**
+     * Sets whether the item is mutable or not.
+     *
+     * @param isMutable true to indicate the item is mutable; false otherwise
+     */
     @JsonProperty("isMutable")
     public void setIsMutable(boolean isMutable) {
         this.isMutable = isMutable;

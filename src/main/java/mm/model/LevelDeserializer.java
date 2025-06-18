@@ -9,12 +9,42 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
- * Klasse um unsere json Datei zu zerteilen
+/**
+ * A custom deserializer for the {@code Level} class, used to convert JSON data into
+ * {@code Level} objects. This deserializer is specifically designed to handle complex
+ * JSON structures, including nested arrays and objects.
  *
+ * The deserializer processes the following fields:
+ * - {@code levelId}: Sets the unique identifier of the level.
+ * - {@code levelName}: Sets the name of the level.
+ * - {@code allowedItems}: Parses the array of allowed items for the level. Each item
+ *   must include a type and amount, and the items are marked as modifiable.
+ * - {@code items}: Parses the array of predefined items for the level and sets their
+ *   properties such as type, coordinates, angle, and optional IDs. Specific behavior
+ *   is implemented for items of type {@code WIN_ZONE}, where a target ID is set if
+ *   present. These items are marked as non-modifiable.
+ *
+ * Extends:
+ * - {@code JsonDeserializer<Level>}
+ *
+ * Overrides:
+ * - {@link #deserialize(JsonParser, DeserializationContext)}
+ *
+ * Usage of this deserializer is facilitated using Jackson's {@code @JsonDeserialize}
+ * annotation in the {@code Level} class.
  */
 
 public class LevelDeserializer extends JsonDeserializer<Level> {
+    /**
+     * Deserializes a JSON representation of a level into a {@code Level} object.
+     * This method reads and converts JSON fields such as level information, allowed items,
+     * and predefined items into their corresponding {@code Level} attributes.
+     *
+     * @param p the {@code JsonParser} used for parsing the JSON content
+     * @param ctxt the {@code DeserializationContext} providing additional context for deserialization
+     * @return a {@code Level} object populated with data from the JSON input
+     * @throws IOException if there is an error during JSON parsing or data access
+     */
     @Override
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         JsonNode node = p.getCodec().readTree(p);

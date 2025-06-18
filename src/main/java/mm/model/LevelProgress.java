@@ -1,17 +1,32 @@
 package mm.model;
 
 /**
- * Verwaltet den Fortschritt der freigeschalteten Level während der Programmlaufzeit.
+ * The LevelProgress class is a singleton that manages the player's progression
+ * through levels in a game. It tracks the currently highest unlocked level
+ * and provides methods for unlocking new levels, checking level status, and
+ * cheating to unlock all levels.
  */
 public class LevelProgress {
     private static LevelProgress instance;
     private int highestUnlockedLevel;
 
+    /**
+     * Constructor for the LevelProgress class.
+     * This is a private constructor used to initialize the singleton instance of the class.
+     * Sets the highest unlocked level to the initial value of 1.
+     * Logs initialization details for debugging purposes.
+     */
     private LevelProgress() {
         this.highestUnlockedLevel = 1;
         System.out.println("DEBUG: LevelProgress initialisiert. Startwert: " + highestUnlockedLevel);
     }
 
+    /**
+     * Retrieves the singleton instance of the LevelProgress class. If no instance
+     * exists, a new one will be created and initialized.
+     *
+     * @return the singleton instance of LevelProgress
+     */
     public static LevelProgress getInstance() {
         if (instance == null) {
             System.out.println("DEBUG: Neue LevelProgress-Instanz wird erstellt");
@@ -50,7 +65,13 @@ public class LevelProgress {
         this.highestUnlockedLevel = 999; // Ein sehr hoher Wert, der alle Level freischaltet
     }
 
-
+    /**
+     * Checks if a specific level is unlocked for the player based on the current
+     * highest unlocked level.
+     *
+     * @param levelNumber the level number that needs to be checked
+     * @return true if the specified level is unlocked, false otherwise
+     */
     public boolean isLevelUnlocked(int levelNumber) {
         boolean isUnlocked = levelNumber <= highestUnlockedLevel;
         System.out.println("DEBUG: Prüfe Level " + levelNumber + " - Freigeschaltet? " + isUnlocked +
@@ -59,6 +80,11 @@ public class LevelProgress {
 
     }
 
+    /**
+     * Retrieves the highest level unlocked by the player.
+     *
+     * @return the highest unlocked level as an integer
+     */
     public int getHighestUnlockedLevel() {
         return highestUnlockedLevel;
     }

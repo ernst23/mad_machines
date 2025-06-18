@@ -9,51 +9,87 @@ import java.util.List;
 @JsonDeserialize(using = LevelDeserializer.class)
 
 /**
- * The type Level.
+ * Represents a game level, which is a collection of items and their placement on the game board.
  */
 public class Level {
     @JsonProperty("levelName")
     private String levelName;
     private int levelId;
-    private List<Item> allowedItems = new ArrayList<>();
-    ; // User platzierbare Items
-
+    private List<Item> allowedItems = new ArrayList<>(); // User platzierbare Items
     @JsonProperty("items") // fest platzierte Items
     private List<Item> levelItems = new ArrayList<>();
 
-    // Konstruktor
+    /**
+     * Constructs a new Level instance with the specified level name.
+     *
+     * @param levelName the name of the level
+     */
     public Level(String levelName) {
         this.levelName = levelName;
     }
 
-    // Basis Getter/Setter
+    /**
+     * Retrieves the name of the level.
+     *
+     * @return the name of the level as a String
+     */
     public String getLevelName() {
         return levelName;
     }
 
+    /**
+     * Sets the name of the level.
+     *
+     * @param levelName the name of the level to set
+     */
     public void setLevelName(String levelName) {
         this.levelName = levelName;
     }
 
+    /**
+     * Retrieves the unique identifier of the level.
+     *
+     * @return the level ID as an integer
+     */
     public int getLevelId() {
         return levelId;
     }
 
+    /**
+     * Sets the unique identifier for the level.
+     *
+     * @param levelId the unique identifier of the level to set
+     */
     public void setLevelId(int levelId) {
         this.levelId = levelId;
     }
 
-
-    // Items Management, durch das Level vorgegeben und fix
+    /**
+     * Retrieves the list of items that are predefined and placed in the level.
+     *
+     * @return a list of {@code Item} objects representing the items placed in the level
+     */
     @JsonProperty("items")
     public List<Item> getItems() {
         return levelItems;
     }
 
+    /**
+     * Sets the list of predefined items for the level.
+     *
+     * @param items the list of {@code Item} objects to be set for the level
+     */
     public void setItems(List<Item> items) {
         this.levelItems = items;
     }
 
+    /**
+     * Adds an item to the level's predefined items list. If the provided item is
+     * of type WIN_ZONE, it logs its target ID, and if the item has a non-null ID,
+     * it logs the ID. The item is then added to the internal list of level items.
+     *
+     * @param item the {@code Item} object to be added to the level's predefined items
+     */
     public void addItem(Item item) {
         if (levelItems == null) {
             levelItems = new ArrayList<>();
@@ -68,11 +104,22 @@ public class Level {
         levelItems.add(item);
     }
 
-    // Allowed Items Management - durch den User platzierbar
+    /**
+     * Retrieves the list of items that are allowed to be placed or interacted with
+     * in this specific level context.
+     *
+     * @return a list of {@code Item} objects representing the allowed items in the level
+     */
     public List<Item> getAllowedItems() {
         return allowedItems;
     }
 
+    /**
+     * Sets the list of allowed items for the level. These items represent the objects
+     * that can be placed or interacted with in this specific level context.
+     *
+     * @param allowedItems a list of {@code Item} objects representing the items allowed in this level
+     */
     public void setAllowedItems(List<Item> allowedItems) {
         this.allowedItems = allowedItems;
     }
