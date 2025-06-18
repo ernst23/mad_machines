@@ -35,7 +35,6 @@ public class SandboxController extends SimulationController {
     private ListView<ItemType> itemTypeList; // the list of user-placeable items
 
     private NavigationService navigationService;
-    private UndoRedoController undoRedoController;
     private LevelService levelService;
 
     @Override
@@ -108,29 +107,15 @@ public class SandboxController extends SimulationController {
     @FXML
     private void initialize() {
         try {
+            levelService = new LevelService();
             undoRedoController = new UndoRedoController();
             undoRedoController.setSandboxController(this);
             actions.add(new Action(null, "init"));
-            undoRedoController.setActions(actions);
-            // Basis-Initialisierung durch die Oberklasse
+
             initializeSimulation();
             initializeEditorControls();
 
-            // Delete-Button Farbe auf rot gewchseln, wenn DeleteMode aktiv ist
-            deletionModeToggle.selectedProperty().addListener((obs, was, isNow) -> {
-                if (isNow) {
-                    deletionModeToggle.setStyle(
-                            "-fx-background-color: #ff6b6b; -fx-text-fill: white;"
-                    );
-                } else {
-                    deletionModeToggle.setStyle(
-                            "-fx-background-color: white; -fx-text-fill: black;"
-                    );
-                }
-            });
-
             initializeItemTypes();
-            levelService = new LevelService();
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
@@ -182,6 +167,7 @@ public class SandboxController extends SimulationController {
             createPhysicsItem(e.getX(), e.getY(), 0, type, id, true);
             Item placed = new Item(type, phys.x, phys.y, 0, id);
             undoRedoController.addAction(new Action(placed, "place"));
+            updateEditorButtons();
         }
     }
 

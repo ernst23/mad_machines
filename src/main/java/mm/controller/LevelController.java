@@ -129,22 +129,6 @@ public class LevelController extends SimulationController {
             initializeEditorControls();
             setupSimulationTimer();
 
-            deletionModeToggle.selectedProperty().addListener((obs, oldVal, newVal) -> {
-                if (newVal) {
-                    // aktiviert: rot
-                    deletionModeToggle.setStyle(
-                            "-fx-background-color: #ff6b6b; " +
-                                    "-fx-text-fill: white;"
-                    );
-                } else {
-                    // deaktiviert: weiß
-                    deletionModeToggle.setStyle(
-                            "-fx-background-color: white; " +
-                                    "-fx-text-fill: black;"
-                    );
-                }
-            });
-
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
