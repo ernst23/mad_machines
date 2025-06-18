@@ -6,7 +6,10 @@ import javafx.scene.image.Image;
 import mm.service.TextureService;
 
 /**
- * The type Grid renderer.
+ * The GridRenderer class is responsible for rendering a visual grid on a graphics context.
+ * It supports drawing a background image or solid color and superimposing a grid
+ * pattern over a specified canvas area. The grid spacing, colors, and background
+ * content are pre-configured within the class.
  */
 public class GridRenderer {
     private final GraphicsContext gc;
@@ -33,6 +36,13 @@ public class GridRenderer {
         drawGrid(width, height);
     }
 
+    /**
+     * Draws the background for the canvas. If a background image is available, it is drawn
+     * to fit the specified width and height. Otherwise, the background is filled with a solid white color.
+     *
+     * @param width  the width of the area to draw the background
+     * @param height the height of the area to draw the background
+     */
     public void drawBackground(double width, double height) {
         Image background = TextureService.getImageOrNull("LevelBackground.png");
 
@@ -45,6 +55,13 @@ public class GridRenderer {
 
     }
 
+    /**
+     * Draws a grid on the canvas using the configured graphics context. The grid consists
+     * of vertical and horizontal lines spaced evenly based on the predefined grid size.
+     *
+     * @param width  the width of the canvas where the grid will be drawn
+     * @param height the height of the canvas where the grid will be drawn
+     */
     private void drawGrid(double width, double height) {
         gc.setStroke(Color.LIGHTGRAY);
         gc.setLineWidth(0.5);

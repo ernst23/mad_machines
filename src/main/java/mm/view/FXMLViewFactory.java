@@ -13,7 +13,11 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 
 /**
- * The type Fxml view factory.
+ * The FXMLViewFactory class is responsible for creating and managing JavaFX scenes
+ * for different views within the application. This factory leverages FXML resources
+ * to load view definitions and their associated controllers, and provides methods
+ * for generating various scenes such as the start screen, menu, level editor,
+ * and individual level views.
  */
 public class FXMLViewFactory {
     private final NavigationService navigationService;
@@ -90,6 +94,16 @@ public class FXMLViewFactory {
         }
     }
 
+    /**
+     * Creates a new scene for the specified level.
+     *
+     * This method loads the level's FXML file, initializes the level's controller, sets the navigation service,
+     * and applies the stylesheet to the created scene.
+     *
+     * @param levelName the name of the level to be loaded
+     * @return the created scene for the specified level
+     * @throws RuntimeException if the FXML file cannot be found, loading the level fails, or any unexpected error occurs
+     */
     public Scene createLevel(String levelName) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
