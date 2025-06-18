@@ -91,7 +91,7 @@ public class LevelService {
                             type,
                             currentBody.getPosition().x,
                             currentBody.getPosition().y,
-                            currentBody.getAngle(),
+                            Math.toDegrees(currentBody.getAngle()),
                             "item_" + System.currentTimeMillis() + "_" + Math.random()
                     );
                     item.setIsMutable(false); // beim Abspeichern machen wir alle Items nicht veränderbar
