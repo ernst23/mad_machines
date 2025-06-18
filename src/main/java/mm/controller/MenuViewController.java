@@ -16,7 +16,7 @@ import mm.service.LevelService;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import mm.service.NavigationService;
-import mm.service.ThemeService;
+import mm.service.PathService;
 
 import java.io.File;
 
@@ -37,7 +37,7 @@ public class MenuViewController {
 
     private NavigationService navigationService;
     private static final String LEVEL_FOLDER = "src/main/resources/level";
-    private final ThemeService themeService = ThemeService.getInstance();
+    private final PathService pathService = PathService.getInstance();
 
 
     /**
@@ -199,15 +199,17 @@ public class MenuViewController {
                     switch (item.getType()) {
                         case WIN_ZONE:
                             //Position anpassen, da Zonen doppelt so groß wie Zelle
-                            quad.setX(quad.getX() - CELL_WIDTH);
-                            quad.setY(quad.getY() - CELL_HEIGHT);
+                            quad.setX(quad.getX());
+                            quad.setY(quad.getY());
 
                             quad.setFill(Color.LIGHTGREEN);
+                            quad.setOpacity(0.5);
                             break;
                         case NO_PLACE_ZONE:
-                            quad.setX(quad.getX() - CELL_WIDTH);
-                            quad.setY(quad.getY() - CELL_HEIGHT);
-                            quad.setFill(Color.ORANGERED);
+                            quad.setX(quad.getX());
+                            quad.setY(quad.getY());
+                            quad.setFill(Color.RED);
+                            quad.setOpacity(0.3);
                             break;
                         case BOX:
                             quad.setFill(Color.ORANGE);
@@ -309,7 +311,7 @@ public class MenuViewController {
     }
 
     private void updateTheme() {
-        String backgroundPath = themeService.getAssetPath("MenuBackground.png");
+        String backgroundPath = pathService.getAssetPath("MenuBackground.png");
         Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
         backgroundImage.setImage(newImage);
     }

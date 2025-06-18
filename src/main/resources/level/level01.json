@@ -10,6 +10,10 @@
     {
       "type": "LOG",
       "amount": 7
+    },
+    {
+      "type": "TENNIS_BALL",
+      "amount": 2
     }
   ],
   "items": [

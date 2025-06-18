@@ -1,15 +1,15 @@
 package mm.service;
 
-//Zum Wechseln der Texturen in der Applikation
-public class ThemeService {
-    private static ThemeService instance;
+//Regelt die Pfade der Texturen auf Basis der aktuellen Texturenpack-Nummer
+public class PathService {
+    private static PathService instance;
     private int currentTexturePackNumber = 1;
 
-    private ThemeService() {}
+    private PathService() {}
 
-    public static ThemeService getInstance() {
+    public static PathService getInstance() {
         if (instance == null) {
-            instance = new ThemeService();
+            instance = new PathService();
         }
         return instance;
     }

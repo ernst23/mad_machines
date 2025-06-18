@@ -4,27 +4,30 @@ import javafx.animation.AnimationTimer;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TransferMode;
 import mm.config.GameConfig;
+import mm.config.PhysicsConfig;
+import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
+import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
+import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
+import org.jbox2d.dynamics.Body;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
 public class LevelController extends SimulationController {
-    @FXML
-    private Button simulateButton;
-    @FXML
-    private Button resetButton;
-    @FXML
-    private Button backButton;
     @FXML
     private ListView<ItemType> itemTypeList;
 
@@ -37,21 +40,95 @@ public class LevelController extends SimulationController {
 
     private static final long MAX_SIMULATION_TIME = GameConfig.MAX_SIMULATION_TIME;
     private static final long REST_DURATION = GameConfig.REST_DURATION;
-    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
-    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
+
+    @Override
+    protected boolean canUndo() {
+        return undoRedoController.canUndo();
+    }
+
+    @Override
+    protected boolean canRedo() {
+        return undoRedoController.canRedo();
+    }
+
+    @Override
+    protected void undo() {
+        undoRedoController.undo();
+    }
+
+    @Override
+    protected void redo() {
+        undoRedoController.redo();
+    }
+
+    @Override
+    protected void onBack() {
+        navigationService.showMenu();
+    }
+
+    @FXML
+    private void handleDragOver(DragEvent event) {
+        event.acceptTransferModes(TransferMode.MOVE);
+        event.consume();
+    }
+
+    @FXML
+    private void handleDragDropped(DragEvent event) {
+        if (!isSimulating) {
+            Node source = (Node) event.getGestureSource();
+            if (source instanceof TransparentOverlay) {
+                TransparentOverlay overlay = (TransparentOverlay) source;
+                Body body = overlay.getBody();
+
+                // Erstelle Item mit alter Position für itemBefore
+                Vec2 oldPos = body.getPosition();
+                ItemType type = PhysicsFactory.getItemType(body);
+                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+                float width = getItemDimensions(type)[0];
+                float height = getItemDimensions(type)[1];
+
+                if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
+                    // Setze neue Position
+                    float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                    float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                            PhysicsConfig.PIXELS_PER_METER);
+
+                    body.setTransform(new Vec2(worldX, worldY), body.getAngle());
+                    body.setLinearVelocity(new Vec2(0, 0));
+                    body.setAngularVelocity(0);
+
+                    // Erstelle Item mit neuer Position
+                    Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+
+                    // Füge Action hinzu
+                    Action action = new Action(itemAfter, itemBefore, "move");
+                    undoRedoController.addAction(action);
+
+                    event.setDropCompleted(true);
+                    renderWorld(); // Aktualisiere die Anzeige sofort
+                }
+
+            }
+            event.consume();
+        }
+    }
 
     @FXML
     private void initialize() {
         try {
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
-            // Basis-Initialisierung durch die Oberklasse
+            undoRedoController = new UndoRedoController();
+            undoRedoController.setLevelController(this);
+            actions.add(new Action(null, "init"));
+
             initializeSimulation();
-            initializeControls();
+            initializeEditorControls();
             setupSimulationTimer();
+
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
@@ -120,8 +197,6 @@ public class LevelController extends SimulationController {
 
     }
 
-
-
     private void createLevelItems() {
         if (currentLevel == null) return;
 
@@ -142,15 +217,13 @@ public class LevelController extends SimulationController {
         super.resetSimulation();
         restStartTime = null;
 
+        // 1) Level-Items und ListView neu laden
         currentLevel.getItems().clear();
         itemTypeList.getItems().clear();
-
         for (Item allowed : currentLevel.getAllowedItems()) {
             itemTypeList.getItems().add(allowed.getType());
         }
-
         loadLevel(currentLevelName);
-
     }
 
     private void setupSimulationTimer() {
@@ -207,6 +280,9 @@ public class LevelController extends SimulationController {
             simulateButton.setText("Simulation (10s)");
             gameLoop.start();
             timerAnimation.start();
+            undoButton.setDisable(true);
+            redoButton.setDisable(true);
+            deletionModeToggle.setDisable(true);
         } else {
             simulateButton.setText("Simulate");
             gameLoop.stop();
@@ -221,50 +297,37 @@ public class LevelController extends SimulationController {
         simulateButton.setText("Simulate");
     }
 
-    private void initializeControls() {
-        simulateButton.setOnAction(e -> toggleSimulation());
-        resetButton.setOnAction(e -> resetSimulation());
-        backButton.setOnAction(e -> navigationService.showMenu());
-
-        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
-    }
-
     @Override
-    protected void handleCanvasClick(javafx.scene.input.MouseEvent e) {
+    protected void onPlace(MouseEvent e) {
         if (isSimulating) {
             return;
         }
 
-        ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
-        if (selectedType == null) {
-            System.out.println("Kein Objekttyp ausgewählt.");
-            return;
-        }
+        if (e.getButton() == MouseButton.PRIMARY) {
+            ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+            if (selectedType == null) {
+                System.out.println("Kein Objekttyp ausgewählt.");
+                return;
+            }
+            if (!canPlaceMoreOfType(selectedType)) {
+                System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
+                return;
+            }
 
-        if (!canPlaceMoreOfType(selectedType)) {
-            System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
-            return;
-        }
+            float[] dims = getItemDimensions(selectedType);
+            if (isInNoPlaceZone(e.getX(), e.getY(), dims[0], dims[1])) {
+                System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
+                return;
+            }
 
-        float[] dimensions = getItemDimensions(selectedType);
-        float width = dimensions[0];
-        float height = dimensions[1];
-        double angle = 0;
+            String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+            createUserPlacedItem(e.getX(), e.getY(), 0, selectedType, itemId);
+            itemTypeList.refresh();
 
-        if (isInNoPlaceZone(e.getX(), e.getY(), width, height)) {
-            System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
-            return;
-        }
-
-        String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-        createUserPlacedItem(e.getX(), e.getY(), angle, selectedType, itemId);
-
-        // Damit die Liste aktualisiert wird
-        itemTypeList.refresh();
-
-        if (!canPlaceMoreOfType(selectedType)) {
-            itemTypeList.getItems().remove(selectedType);
-            itemTypeList.getSelectionModel().clearSelection();
+            if (!canPlaceMoreOfType(selectedType)) {
+                itemTypeList.getItems().remove(selectedType);
+                itemTypeList.getSelectionModel().clearSelection();
+            }
         }
     }
 
@@ -296,6 +359,9 @@ public class LevelController extends SimulationController {
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
         Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
         currentLevel.addItem(item);
+        Action action = new Action(item, "place");
+        undoRedoController.addAction(action);
+        updateEditorButtons();
     }
 
     private void checkWinCondition(boolean isTimeout) {
@@ -310,5 +376,4 @@ public class LevelController extends SimulationController {
         }
 
     }
-
 }

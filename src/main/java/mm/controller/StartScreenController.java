@@ -1,14 +1,15 @@
 package mm.controller;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
-import mm.model.LevelProgress;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.AnchorPane;
+import mm.model.LevelProgress;
 import mm.service.NavigationService;
-import mm.service.ThemeService;
+import mm.service.PathService;
 
 
 /**
@@ -19,13 +20,15 @@ public class StartScreenController {
     private Button playButton;
     @FXML
     private Button themeButton;
+    @FXML
+    private AnchorPane rootPane;
 
     @FXML
     private ImageView backgroundImage;
 
 
     private NavigationService navigationService;
-    private final ThemeService themeService = ThemeService.getInstance();
+    private final PathService pathService = PathService.getInstance();
 
 
     /**
@@ -41,35 +44,30 @@ public class StartScreenController {
     private void initialize() {
         playButton.setOnAction(event -> navigationService.showMenu());
 
-        // Theme-Button: wechselt das TexturePack
         themeButton.setOnAction(event -> {
-            themeService.switchToNextPack();
+            pathService.switchToNextPack();
             updateTheme();
-            themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
+            themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
         });
 
-        // Anfangs-Text für Theme-Button setzen
-        themeButton.setText("TexturePack" + themeService.getCurrentPackNumber());
+        // Initialen Theme-Text setzen
+        themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
 
-        // KeyEvent-Handler für den Cheat-Code
-        playButton.sceneProperty().addListener((observable, oldScene, newScene) -> {
-            if (newScene != null) {
-                newScene.setOnKeyPressed(this::handleKeyPress);
-            }
+        // --- NEU: Key-Listener für 'U' ---
+        // Stelle sicher, dass wir später den Fokus auf die Pane setzen:
+        Platform.runLater(() -> {
+            rootPane.requestFocus();
+            rootPane.setOnKeyPressed(e -> {
+                if (e.getCode() == KeyCode.U) {
+                    LevelProgress.getInstance().unlockAllLevels();
+                    System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
+                }
+            });
         });
-
-    }
-
-    private void handleKeyPress(KeyEvent event) {
-        if (event.getCode() == KeyCode.U) {
-            System.out.println("DEBUG: Cheat-Code aktiviert - Alle Level werden freigeschaltet!");
-            LevelProgress.getInstance().unlockAllLevels();
-        }
-
     }
 
     private void updateTheme() {
-        String backgroundPath = themeService.getAssetPath("StartScreenBackground.png");
+        String backgroundPath = pathService.getAssetPath("StartScreenBackground.png");
         Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
         backgroundImage.setImage(newImage);
     }
