@@ -1,12 +1,72 @@
 package mm.config;
 
+import mm.model.ItemType;
 import org.jbox2d.common.Vec2;
+
+import java.util.List;
 
 /**
  * The type Physics config.
  */
 public final class PhysicsConfig {
     private PhysicsConfig() {
+    }
+
+    /**
+     * Retrieves the size dimensions (width and height) of a specified item type.
+     *
+     * The size is calculated based on the physical characteristics of the item
+     * type and is converted to pixel units using the game's configuration settings.
+     *
+     * @param type the {@code ItemType} for which the size is to be determined
+     * @return a {@code List<Float>} containing the width and height of the item, in pixels
+     */
+    public static List<Float> getItemSize(ItemType type){
+        float width = 0;
+        float height = 0;
+
+        switch (type) {
+            case PLANK:
+                width = PLANK_WIDTH * PIXELS_PER_METER;
+                height = PLANK_HEIGHT * PIXELS_PER_METER;
+                break;
+            case LOG:
+                width = height = LOG_RADIUS * 2 * PIXELS_PER_METER;
+                break;
+            case SOCCER_BALL:
+                width = height =SOCCER_BALL_RADIUS * 2 * PIXELS_PER_METER;
+                break;
+            case BOWLING_BALL:
+                width = height = BOWLING_BALL_RADIUS * 2 * PIXELS_PER_METER;
+                break;
+            case TENNIS_BALL:
+                width = height = TENNIS_BALL_RADIUS * 2 * PIXELS_PER_METER;
+                break;
+            case BOX:
+                width = height = BOX_SIZE * PIXELS_PER_METER;
+                break;
+            case DOMINO:
+                width = DOMINO_WIDTH * PIXELS_PER_METER;
+                height = DOMINO_HEIGHT * PIXELS_PER_METER;
+                break;
+            case BALLOON:
+                width = height = BALLOON_RADIUS * 2 * PIXELS_PER_METER;
+                break;
+            case BUCKET:
+                width = BUCKET_WIDTH * PIXELS_PER_METER;
+                height = BUCKET_HEIGHT * PIXELS_PER_METER;
+                break;
+            case WIN_ZONE:
+            case NO_PLACE_ZONE:
+                width = height = ZONE_SIZE * PIXELS_PER_METER;
+                break;
+        }
+
+        List<Float> size = new java.util.ArrayList<>();
+        size.add(width);
+        size.add(height);
+
+        return size;
     }
 
     /**

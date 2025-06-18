@@ -558,59 +558,6 @@ public abstract class SimulationController {
     }
 
     /**
-     * Calculates and returns the dimensions of an item based on its type.
-     * Dimensions are represented as an array where the first element is the width
-     * and the second element is the height.
-     *
-     * @param type the type of the item for which dimensions are to be calculated
-     * @return a float array containing the width and height of the item
-     */
-    protected float[] getItemDimensions(ItemType type) {
-        float width, height;
-
-        switch (type) {
-            case TENNIS_BALL:
-                width = height = 2 * PhysicsConfig.TENNIS_BALL_RADIUS;
-                break;
-            case SOCCER_BALL:
-                width = height = 2 * PhysicsConfig.SOCCER_BALL_RADIUS;
-                break;
-            case BOWLING_BALL:
-                width = height = 2 * PhysicsConfig.BOWLING_BALL_RADIUS;
-                break;
-            case BALLOON:
-                width = height = 2 * PhysicsConfig.BALLOON_RADIUS;
-                break;
-            case LOG:
-                width = height = 2 * PhysicsConfig.LOG_RADIUS;
-                break;
-            case PLANK:
-                width = PhysicsConfig.PLANK_WIDTH;
-                height = PhysicsConfig.PLANK_HEIGHT;
-                break;
-            case BOX:
-                width = height = PhysicsConfig.BOX_SIZE;
-                break;
-            case DOMINO:
-                width = PhysicsConfig.DOMINO_WIDTH;
-                height = PhysicsConfig.DOMINO_HEIGHT;
-                break;
-            case BUCKET:
-                width = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
-                height = PhysicsConfig.BUCKET_HEIGHT;
-                break;
-            case NO_PLACE_ZONE:
-            case WIN_ZONE:
-                width = height = PhysicsConfig.ZONE_SIZE;
-            default:
-                width = height = PhysicsConfig.BOX_SIZE;
-                break;
-        }
-
-        return new float[]{width, height};
-    }
-
-    /**
      * Toggles the simulation state between running and stopped.
      * If the simulation is currently stopped, it starts the game loop and disables
      * certain UI components, including the undo button, redo button, and deletion mode toggle.
@@ -957,9 +904,9 @@ public abstract class SimulationController {
     protected void createBodyWithOverlay(Body body) {
         // Größe des Overlays basierend auf dem Body-Typ
         ItemType type = PhysicsFactory.getItemType(body);
-        float[] dimensions = getItemDimensions(type);
-        double width = dimensions[0] * PhysicsConfig.PIXELS_PER_METER;
-        double height = dimensions[1] * PhysicsConfig.PIXELS_PER_METER;
+        List<Float> dimensions = PhysicsConfig.getItemSize(type);
+        double width = dimensions.get(0) * PhysicsConfig.PIXELS_PER_METER;
+        double height = dimensions.get(1) * PhysicsConfig.PIXELS_PER_METER;
 
         TransparentOverlay overlay = new TransparentOverlay(body, width, height);
         overlay.setController(this);

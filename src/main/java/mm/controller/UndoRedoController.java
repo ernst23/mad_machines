@@ -30,7 +30,6 @@ public class UndoRedoController {
         }
         actions.add(action);
         pointer++;
-        System.out.println("Action " + action.getActionType() + " added at " + (pointer - 1));
     }
 
     /**
@@ -57,7 +56,7 @@ public class UndoRedoController {
      * - The respective item is reverted to its prior state (e.g., removed, placed, or moved).
      */
     public void undo() {
-       if (pointer > 1) {  // Änderung von 0 auf 1, da wir init nicht rückgängig machen wollen
+       if (pointer > 1) {
             pointer--;
             Action action = actions.get(pointer);
 
@@ -189,13 +188,14 @@ public class UndoRedoController {
      * Gibt true zurück, wenn eine Rückgängig-Aktion möglich ist.
      */
     public boolean canUndo() {
-        return pointer > 1; // init-Action soll nicht rückgängig gemacht werden
+        return pointer > 1;
     }
 
     /**
      * Gibt true zurück, wenn eine Wiederholen-Aktion möglich ist.
      */
     public boolean canRedo() {
+
         return pointer < actions.size();
     }
 

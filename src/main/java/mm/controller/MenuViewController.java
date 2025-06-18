@@ -8,6 +8,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
+import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -205,8 +206,8 @@ public class MenuViewController {
                 case DOMINO:
                 case PLANK:
                 case BUCKET:
-                    double itemWidth = getWidth(item.getType()) * PIXELS_PER_METER * SCALE;
-                    double itemHeight = getHeight(item.getType()) * PIXELS_PER_METER * SCALE;
+                    double itemWidth = getItemSize(item.getType()).get(0) * SCALE;
+                    double itemHeight = getItemSize(item.getType()).get(1) * SCALE;
 
                     Rectangle rect = new Rectangle(itemWidth, itemHeight);
                     // Positioniere vom Zentrum aus
@@ -232,7 +233,7 @@ public class MenuViewController {
                 case BOX:
                 case WIN_ZONE:
                 case NO_PLACE_ZONE:
-                    double itemSize = getSize(item.getType()) * PIXELS_PER_METER * SCALE;
+                    double itemSize = getItemSize(item.getType()).get(0) * SCALE;
 
                     Rectangle quad = new Rectangle(itemSize, itemSize);
                     quad.setX(centerX - itemSize / 2);
@@ -267,7 +268,7 @@ public class MenuViewController {
                 case BALLOON:
                 case LOG:
                 case BOWLING_BALL:
-                    double itemRadius = getSize(item.getType()) * PIXELS_PER_METER * SCALE;
+                    double itemRadius = getItemSize(item.getType()).get(0)/2 * SCALE;
                     double xPos2 = item.getX() * CELL_WIDTH;
                     double yPos2 = PREVIEW_HEIGHT - (item.getY() * CELL_HEIGHT) - (itemRadius * 2);
 
@@ -301,80 +302,6 @@ public class MenuViewController {
 
 
         return pane;
-    }
-
-    /**
-     * Determines and returns the width of a given item type.
-     * This method provides a predefined width for specific item types such as
-     * DOMINO, PLANK, and BUCKET. For unsupported item types, a default width of 0.5 is returned.
-     *
-     * @param type the type of the item for which the width is to be determined
-     * @return the width of the specified item type, or a default width if the type is not explicitly supported
-     */
-    private double getWidth(ItemType type) {
-        switch (type) {
-            case DOMINO:
-                return DOMINO_WIDTH;
-            case PLANK:
-                return PLANK_WIDTH;
-            case BUCKET:
-                return BUCKET_WIDTH;
-            default:
-                return 0.5;
-
-        }
-    }
-
-    /**
-     * Determines and returns the height of a given item type.
-     * This method provides a predefined height for specific item types such as
-     * DOMINO, PLANK, and BUCKET. For unsupported item types, a default height of 0.5 is returned.
-     *
-     * @param type the type of the item for which the height is to be determined
-     * @return the height of the specified item type, or a default height if the type is not explicitly supported
-     */
-    private double getHeight(ItemType type) {
-        switch (type) {
-            case DOMINO:
-                return DOMINO_HEIGHT;
-            case PLANK:
-                return PLANK_HEIGHT;
-            case BUCKET:
-                return BUCKET_HEIGHT;
-            default:
-                return 0.5;
-        }
-    }
-
-    /**
-     * Determines and returns the size of a given item type.
-     * This method uses predefined sizes for specific item types, such as ZONE_SIZE for zones,
-     * BOX_SIZE for boxes, and individual radii values for balls and similar items.
-     * For unsupported or unhandled types, a default size of 0.5 is returned.
-     *
-     * @param type the type of the item for which the size is to be determined
-     * @return the size of the specified item type, or a default size if the type is not explicitly supported
-     */
-    private double getSize(ItemType type) {
-        switch (type) {
-            case WIN_ZONE:
-            case NO_PLACE_ZONE:
-                return ZONE_SIZE;
-            case BOX:
-                return BOX_SIZE;
-            case SOCCER_BALL:
-                return SOCCER_BALL_RADIUS;
-            case TENNIS_BALL:
-                return TENNIS_BALL_RADIUS;
-            case BOWLING_BALL:
-                return BOWLING_BALL_RADIUS;
-            case LOG:
-                return LOG_RADIUS;
-            case BALLOON:
-                return BALLOON_RADIUS;
-            default:
-                return 0.5;
-        }
     }
 
     /**

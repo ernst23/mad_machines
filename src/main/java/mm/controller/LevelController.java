@@ -29,6 +29,7 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
 
+import java.util.List;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
@@ -142,8 +143,8 @@ public class LevelController extends SimulationController {
                 Vec2 oldPos = body.getPosition();
                 ItemType type = PhysicsFactory.getItemType(body);
                 Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
-                float width = getItemDimensions(type)[0];
-                float height = getItemDimensions(type)[1];
+                float width = PhysicsConfig.getItemSize(type).get(0);
+                float height = PhysicsConfig.getItemSize(type).get(1);
 
                 if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
                     // Setze neue Position
@@ -531,8 +532,10 @@ public class LevelController extends SimulationController {
                 return;
             }
 
-            float[] dims = getItemDimensions(selectedType);
-            if (isInNoPlaceZone(e.getX(), e.getY(), dims[0], dims[1])) {
+            List<Float> dims = PhysicsConfig.getItemSize(selectedType);
+            float width = dims.get(0);
+            float height = dims.get(1);
+            if (isInNoPlaceZone(e.getX(), e.getY(), width, height)) {
                 System.out.println("Objekt kann nicht in der NoPlaceZone platziert werden!");
                 return;
             }
