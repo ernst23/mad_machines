@@ -1,93 +1,82 @@
 {
-  "levelId": 1,
-  "levelName": "Level 1",
-  "unlocked": true,
-  "allowedItems": [
-    {
-      "type": "BOWLING_BALL",
-      "amount": 1
-    },
-    {
-      "type": "LOG",
-      "amount": 7
-    },
-    {
-      "type": "TENNIS_BALL",
-      "amount": 2
-    }
+  "levelId" : 1,
+  "allowedItems" : [ {
+    "type": "BOWLING_BALL",
+    "amount": 1
+  }
   ],
-  "items": [
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 7,
-      "y": 7.5
-    },
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 7,
-      "y": 9.5
-    },
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 7,
-      "y": 11.5
-    },
-    {
-      "type": "WIN_ZONE",
-      "x": 12,
-      "y": 2,
-      "targetId": "goalBall"
-    },
-    {
-      "type": "SOCCER_BALL",
-      "x": 6.5,
-      "y": 7,
-      "id": "goalBall"
-    },
-    {
-      "type": "PLANK",
-      "x": 5.5,
-      "y": 6.5
-    },
-    {
-      "type": "PLANK",
-      "x": 7,
-      "y": 6.5
-    },
-    {
-      "type": "DOMINO",
-      "x": 6,
-      "y": 7
-    },
-    {
-      "type": "DOMINO",
-      "x": 5.75,
-      "y": 7
-    },
-    {
-      "type": "DOMINO",
-      "x": 5.5,
-      "y": 7
-    },
-    {
-      "type": "DOMINO",
-      "x": 5.25,
-      "y": 7
-    },
-    {
-      "type": "DOMINO",
-      "x": 5,
-      "y": 7
-    },
-    {
-      "type": "PLANK",
-      "x": 12,
-      "y": 1
-    },
-    {
-      "type": "BUCKET",
-      "x": 12,
-      "y": 1.5
-    }
-  ]
+  "levelName" : "level01",
+  "items" : [ {
+    "x" : 11.926945,
+    "y" : 3.6215265,
+    "angle" : -33.48341369628906,
+    "id" : "goalBall",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "SOCCER_BALL",
+    "isMutable" : false
+  }, {
+    "x" : 11.984992,
+    "y" : 3.2662497,
+    "angle" : -0.00474803801625967,
+    "id" : "item_1750251868902_0.4005767447958277",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "BUCKET",
+    "isMutable" : false
+  }, {
+    "x" : 11.5,
+    "y" : 3.1,
+    "angle" : 0.0,
+    "id" : "item_1750251868902_0.23887478388249073",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 9.2,
+    "y" : 5.075,
+    "angle" : 2.7488934993743896,
+    "id" : "item_1750251868902_0.2068307755061647",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 7.65,
+    "y" : 5.75,
+    "angle" : 2.7488934993743896,
+    "id" : "item_1750251868902_0.8665472533529663",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 6.05,
+    "y" : 6.425,
+    "angle" : 2.7488934993743896,
+    "id" : "item_1750251868902_0.025576122292789938",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 4.225,
+    "y" : 7.25,
+    "angle" : 2.7488934993743896,
+    "id" : "item_1750251868902_0.1099573018475456",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 2.525,
+    "y" : 7.575,
+    "angle" : 0.0,
+    "id" : "item_1750251868902_0.5604647650400667",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  } ]
 }
