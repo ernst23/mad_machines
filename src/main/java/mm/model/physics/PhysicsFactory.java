@@ -287,6 +287,15 @@ public class PhysicsFactory {
         massData.center.set(0, -height / 4);
         body.setMassData(massData);
 
+        // Fix, damit Rotate etc funktioniert
+        PolygonShape sensor = new PolygonShape();
+        sensor.setAsBox(width / 2, height / 2);
+        FixtureDef fd = new FixtureDef();
+        fd.shape = sensor;
+        fd.isSensor = true;
+        body.createFixture(fd);
+
+
         return body;
     }
 
@@ -389,6 +398,7 @@ public class PhysicsFactory {
         }
         return false;
     }
+
     public void destroyBody(Body body) {
         if (body != null) {
             world.destroyBody(body);
