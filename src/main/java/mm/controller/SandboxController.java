@@ -28,29 +28,40 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 public class SandboxController extends SimulationController {
 
     @FXML
-    private Button simulateButton;
-    @FXML
-    private Button resetButton;
-    @FXML
-    private Button backButton;
-    @FXML
     private Button saveButton;
     @FXML
     private Button loadButton;
     @FXML
-    private ListView<ItemType> itemTypeList;
-    @FXML
-    private Button undoButton;
-    @FXML
-    private Button redoButton;
-    @FXML
-    private ToggleButton deletionModeToggle;
+    private ListView<ItemType> itemTypeList; // the list of user-placeable items
 
     private NavigationService navigationService;
     private UndoRedoController undoRedoController;
-    private List<Action> actions = new java.util.ArrayList<>();
     private LevelService levelService;
-    private static final String LEVEL_FOLDER = "src/main/resources/level";
+
+    @Override
+    protected boolean canUndo() {
+        return undoRedoController.canUndo();
+    }
+
+    @Override
+    protected boolean canRedo() {
+        return undoRedoController.canRedo();
+    }
+
+    @Override
+    protected void undo() {
+        undoRedoController.undo();
+    }
+
+    @Override
+    protected void redo() {
+        undoRedoController.redo();
+    }
+
+    @Override
+    protected void onBack() {
+        navigationService.showMenu();
+    }
 
     @FXML
     private void handleDragOver(DragEvent event) {
@@ -103,6 +114,7 @@ public class SandboxController extends SimulationController {
             undoRedoController.setActions(actions);
             // Basis-Initialisierung durch die Oberklasse
             initializeSimulation();
+            initializeEditorControls();
 
             // Delete-Button Farbe auf rot gewchseln, wenn DeleteMode aktiv ist
             deletionModeToggle.selectedProperty().addListener((obs, was, isNow) -> {
@@ -117,7 +129,6 @@ public class SandboxController extends SimulationController {
                 }
             });
 
-            initializeControls();
             initializeItemTypes();
             levelService = new LevelService();
 
@@ -127,15 +138,11 @@ public class SandboxController extends SimulationController {
         }
     }
 
-    private void initializeControls() {
-        simulateButton.setOnAction(e -> toggleSimulation());
-        resetButton.setOnAction(e -> resetSimulation());
-        backButton.setOnAction(e -> navigationService.showMenu());
-        saveButton.setOnAction(e -> saveLevelDialog());
-        loadButton.setOnAction(e -> showLevelLoadDialog());
-        redoButton.setOnAction(e -> undoRedoController.redo());
-        undoButton.setOnAction(e -> undoRedoController.undo());
-        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
+    @Override
+    protected void initializeEditorControls() {
+        super.initializeEditorControls();
+        saveButton.setOnAction(event -> saveLevelDialog());
+        loadButton.setOnAction(event -> showLevelLoadDialog());
     }
 
     private void initializeItemTypes() {
@@ -158,23 +165,9 @@ public class SandboxController extends SimulationController {
     }
 
     @Override
-    public void handleCanvasClick(MouseEvent e) {
+    public void onPlace(MouseEvent e) {
         if (isSimulating) return;
 
-        // Rechtsklick → Rotation
-        if (e.getButton() == MouseButton.SECONDARY) {
-            handleRightClick(e, e.getX(), e.getY());
-            return;
-        }
-
-        // Linksklick + Löschen-Modus → Löschen
-        if (e.getButton() == MouseButton.PRIMARY && deletionModeToggle.isSelected()) {
-            handleDeletion(e.getX(), e.getY());
-            deletionModeToggle.setSelected(false);
-            return;
-        }
-
-        // Linksklick ohne Löschen → Platzieren
         if (e.getButton() == MouseButton.PRIMARY) {
             ItemType type = itemTypeList.getSelectionModel().getSelectedItem();
             if (type == null) {
@@ -192,7 +185,6 @@ public class SandboxController extends SimulationController {
         }
     }
 
-
     private void saveLevelDialog() {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Level speichern");
@@ -209,7 +201,6 @@ public class SandboxController extends SimulationController {
             }
         });
     }
-
 
     private void showLevelLoadDialog() {
         levelService = new LevelService(); // Neue Instanz für frische Liste
@@ -272,42 +263,37 @@ public class SandboxController extends SimulationController {
         this.navigationService = navigationService;
     }
 
-    @Override
-    public void handleRightClick(MouseEvent event, double screenX, double screenY) {
-        // 1) Bildschirm→Physik-Koordinaten
+
+    /**
+     * Entfernt ein anklickbares Objekt und schreibt die Aktion in Undo/Redo.
+     */
+    private void handleDeletion(double screenX, double screenY) {
+        // 1) Bildschirm → Physik-Koordinaten
         Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX, screenY, simulationCanvas.getHeight()
         );
 
-        // 2) Body suchen und null-check
+        // 2) Körper unter Maus finden
         Body selectedBody = findBodyAtPoint(worldPoint);
         if (selectedBody == null || !PhysicsFactory.isMutable(selectedBody)) {
             return;
         }
 
-        // 3) Vorherigen Zustand speichern
-        Vec2 oldPos = selectedBody.getPosition();
-        float oldAngle = selectedBody.getAngle();
+        // 3) Undo-Action anlegen
+        Vec2 pos = selectedBody.getPosition();
         ItemType type = PhysicsFactory.getItemType(selectedBody);
-        Item before = new Item(type, oldPos.x, oldPos.y, oldAngle, selectedBody.getUserData().toString());
+        Item deleted = new Item(type, pos.x, pos.y, selectedBody.getAngle(), selectedBody.getUserData().toString());
+        undoRedoController.addAction(new Action(deleted, "remove"));
+        updateEditorButtons();
 
-        // 4) Body um 22.5° rotieren
-        float newAngle = (float) (oldAngle + Math.toRadians(22.5));
-        selectedBody.setTransform(oldPos, newAngle);
-        selectedBody.setLinearVelocity(new Vec2(0, 0));
-        selectedBody.setAngularVelocity(0);
+        // 4) Körper + Overlay + Render entfernen
+        removePhysicsItem(pos.x, pos.y);
 
-        // 5) Action anlegen
-        Item after = new Item(type, oldPos.x, oldPos.y, newAngle, selectedBody.getUserData().toString());
-        undoRedoController.addAction(new Action(after, before, "move"));
-
-        // 6) UI aktualisieren
-        renderWorld();
+        // 5) evtl. ListView o.Ä. aktualisieren
+        // itemTypeList.refresh();
     }
 
-
     //Methode die es erlaubt, dass über NoPlaceZones und WinZones Objekte platziert werden, ähnlich zu handleCanvasClick
-    @Override
     public void handlePrimaryClick(MouseEvent event, double screenX, double screenY) {
         Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX,
@@ -334,33 +320,5 @@ public class SandboxController extends SimulationController {
         }
     }
 
-    /**
-     * Entfernt ein anklickbares Objekt und schreibt die Aktion in Undo/Redo.
-     */
-    private void handleDeletion(double screenX, double screenY) {
-        // 1) Bildschirm → Physik-Koordinaten
-        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
-                screenX, screenY, simulationCanvas.getHeight()
-        );
-
-        // 2) Körper unter Maus finden
-        Body selectedBody = findBodyAtPoint(worldPoint);
-        if (selectedBody == null || !PhysicsFactory.isMutable(selectedBody)) {
-            return;
-        }
-
-        // 3) Undo-Action anlegen
-        Vec2 pos = selectedBody.getPosition();
-        ItemType type = PhysicsFactory.getItemType(selectedBody);
-        Item deleted = new Item(type, pos.x, pos.y, selectedBody.getAngle(), selectedBody.getUserData().toString());
-        undoRedoController.addAction(new Action(deleted, "remove"));
-        //updateUndoRedoButtons();  // falls du im Sandbox auch Buttons aktualisierst
-
-        // 4) Körper + Overlay + Render entfernen
-        removePhysicsItem(pos.x, pos.y);
-
-        // 5) evtl. ListView o.Ä. aktualisieren
-        // itemTypeList.refresh(); // nur falls du eine Liste hast
-    }
 
 }

@@ -1,20 +1,16 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
-import javafx.util.Duration;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
@@ -29,44 +25,49 @@ import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
 public class LevelController extends SimulationController {
     @FXML
-    private Button simulateButton;
-    @FXML
-    private Button resetButton;
-    @FXML
-    private Button backButton;
-    @FXML
     private ListView<ItemType> itemTypeList;
-    @FXML
-    private Button undoButton;
-    @FXML
-    private Button redoButton;
-    @FXML
-    private ToggleButton deletionModeToggle;
-
 
     private LevelService levelService;
     private NavigationService navigationService;
     private WinConditionChecker winConditionChecker;
-    private UndoRedoController undoRedoController;
 
     private String currentLevelName;
     private Level currentLevel;
 
     private static final long MAX_SIMULATION_TIME = GameConfig.MAX_SIMULATION_TIME;
     private static final long REST_DURATION = GameConfig.REST_DURATION;
-    private static final double TARGET_FPS = GameConfig.TARGET_FPS;
-    private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
-    private List<Action> actions = new ArrayList<>();
+
+    @Override
+    protected boolean canUndo() {
+        return undoRedoController.canUndo();
+    }
+
+    @Override
+    protected boolean canRedo() {
+        return undoRedoController.canRedo();
+    }
+
+    @Override
+    protected void undo() {
+        undoRedoController.undo();
+    }
+
+    @Override
+    protected void redo() {
+        undoRedoController.redo();
+    }
+
+    @Override
+    protected void onBack() {
+        navigationService.showMenu();
+    }
 
     @FXML
     private void handleDragOver(DragEvent event) {
@@ -123,11 +124,9 @@ public class LevelController extends SimulationController {
             undoRedoController = new UndoRedoController();
             undoRedoController.setLevelController(this);
             actions.add(new Action(null, "init"));
-            undoRedoController.setActions(actions);
-            undoRedoController.setPointer(actions.size());
-            updateUndoRedoButtons();
+
             initializeSimulation();
-            initializeControls();
+            initializeEditorControls();
             setupSimulationTimer();
 
             deletionModeToggle.selectedProperty().addListener((obs, oldVal, newVal) -> {
@@ -214,7 +213,6 @@ public class LevelController extends SimulationController {
 
     }
 
-
     private void createLevelItems() {
         if (currentLevel == null) return;
 
@@ -242,18 +240,7 @@ public class LevelController extends SimulationController {
             itemTypeList.getItems().add(allowed.getType());
         }
         loadLevel(currentLevelName);
-
-        // 2) Undo/Redo-Historie komplett zurücksetzen
-        actions.clear();
-        actions.add(new Action(null, "init"));
-        undoRedoController.setActions(actions);
-        undoRedoController.setPointer(actions.size());
-
-        // 3) Button-States und Löschmodus zurücksetzen
-        updateUndoRedoButtons();
-        deletionModeToggle.setSelected(false);
     }
-
 
     private void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
@@ -326,48 +313,12 @@ public class LevelController extends SimulationController {
         simulateButton.setText("Simulate");
     }
 
-    private void initializeControls() {
-        simulateButton.setOnAction(e -> toggleSimulation());
-        resetButton.setOnAction(e -> resetSimulation());
-        backButton.setOnAction(e -> navigationService.showMenu());
-
-        undoButton.setOnAction(e -> {
-            undoRedoController.undo();
-            flashButton(undoButton);
-            updateUndoRedoButtons();
-        });
-        redoButton.setOnAction(e -> {
-            undoRedoController.redo();
-            flashButton(redoButton);
-            updateUndoRedoButtons();
-        });
-
-        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
-    }
-
     @Override
-    public void handleCanvasClick(MouseEvent e) {
+    protected void onPlace(MouseEvent e) {
         if (isSimulating) {
             return;
         }
 
-        // Rechtsklick → Rotation
-        if (e.getButton() == MouseButton.SECONDARY) {
-            handleRightClick(e, e.getX(), e.getY());
-            return;
-        }
-
-        // Linksklick + Löschmodus:
-        if (e.getButton() == MouseButton.PRIMARY && deletionModeToggle.isSelected()) {
-            handleDeletion(e.getX(), e.getY());
-            // nach Löschung den Toggle zurücksetzen
-            deletionModeToggle.setSelected(false);
-            // style wird automatisch durch Deinen bestehenden listener aktualisiert
-            updateUndoRedoButtons();
-            return;
-        }
-
-        // Linksklick ohne Löschmodus → Platzieren
         if (e.getButton() == MouseButton.PRIMARY) {
             ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
             if (selectedType == null) {
@@ -395,7 +346,6 @@ public class LevelController extends SimulationController {
             }
         }
     }
-
 
     private boolean canPlaceMoreOfType(ItemType type) {
         int allowedToPlace = 0;
@@ -427,26 +377,7 @@ public class LevelController extends SimulationController {
         currentLevel.addItem(item);
         Action action = new Action(item, "place");
         undoRedoController.addAction(action);
-        updateUndoRedoButtons();
-    }
-
-    private void handleDeletion(double screenX, double screenY) {
-        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
-                screenX, screenY, simulationCanvas.getHeight()
-        );
-        Body b = findBodyAtPoint(worldPoint);
-        if (b == null || !PhysicsFactory.isMutable(b)) return;
-
-        // Bereite Undo-Action vor
-        Vec2 pos = b.getPosition();
-        ItemType type = PhysicsFactory.getItemType(b);
-        Item deleted = new Item(type, pos.x, pos.y, b.getAngle(), b.getUserData().toString());
-        undoRedoController.addAction(new Action(deleted, "remove"));
-        updateUndoRedoButtons();
-
-        // Entferne zentral über removePhysicsItem
-        removePhysicsItem(pos.x, pos.y);
-        itemTypeList.refresh();
+        updateEditorButtons();
     }
 
     private void checkWinCondition(boolean isTimeout) {
@@ -461,106 +392,4 @@ public class LevelController extends SimulationController {
         }
 
     }
-
-    @Override
-    public void handleRightClick(MouseEvent event, double screenX, double screenY) {
-        // 1) Bildschirm- → Physik-Koordinaten
-        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
-                screenX,
-                screenY,
-                simulationCanvas.getHeight()
-        );
-
-        // 2) Body suchen
-        Body selectedBody = findBodyAtPoint(worldPoint);
-        if (selectedBody == null) {
-            // kein Objekt unter dem Cursor → nichts tun
-            return;
-        }
-
-        // 3) Nur veränderbare Bodies rotieren
-        if (!PhysicsFactory.isMutable(selectedBody)) {
-            return;
-        }
-
-        // 4) Vorherigen Zustand speichern
-        Vec2 oldPos = selectedBody.getPosition();
-        float oldAngle = selectedBody.getAngle();
-        ItemType type = PhysicsFactory.getItemType(selectedBody);
-        Item itemBefore = new Item(
-                type,
-                oldPos.x, oldPos.y,
-                oldAngle,
-                selectedBody.getUserData().toString()
-        );
-
-        // 5) Rotation um 22.5° (in Bogenmaß)
-        float newAngle = (float) (oldAngle + Math.toRadians(22.5));
-        selectedBody.setTransform(oldPos, newAngle);
-        selectedBody.setLinearVelocity(new Vec2(0, 0));
-        selectedBody.setAngularVelocity(0);
-
-        // 6) Nachherigen Zustand speichern und Action anlegen
-        Item itemAfter = new Item(type, oldPos.x, oldPos.y, newAngle, selectedBody.getUserData().toString());
-        Action action = new Action(itemAfter, itemBefore, "move");
-        undoRedoController.addAction(action);
-        updateUndoRedoButtons();
-
-        // 7) Welt neu zeichnen
-        renderWorld();
-
-        System.out.println("Right click rotated an item.");
-    }
-
-
-    @Override
-    public void handlePrimaryClick(MouseEvent event, double screenX, double screenY) {
-
-        Vec2 worldPoint = CoordinateConverter.screenToPhysicsCoordinates(
-                screenX,
-                screenY,
-                simulationCanvas.getHeight()
-        );
-
-        // Finden Sie den Body an dieser Position
-        Body selectedBody = findBodyAtPoint(worldPoint);
-        ItemType type = PhysicsFactory.getItemType(selectedBody);
-        if (type == ItemType.WIN_ZONE) {
-            if (!isSimulating) {
-                ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
-                if (selectedType != null) {
-                    double angle = 0; // baseline: place without rotation
-                    String itemId = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-                    createPhysicsItem(screenX, screenY, angle, selectedType, itemId, true);
-                    Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
-                    Item item = new Item(selectedType, physicsPos.x, physicsPos.y, angle, itemId);
-                    Action action = new Action(item, "place");
-                    undoRedoController.addAction(action);
-                }
-            }
-        }
-    }
-
-    /**
-     * Lässt den Button kurz gedrückt aussehen.
-     */
-    private void flashButton(Button button) {
-        // 1) aktuellen Style zwischenspeichern
-        String originalStyle = button.getStyle();
-        // 2) neuen Style setzen (hellgrauer Hintergrund)
-        button.setStyle(originalStyle + "; -fx-background-color: lightgray;");
-        // 3) nach 200 ms den Original-Style wiederherstellen
-        PauseTransition pt = new PauseTransition(Duration.millis(200));
-        pt.setOnFinished(evt -> button.setStyle(originalStyle));
-        pt.play();
-    }
-
-    /**
-     * Aktiviert oder deaktiviert undo/redo-Buttons je nach Möglichkeit.
-     */
-    private void updateUndoRedoButtons() {
-        undoButton.setDisable(!undoRedoController.canUndo());
-        redoButton.setDisable(!undoRedoController.canRedo());
-    }
-
 }
