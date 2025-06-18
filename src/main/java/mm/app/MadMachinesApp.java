@@ -11,6 +11,11 @@ import mm.service.NavigationService;
 public class MadMachinesApp extends Application {
     private NavigationService navigationService;
 
+    /**
+     * Start method of the application.
+     *
+     * @param primaryStage
+     */
     @Override
     public void start(Stage primaryStage) {
         // Titel und Resize-Policy

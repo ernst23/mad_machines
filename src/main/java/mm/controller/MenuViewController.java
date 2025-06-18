@@ -23,7 +23,9 @@ import java.io.File;
 import static mm.config.PhysicsConfig.*;
 
 /**
- * The type Menu view controller.
+ * The {@code MenuViewController} class is responsible for managing the display and interactivity
+ * of the main menu view in the application. It serves as the controller for the menu interface,
+ * handling initialization, user interactions, and navigation to different sections of the application.
  */
 public class MenuViewController {
     @FXML
@@ -41,7 +43,6 @@ public class MenuViewController {
     private static final String LEVEL_FOLDER = "src/main/resources/level";
     private final PathService pathService = PathService.getInstance();
 
-
     /**
      * Sets navigation service.
      *
@@ -51,6 +52,22 @@ public class MenuViewController {
         this.navigationService = navigationService;
     }
 
+    /**
+     * Initializes the UI components and sets up the event handlers for menu functionality.
+     *
+     * This method is responsible for:
+     * - Setting up the action handler for the themeButton to allow switching between texture packs,
+     *   updating the UI theme, and displaying the current pack number.
+     * - Setting the initial theme based on the current texture pack.
+     * - Configuring the exit button to terminate the application when clicked.
+     * - Adding a sandbox button that navigates to the level editor when clicked.
+     * - Dynamically loading level buttons by scanning for `.json` level files in the specified
+     *   LEVEL_FOLDER directory, creating UI nodes for each level, and adding them to the tilePane.
+     * - Handling exceptions during level file loading and logging errors for missing or invalid files.
+     *
+     * This method is annotated with `@FXML` to link it with the corresponding JavaFX UI elements
+     * in the FXML file.
+     */
     @FXML
     private void initialize() {
         themeButton.setOnAction(event -> {
@@ -103,6 +120,14 @@ public class MenuViewController {
         }
     }
 
+    /**
+     * Creates a JavaFX Pane component for representing a level in the menu.
+     * The pane includes a level preview, level name, and lock status.
+     *
+     * @param level the Level object containing the data to be displayed on the Pane
+     * @param levelName the name of the level to be displayed
+     * @return a configured Pane instance containing visual representation of the level
+     */
     private Pane createPane(Level level, String levelName) {
         StackPane pane = new StackPane();
         pane.setPrefSize(180, 140);
@@ -145,6 +170,14 @@ public class MenuViewController {
         return pane;
     }
 
+    /**
+     * Creates a JavaFX Pane that provides a visual preview of the specified level.
+     * The preview includes graphical representations of items and zones in the level,
+     * displayed with appropriate scaling and styling.
+     *
+     * @param level the Level object containing data about the items and zones to be visualized
+     * @return a JavaFX Pane displaying the level preview
+     */
     public Pane createLevelPreview(Level level) {
         // Feste Größen für die Preview definieren
         final int PREVIEW_WIDTH = 180;  // Pixel
@@ -270,6 +303,14 @@ public class MenuViewController {
         return pane;
     }
 
+    /**
+     * Determines and returns the width of a given item type.
+     * This method provides a predefined width for specific item types such as
+     * DOMINO, PLANK, and BUCKET. For unsupported item types, a default width of 0.5 is returned.
+     *
+     * @param type the type of the item for which the width is to be determined
+     * @return the width of the specified item type, or a default width if the type is not explicitly supported
+     */
     private double getWidth(ItemType type) {
         switch (type) {
             case DOMINO:
@@ -284,6 +325,14 @@ public class MenuViewController {
         }
     }
 
+    /**
+     * Determines and returns the height of a given item type.
+     * This method provides a predefined height for specific item types such as
+     * DOMINO, PLANK, and BUCKET. For unsupported item types, a default height of 0.5 is returned.
+     *
+     * @param type the type of the item for which the height is to be determined
+     * @return the height of the specified item type, or a default height if the type is not explicitly supported
+     */
     private double getHeight(ItemType type) {
         switch (type) {
             case DOMINO:
@@ -297,7 +346,15 @@ public class MenuViewController {
         }
     }
 
-    //Bei allen Types für die es nur eine Größe gibt
+    /**
+     * Determines and returns the size of a given item type.
+     * This method uses predefined sizes for specific item types, such as ZONE_SIZE for zones,
+     * BOX_SIZE for boxes, and individual radii values for balls and similar items.
+     * For unsupported or unhandled types, a default size of 0.5 is returned.
+     *
+     * @param type the type of the item for which the size is to be determined
+     * @return the size of the specified item type, or a default size if the type is not explicitly supported
+     */
     private double getSize(ItemType type) {
         switch (type) {
             case WIN_ZONE:
@@ -320,6 +377,17 @@ public class MenuViewController {
         }
     }
 
+    /**
+     * Updates the UI theme based on the current texture pack and applies a new background image
+     * and theme button style accordingly.
+     *
+     * This method performs the following:
+     * 1. Retrieves the path to the background image asset for the menu based on the current texture pack.
+     * 2. Loads an image from the retrieved path and updates the menu's background image.
+     * 3. Adjusts the text color of the theme button based on the current texture pack:
+     *    - Sets the text color to grey for texture pack 1.
+     *    - Sets the text color to white for all other texture packs.
+     */
     private void updateTheme() {
         String backgroundPath = pathService.getAssetPath("MenuBackground.png");
         Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));

@@ -14,16 +14,50 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
+/**
+ * The {@code WinConditionChecker} class is responsible for checking and handling
+ * the win condition status in the context of a game. The class evaluates whether
+ * a level has been successfully completed, timed out, or failed, based on the
+ * position of specific game objects (`win zone` and `target object`) and other
+ * conditions such as timeout status.
+ */
 public class WinConditionChecker {
 
     private NavigationService navigationService;
 
+    /**
+     * Represents the possible results of a simulation in a game or system.
+     *
+     * This enum is utilized to denote the outcome of a simulation process,
+     * such as whether it was successful, terminated due to timeout, or failed
+     * due to unmet conditions or errors.
+     */
     public enum SimulationResult {
         WIN,
         TIMEOUT,
         FAILED
     }
 
+    /**
+     * Default constructor for the {@code WinConditionChecker} class.
+     *
+     * The {@code WinConditionChecker} is responsible for verifying and handling
+     * win conditions in a game simulation, including scenarios where the level is won,
+     * times out, or fails. This class provides methods to evaluate the conditions
+     * based on the game's physics state, current level configuration, and external factors
+     * such as timeouts.
+     */
+    public WinConditionChecker() {
+    }
+
+    /**
+     * Represents the result of a win condition check in a game or simulation system.
+     *
+     * This class encapsulates the outcome of checking whether a win condition
+     * has been satisfied, leveraging the {@link SimulationResult} enum to depict
+     * possible results. It provides utility methods to retrieve the result
+     * and to specifically check if the result indicates a win state.
+     */
     public static class WinCheckResult {
         private final SimulationResult result;
 
@@ -40,6 +74,19 @@ public class WinConditionChecker {
         }
     }
 
+    /**
+     * Checks the win status for the current level in the game simulation.
+     * The method determines whether the level is won, if it results in a timeout,
+     * or if the attempt has failed based on the parameters and game state.
+     *
+     * @param world the {@code World} object containing the physics simulation state,
+     *              including all entities and their current status in the game.
+     * @param currentLevel the {@code Level} object representing the active game level,
+     *                     including items that define the win conditions.
+     * @param isTimeout a boolean flag indicating whether the simulation ended due to a timeout.
+     * @return a {@code WinCheckResult} object encapsulating the result of the win condition check,
+     *         which will represent one of the states: WIN, TIMEOUT, or FAILED.
+     */
     public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {
 
         Body winZoneBody = null;
@@ -106,7 +153,17 @@ public class WinConditionChecker {
 
     }
 
-
+    /**
+     * Determines if a target body is within a win zone in the current level.
+     * The method checks the position of the target body relative to the win zone, considering
+     * the dimensions of the win zone and a collision tolerance. The win zone's size can be
+     * adjusted dynamically based on the level's configuration.
+     *
+     * @param targetBody the target body whose position is being evaluated
+     * @param winZoneBody the body representing the win zone area
+     * @param currentLevel the current level containing the win zone configuration
+     * @return true if the target body is within the win zone, false otherwise
+     */
     private boolean isBodyInWinZone(Body targetBody, Body winZoneBody, Level currentLevel) {
         Vec2 winZonePos = winZoneBody.getPosition();
         Vec2 targetPos = targetBody.getPosition();
@@ -136,9 +193,19 @@ public class WinConditionChecker {
         return isInZone;
     }
 
-    public WinConditionChecker() {
-    }
-
+    /**
+     * Checks and handles the win condition for the current level in the game simulation.
+     * This method evaluates the status of the game, determines whether the player has
+     * won, the simulation timed out, or the attempt failed, and then performs the
+     * appropriate actions based on the result.
+     *
+     * @param world the {@code World} object containing the physics simulation state,
+     *              including all entities and their current status in the game.
+     * @param currentLevel the {@code Level} object representing the active game level,
+     *                     including items and configurations defining the win conditions.
+     * @param isTimeout a boolean flag indicating whether the simulation ended as a result
+     *                  of a timeout scenario.
+     */
     public void checkAndHandleWinCondition(World world, Level currentLevel, boolean isTimeout) {
         WinCheckResult result = checkWinStatus(world, currentLevel, isTimeout);
 
@@ -159,6 +226,14 @@ public class WinConditionChecker {
         });
     }
 
+    /**
+     * Handles the win condition for the current level.
+     * Displays a congratulatory alert, unlocks the next level, and navigates to the menu
+     * upon closing the alert if the navigation service is available.
+     *
+     * @param alert the {@code Alert} object to display the congratulatory message
+     * @param currentLevel the {@code Level} object representing the active game level
+     */
     private void handleWinCondition(Alert alert, Level currentLevel) {
         alert.setTitle("Level geschafft!");
         alert.setHeaderText("Glückwunsch!");
@@ -175,6 +250,13 @@ public class WinConditionChecker {
 
     }
 
+    /**
+     * Handles the timeout condition by displaying an alert message to the user.
+     * The alert informs the user that the time has expired in the current game attempt
+     * and encourages trying again.
+     *
+     * @param alert the {@code Alert} object used to show the timeout message
+     */
     private void handleTimeoutCondition(Alert alert) {
         alert.setTitle("Zeit abgelaufen");
         alert.setHeaderText("Leider nicht geschafft");
@@ -182,6 +264,13 @@ public class WinConditionChecker {
         alert.showAndWait();
     }
 
+    /**
+     * Handles the failure condition by displaying an alert message to the user.
+     * The alert informs the user that the attempt to achieve the goal has failed
+     * and encourages the user to try again.
+     *
+     * @param alert the {@code Alert} object used to display the failure message
+     */
     private void handleFailedCondition(Alert alert) {
         alert.setTitle("Nicht geschafft");
         alert.setHeaderText("Leider nicht gewonnen");
@@ -189,6 +278,13 @@ public class WinConditionChecker {
         alert.showAndWait();
     }
 
+    /**
+     * Sets the navigation service used for handling navigation and view transitions
+     * within the application.
+     *
+     * @param navigationService the {@code NavigationService} instance responsible for
+     *                          managing navigation between different application views
+     */
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }

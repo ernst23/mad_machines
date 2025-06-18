@@ -13,7 +13,9 @@ import mm.service.PathService;
 
 
 /**
- * The type Start screen controller.
+ * The StartScreenController class is responsible for handling the user interaction and initial setup
+ * for the start screen of the application. It manages navigation between screens and theme updates.
+ * This class is linked with the corresponding FXML start screen layout.
  */
 public class StartScreenController {
     @FXML
@@ -22,14 +24,11 @@ public class StartScreenController {
     private Button themeButton;
     @FXML
     private AnchorPane rootPane;
-
     @FXML
     private ImageView backgroundImage;
 
-
     private NavigationService navigationService;
     private final PathService pathService = PathService.getInstance();
-
 
     /**
      * Sets navigation service.
@@ -40,6 +39,26 @@ public class StartScreenController {
         this.navigationService = navigationService;
     }
 
+    /**
+     * Initializes the start screen controller and configures the user interface elements and their behavior.
+     * This method is automatically invoked by the JavaFX framework after the FXML elements have been loaded.
+     *
+     * Key Responsibilities:
+     * - Sets up the `playButton` to navigate to the menu screen when clicked.
+     * - Configures the `themeButton` to cycle through available themes and updates the UI when clicked.
+     * - Initializes the theme button's text and style based on the current texture pack.
+     * - Adds a key listener to the root pane for unlocking all levels when the "U" key is pressed.
+     *
+     * Key Behaviors:
+     * - The `playButton` uses `navigationService.showMenu()` to navigate to the menu screen.
+     * - The `themeButton` uses `pathService.switchToNextPack()` and `updateTheme()` to change the theme.
+     * - The initial theme-related text and style of the `themeButton` are set during initialization.
+     * - A cheat action is enabled through a key listener, allowing all levels to be unlocked when the "U" key is pressed.
+     *
+     * Notes:
+     * - Ensures focus is set on the root pane after initialization to handle key press events.
+     * - The key listener for the cheat feature logs debug messages when activated.
+     */
     @FXML
     private void initialize() {
         playButton.setOnAction(event -> navigationService.showMenu());
@@ -68,6 +87,23 @@ public class StartScreenController {
         });
     }
 
+    /**
+     * Updates the visual theme of the start screen based on the current texture pack number.
+     *
+     * This method modifies the appearance of UI components, such as the theme button's
+     * text color, and updates the start screen's background image.
+     *
+     * Behavior:
+     * - Changes the `themeButton` text color to grey if the current pack number is 1,
+     *   otherwise sets it to white.
+     * - Retrieves the file path for the background image based on the current texture
+     *   pack using the `pathService` and updates the `backgroundImage` accordingly.
+     *
+     * Dependencies:
+     * - Relies on `pathService` to determine the current texture pack number and asset paths.
+     * - Depends on valid `themeButton` and `backgroundImage` components being available
+     *   and initialized.
+     */
     private void updateTheme() {
         if (pathService.getCurrentPackNumber() == 1) {
             themeButton.setStyle("-fx-text-fill: grey;"); // Beispiel: Rot für Pack 1
