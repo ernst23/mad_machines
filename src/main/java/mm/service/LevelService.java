@@ -36,6 +36,17 @@ public class LevelService {
     private static final String LEVEL_FOLDER = "src/main/resources/level";
     private final ObjectMapper mapper;
 
+    /**
+     * Constructs a new LevelService instance.
+     *
+     * This constructor initializes the Jackson {@code ObjectMapper} with custom configurations
+     * to handle JSON serialization and deserialization. The following configurations are applied:
+     *
+     * - {@code FAIL_ON_UNKNOWN_PROPERTIES}: Disabled to allow deserialization of objects even when unknown properties are encountered in JSON.
+     * - {@code FIELD} visibility: Configures the visibility rules to include all fields during serialization and deserialization.
+     * - {@code INDENT_OUTPUT}: Enables pretty printing of JSON output for improved readability.
+     * - {@code WRITE_ENUMS_USING_TO_STRING}: Ensures that enums are serialized using their {@code toString()} values.
+     */
     public LevelService() {
         this.mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -44,6 +55,15 @@ public class LevelService {
         mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
     }
 
+    /**
+     * Loads a game level from a JSON file, deserializes its contents, and returns
+     * the corresponding Level object. The level JSON file is retrieved from the
+     * predefined resource path "/level/{levelName}.json".
+     *
+     * @param levelName the name of the level to be loaded, without the ".json" extension
+     * @return the Level object representing the deserialized content of the level file
+     * @throws RuntimeException if the level file cannot be found or loaded
+     */
     public Level loadLevel(String levelName) {
         try {
             InputStream inputStream = getClass().getResourceAsStream("/level/" + levelName + ".json");
@@ -62,7 +82,14 @@ public class LevelService {
         }
     }
 
-
+    /**
+     * Saves a game level to a JSON file. This method collects all relevant data from the provided
+     * world, such as items and their positions, and converts this data into JSON format for storage.
+     *
+     * @param levelName the name of the level to be saved
+     * @param world the physics world object containing level data, including items and their states
+     * @throws RuntimeException if an error occurs during the save process or if the file cannot be created
+     */
     public void saveLevel(String levelName, World world) {
         try {
             // Debug: Überprüfe die World
@@ -137,7 +164,14 @@ public class LevelService {
         }
     }
 
-
+    /**
+     * Retrieves the list of available level names present in the specified levels folder.
+     * The method scans the folder, filters files with a .json extension, and collects their names
+     * without the .json extension into a list.
+     *
+     * @return a list of strings representing the names of available levels, or an empty list
+     *         if no levels are found or if the folder is invalid.
+     */
     public List<String> getAvailableLevels() {
         List<String> levelNames = new ArrayList<>();
         File folder = new File(LEVEL_FOLDER);

@@ -5,7 +5,9 @@ import javafx.stage.Stage;
 import mm.view.FXMLViewFactory;
 
 /**
- * The type Navigation service.
+ * The NavigationService class is responsible for managing the navigation
+ * between different scenes within the application. It uses a primary stage
+ * and an instance of FXMLViewFactory to load and display various views.
  */
 public class NavigationService {
     private final Stage primaryStage;
@@ -21,7 +23,16 @@ public class NavigationService {
         this.FXMLViewFactory = new FXMLViewFactory(this);
     }
 
-
+    /**
+     * Displays the start screen of the application by loading the corresponding scene
+     * and setting it to the primary stage. This method makes use of the FXMLViewFactory
+     * to generate the start screen and ensures it is displayed to the user.
+     *
+     * The method performs the following tasks:
+     * 1. Loads the start screen scene using FXMLViewFactory.
+     * 2. Sets the loaded scene to the primary stage.
+     * 3. Makes the primary stage visible by calling its show method.
+     */
     public void showStartScreen() {
         // 1. Scene laden
         Scene startScene = FXMLViewFactory.createStartScreen();
@@ -31,14 +42,46 @@ public class NavigationService {
         primaryStage.show();
     }
 
+    /**
+     * Displays the menu screen of the application by setting the corresponding scene
+     * to the primary stage. This method uses the FXMLViewFactory to create the menu
+     * scene and ensures it is displayed to the user.
+     *
+     * The method performs the following tasks:
+     * 1. Obtains the menu scene using the FXMLViewFactory.
+     * 2. Sets the obtained scene to the primary stage for display.
+     *
+     * This function is intended to be invoked when transitioning to the application's
+     * central menu, providing navigation to other features or views within the program.
+     */
     public void showMenu() {
         primaryStage.setScene(FXMLViewFactory.createMenu());
     }
 
+    /**
+     * Displays the level editor scene by setting it to the primary stage.
+     * This method utilizes the FXMLViewFactory to generate the level editor scene and
+     * ensures it is presented to the user.
+     *
+     * The method performs the following operation:
+     * 1. Retrieves the level editor scene from the FXMLViewFactory.
+     * 2. Sets the retrieved scene to the primary stage, enabling navigation to the level editor.
+     *
+     * This function is intended for invoking the level editor view where users can create
+     * or modify custom levels.
+     */
     public void showLevelEditor() {
         primaryStage.setScene(FXMLViewFactory.createLevelEditor());
     }
 
+    /**
+     * Displays the specified level by setting the corresponding scene to the primary stage.
+     * This method utilizes the FXMLViewFactory to create the level scene based on the given level name
+     * and sets it as the active scene in the application window.
+     *
+     * @param levelName the name of the level to be displayed. This is used to load the appropriate
+     *                  level resources and initialize the scene for the specified level.
+     */
     public void showLevel(String levelName) {
         primaryStage.setScene(FXMLViewFactory.createLevel(levelName));
     }
