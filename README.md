@@ -1,106 +1,115 @@
 # MM - Mad Machines
 
-Bitte hier eine sinnvolle Dokumentation ergänzen!
+## Übersicht
 
-# Maven
+Mad Machines ist ein physikbasiertes Puzzle-Spiel und Editor in einem. Spieler können in einem Editor-Modus Objekte (
+Planken, Bälle, Kästen, Domino-Steine etc.) platzieren und anschließend in den Spiel-Modus wechseln, um die
+Physiksimulation zu starten. Das Ziel jedes Levels ist es, ein bestimmtes Objekt in eine Gewinnzone zu befördern.
 
-Kurzübersicht nützlicher Maven-Befehle. Weitere Informationen finden sich im Tutorial:
+## MVP-Zusammenfassung
 
-* `mvn clean` löscht alle generierten Dateien
-* `mvn compile` übersetzt den Code
-* `mvn javafx:jlink` packt den gebauten Code als modulare Laufzeit-Image. Das Projekt kann danach gestartet werden mit `target/dhl/bin/dhl`
-* `mvn test` führt die Tests aus
-* `mvn compile site` baut den Code, die Dokumentation und die Tests und führt alle Tests, sowie JaCoCo und PMD inklusive CPD aus. Die Datei `target/site/index.html` bietet eine Übersicht über alle Reports.
-* `mvn javafx:run` führt das Projekt aus
-* `mvn javafx:run -Dargs="--no-gui"` führt das Projekt mit Command-Line-Parameter `--no-gui` aus.
+* **PF1: Physiksimulation & Editiermodus**
 
+    * Wechsel zwischen Platzieren und Simulation (Play/Pause/Reset)
+    * Statische (Plank) und dynamische Objekte (Ball, Box, Domino, Log) sowie Spezialobjekte (Ballon, Eimer)
+    * Platzieren, Entfernen, Verschieben, Rotieren und Drag & Drop im Editor
+    * Undo/Redo-Funktion für alle Aktionen
 
+* **PF2: Level-System**
 
-# GitLab 
+    * Ebenen als JSON-Dateien unter `resources/level`
+    * `LevelService` lädt und speichert Levels, `LevelDeserializer` wandelt um
+    * Level-Fortschritt und Freischaltung über `LevelProgress` und `WinConditionChecker`
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+* **PF3: Einfache Grafik**
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+    * JavaFX-Canvas mit Raster (`GridRenderer`)
+    * Objekte als Formen und einfachen Farben, optional per Textur (`TextureService`)
 
-## Add your files
+* **PF4: Puzzle-Modus**
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+    * Gewinnbedingung: Objekt in `WIN_ZONE` ablegen
+    * No-Placement-Zonen verhindern Platzierung an definierten Stellen
+    * Inventarsystem mit Begrenzung der Platzier-Anzahl (`allowedItems`)
+
+* **WF1: Menüs**
+
+    * Startbildschirm, Level-Auswahl mit Vorschaubildern (`StartScreenController`, `MenuViewController`)
+
+* **WF4: Erweiterter Editor**
+
+    * Drag & Drop und Rechte-Maustasten-Rotation (`DragAndDropController`)
+    * Undo/Redo (`UndoRedoController`)
+
+* **WF5: Textur-Support**
+
+    * Wechselbare Texture-Packs via `PathService` und `TextureService`
+
+## Voraussetzungen
+
+* Java 11 oder neuer
+* Maven oder Gradle (optional, bei Verwendung des mitgelieferten Build-Skripts)
+
+## Projektstruktur
 
 ```
-cd existing_repo
-git remote add origin https://projects.isp.uni-luebeck.de/sweng-prak-2024/ups-template.git
-git branch -M main
-git push -uf origin main
+mm/            # Quellcode-Pakete
+  app/         # Einstiegspunkt (MadMachinesApp, Main)
+  config/      # Konfiguration (GameConfig, PhysicsConfig)
+  controller/  # MVC-Controller
+  model/       # Datenmodelle und Deserializer
+  model/physics# PhysicsFactory für jBox2D
+  service/     # LevelService, NavigationService, TextureService...
+  view/renderer# Renderer für Canvas und Overlays
+  view/       # FXML-Ladefactory
+resources/     # FXML, Level-JSON, TexturePacks, CSS
 ```
 
-## Integrate with your tools
+## Ausführen
 
-- [ ] [Set up project integrations](https://projects.isp.uni-luebeck.de/sweng-prak-2024/ups-template/-/settings/integrations)
+1. **Klonen**
 
-## Collaborate with your team
+   ```bash
+   git clone <repository-url>
+   cd mad-machines
+   ```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+2. **Builden & Starten**
 
-## Test and Deploy
+    * Mit Maven:
 
-Use the built-in continuous integration in GitLab.
+      ```bash
+      mvn clean javafx:run  # oder mvn clean compile exec:java -Dexec.mainClass="mm.app.MadMachinesApp"
+      ```
+    * Mit Gradle:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+      ```bash
+      ./gradlew run
+      ```
+    * Oder direkt (.jar):
 
-***
+      ```bash
+      mvn package
+      java -jar target/mad-machines.jar
+      ```
 
-# Editing this README
+3. **Spiel starten**
+   Das Hauptfenster öffnet sich mit dem Startbildschirm. Über `Play` gelangt man ins Menü, um Levels auszuwählen oder in
+   den Sandbox-Editor zu wechseln.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Level erstellen und speichern
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+* Im Sandbox-Editor Objekte platzieren, verschieben oder löschen.
+* Über `Save` wird das aktuelle Level als JSON im Ordner `resources/level` abgelegt.
 
-## Name
-Choose a self-explaining name for your project.
+## Weiterentwicklung
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+* Neue Item-Typen hinzufügen:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+    1. `ItemType` erweitern
+    2. `PhysicsFactory` und `PhysicsRenderer` um entsprechende Logik ergänzen
+    3. Optional Textur im `assets/TexturePack` ablegen
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+© 2025 Mad Machines Team
