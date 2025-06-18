@@ -83,8 +83,8 @@ public class SandboxController extends SimulationController {
                 Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
 
                 // Setze neue Position
-                float worldX = (float) (event.getSceneX() / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - event.getSceneY()) /
+                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
                         PhysicsConfig.PIXELS_PER_METER);
 
                 body.setTransform(new Vec2(worldX, worldY), body.getAngle());
