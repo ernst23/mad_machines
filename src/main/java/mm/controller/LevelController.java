@@ -309,7 +309,6 @@ public class LevelController extends SimulationController {
             simulateButton.setText("Simulation (10s)");
             gameLoop.start();
             timerAnimation.start();
-
             undoButton.setDisable(true);
             redoButton.setDisable(true);
             deletionModeToggle.setDisable(true);

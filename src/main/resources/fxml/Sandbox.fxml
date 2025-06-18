@@ -2,11 +2,7 @@
 
 <?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.*?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.*?>
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="mm.controller.SandboxController" prefWidth="900" prefHeight="600">
 
@@ -38,8 +34,9 @@
             <Button fx:id="simulateButton" text="Simulate"/>
             <Button fx:id="resetButton" text="Reset"/>
             <Button fx:id="backButton" text="Back to Menu"/>
-            <Button fx:id="undoButton" mnemonicParsing="false" text="undo" />
-            <Button fx:id="redoButton" mnemonicParsing="false" text="redo" />
+            <Button fx:id="undoButton" mnemonicParsing="false" text="undo"/>
+            <Button fx:id="redoButton" mnemonicParsing="false" text="redo"/>
+            <ToggleButton fx:id="deletionModeToggle" mnemonicParsing="false" text="delete"/>
         </HBox>
     </bottom>
 
