@@ -53,7 +53,7 @@ public class StartScreenController {
         // Initialen Theme-Text setzen
         themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
         themeButton.setStyle("-fx-text-fill: grey;");
-        themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
+        themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
 
         // --- NEU: Key-Listener für 'U' ---
         // Stelle sicher, dass wir später den Fokus auf die Pane setzen:

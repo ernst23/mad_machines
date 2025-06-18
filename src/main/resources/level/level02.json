@@ -1,49 +1,94 @@
 {
   "levelId": 2,
   "levelName": "Level 2",
-  "unlocked": false,
+  "unlocked": true,
   "allowedItems": [
     {
-      "type": "TENNIS_BALL", "amount": 3
+      "type": "BOWLING_BALL",
+      "amount": 1
     },
     {
-      "type": "BOX", "amount": 4
+      "type": "LOG",
+      "amount": 7
     },
     {
-      "type": "LOG", "amount": 2
-    },
-    {
-      "type": "DOMINO", "amount": 6
+      "type": "TENNIS_BALL",
+      "amount": 2
     }
-
   ],
   "items": [
     {
-      "type": "PLANK",
-      "x": 6.0,
-      "y": 5.5,
-      "id": "platform1"
-    },
-    {
-      "type": "BOX",
-      "x": 1.0,
-      "y": 9.0,
-      "id": "goalBall"
-    },
-    {
-      "type": "WIN_ZONE",
-      "x": 8.0,
-      "y": 5.0,
-      "width": 1.0,
-      "height": 1.0,
-      "targetId": "goalBall"
+      "type": "NO_PLACE_ZONE",
+      "x": 7,
+      "y": 7.5
     },
     {
       "type": "NO_PLACE_ZONE",
-      "x": 3.0,
-      "y": 2.5,
-      "width": 2.0,
-      "height": 0.5
+      "x": 7,
+      "y": 9.5
+    },
+    {
+      "type": "NO_PLACE_ZONE",
+      "x": 7,
+      "y": 11.5
+    },
+    {
+      "type": "WIN_ZONE",
+      "x": 12,
+      "y": 2,
+      "targetId": "goalBall"
+    },
+    {
+      "type": "BUCKET",
+      "x": 12,
+      "y": 1.5
+    },
+    {
+      "type": "SOCCER_BALL",
+      "x": 6.5,
+      "y": 7,
+      "id": "goalBall"
+    },
+    {
+      "type": "PLANK",
+      "x": 5.5,
+      "y": 6.5
+    },
+    {
+      "type": "PLANK",
+      "x": 7,
+      "y": 6.5
+    },
+    {
+      "type": "DOMINO",
+      "x": 6,
+      "y": 7
+    },
+    {
+      "type": "DOMINO",
+      "x": 5.75,
+      "y": 7
+    },
+    {
+      "type": "DOMINO",
+      "x": 5.5,
+      "y": 7
+    },
+    {
+      "type": "DOMINO",
+      "x": 5.25,
+      "y": 7
+    },
+    {
+      "type": "DOMINO",
+      "x": 5,
+      "y": 7
+    },
+    {
+      "type": "PLANK",
+      "x": 12,
+      "y": 1
     }
+
   ]
 }

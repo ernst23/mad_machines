@@ -1,0 +1,96 @@
+{
+  "levelId" : -1,
+  "allowedItems" : [ ],
+  "levelName" : "levellvel",
+  "items" : [ {
+    "x" : 11.4,
+    "y" : 2.625,
+    "angle" : 0.0,
+    "id" : "item_1750253645171_0.0242600698596247",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "WIN_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 11.475,
+    "y" : 4.475,
+    "angle" : 0.0,
+    "id" : "item_1750253645172_0.1349394367601724",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "WIN_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 3.1,
+    "y" : 7.875,
+    "angle" : 0.0,
+    "id" : "item_1750253645172_0.9013808865340471",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "SOCCER_BALL",
+    "isMutable" : false
+  }, {
+    "x" : 2.675,
+    "y" : 7.425,
+    "angle" : 0.0,
+    "id" : "item_1750253645172_0.13467565322427155",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 9.125,
+    "y" : 4.6,
+    "angle" : 157.49999584510033,
+    "id" : "item_1750253645172_0.099088072616201",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 7.5,
+    "y" : 5.3,
+    "angle" : 157.49999584510033,
+    "id" : "item_1750253645173_0.915922226357056",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 5.95,
+    "y" : 6.025,
+    "angle" : 157.49999584510033,
+    "id" : "item_1750253645173_0.3828129591578704",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 4.35,
+    "y" : 6.7,
+    "angle" : 157.49999584510033,
+    "id" : "item_1750253645173_0.7593842214450206",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 11.375,
+    "y" : 2.25,
+    "angle" : 0.0,
+    "id" : "item_1750253645173_0.06077697334860743",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 11.425,
+    "y" : 2.825,
+    "angle" : -0.004748037851293433,
+    "id" : "item_1750253645173_0.08211823968578802",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "BUCKET",
+    "isMutable" : false
+  } ]
+}

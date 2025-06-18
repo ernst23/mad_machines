@@ -324,6 +324,12 @@ public class MenuViewController {
         String backgroundPath = pathService.getAssetPath("MenuBackground.png");
         Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
         backgroundImage.setImage(newImage);
+
+        if (pathService.getCurrentPackNumber() == 1) {
+            themeButton.setStyle("-fx-text-fill: grey;"); // Beispiel: Rot für Pack 1
+        } else {
+            themeButton.setStyle("-fx-text-fill: white;");
+        }
     }
 
 }

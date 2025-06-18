@@ -180,11 +180,13 @@ public class LevelController extends SimulationController {
                         imageView.setFitHeight(50); // optional anpassen
                         imageView.setPreserveRatio(true);
                         setGraphic(imageView);
+                        setText(null);
                     } else {
                         setGraphic(null);
+                        setText(itemType.name());
                     }
 
-                    setText(null); // wirklich kein Text
+
                 }
             }
         });

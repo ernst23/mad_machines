@@ -1,49 +1,149 @@
 {
-  "levelId": 3,
-  "levelName": "Level 3",
-  "unlocked": false,
-  "allowedItems": [
+  "levelId" : 3,
+  "allowedItems" : [
     {
-      "type": "TENNIS_BALL", "amount": 3
-    },
-    {
-      "type": "BOX", "amount": 4
-    },
-    {
-      "type": "LOG", "amount": 2
-    },
-    {
-      "type": "DOMINO", "amount": 6
-    }
-
-  ],
-  "items": [
+    "type": "BALLOON",
+    "amount": 1
+  },
     {
       "type": "PLANK",
-      "x": 6.0,
-      "y": 5.5,
-      "id": "platform1"
+      "amount": 5
     },
     {
-      "type": "SOCCER_BALL",
-      "x": 1.0,
-      "y": 9.0,
-      "id": "goalBall"
+      "type": "LOG",
+      "amount": 6
     },
     {
-      "type": "WIN_ZONE",
-      "x": 8.0,
-      "y": 5.0,
-      "width": 1.0,
-      "height": 1.0,
-      "targetId": "goalBall"
-    },
-    {
-      "type": "NO_PLACE_ZONE",
-      "x": 3.0,
-      "y": 2.5,
-      "width": 2.0,
-      "height": 0.5
+      "type": "BUCKET",
+      "amount": 1
     }
-  ]
+  ],
+  "levelName" : "Level 3",
+  "items" : [ {
+    "x" : 10.075,
+    "y" : 7.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887602_0.3283052436732482",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 12.075,
+    "y" : 9.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.6037730853168638",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 14.075,
+    "y" : 7.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.18370626728221562",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 10.075,
+    "y" : 9.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.603880314518953",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 10.075,
+    "y" : 11.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.5237269808305581",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 12.075,
+    "y" : 7.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.23098777324542374",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 14.075,
+    "y" : 9.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.7208937136100965",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 14.075,
+    "y" : 11.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.5588842220048738",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 12.075,
+    "y" : 11.55,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.12109187762497031",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "NO_PLACE_ZONE",
+    "isMutable" : false
+  }, {
+    "x" : 11.225,
+    "y" : 8.825,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.11909483274221822",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 11.9,
+    "y" : 9.25,
+    "angle" : 0.0,
+    "id" : "goalBall",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "SOCCER_BALL",
+    "isMutable" : false
+  }, {
+    "x" : 11.15,
+    "y" : 3.15,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.9880568602093155",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "PLANK",
+    "isMutable" : false
+  }, {
+    "x" : 11.125,
+    "y" : 3.875,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.3758749427006651",
+    "amount" : 0,
+    "targetId" : null,
+    "type" : "BUCKET",
+    "isMutable" : false
+  }, {
+    "x" : 11.175,
+    "y" : 3.65,
+    "angle" : 0.0,
+    "id" : "item_1750250887606_0.08446849454912497",
+    "amount" : 0,
+    "targetId" : "goalBall",
+    "type" : "WIN_ZONE",
+    "isMutable" : false
+  } ]
 }
