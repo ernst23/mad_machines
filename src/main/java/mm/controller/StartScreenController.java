@@ -47,10 +47,12 @@ public class StartScreenController {
         themeButton.setOnAction(event -> {
             pathService.switchToNextPack();
             updateTheme();
-            themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
+            themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
         });
 
         // Initialen Theme-Text setzen
+        themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
+        themeButton.setStyle("-fx-text-fill: grey;");
         themeButton.setText("TexturePack" + pathService.getCurrentPackNumber());
 
         // --- NEU: Key-Listener für 'U' ---
@@ -67,6 +69,11 @@ public class StartScreenController {
     }
 
     private void updateTheme() {
+        if (pathService.getCurrentPackNumber() == 1) {
+            themeButton.setStyle("-fx-text-fill: grey;"); // Beispiel: Rot für Pack 1
+        } else {
+            themeButton.setStyle("-fx-text-fill: white;");
+        }
         String backgroundPath = pathService.getAssetPath("StartScreenBackground.png");
         Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
         backgroundImage.setImage(newImage);

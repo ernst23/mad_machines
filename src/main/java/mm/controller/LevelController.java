@@ -11,6 +11,8 @@ import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
@@ -22,8 +24,11 @@ import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 import mm.view.renderer.TransparentOverlay;
+import mm.service.TextureService;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
+
+
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
@@ -165,36 +170,24 @@ public class LevelController extends SimulationController {
                 super.updateItem(itemType, empty);
 
                 if (empty || itemType == null) {
+                    setGraphic(null);
                     setText(null);
                 } else {
-                    // Verwende die gleiche Logik wie in canPlaceMoreOfType
-                    int allowedToPlace = 0; //Wie viele Items können platziert werden?
-                    int alreadyPlaced = 0; //Wie viele Items sind bereits platziert?
-
-                    // Hole den ursprünglichen amount
-                    for (Item allowed : currentLevel.getAllowedItems()) {
-                        if (allowed.getType() == itemType) {
-                            allowedToPlace = allowed.getAmount();
-                            break;
-                        }
+                    Image image = TextureService.getImageOrNull(itemType);
+                    if (image != null) {
+                        ImageView imageView = new ImageView(image);
+                        imageView.setFitWidth(50); // optional anpassen
+                        imageView.setFitHeight(50); // optional anpassen
+                        imageView.setPreserveRatio(true);
+                        setGraphic(imageView);
+                    } else {
+                        setGraphic(null);
                     }
 
-                    // Zähle bereits platzierte Items
-                    if (currentLevel.getItems() != null) {
-                        for (Item item : currentLevel.getItems()) {
-                            if (item.getType() == itemType) {
-                                alreadyPlaced++;
-                            }
-                        }
-                    }
-
-                    // Zeige verbleibende Anzahl an
-                    int remaining = allowedToPlace - alreadyPlaced;
-                    setText(itemType.name() + " (" + remaining + ")");
+                    setText(null); // wirklich kein Text
                 }
             }
         });
-
     }
 
     private void createLevelItems() {

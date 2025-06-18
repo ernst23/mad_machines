@@ -19,7 +19,11 @@
         </font>
     </Button>
 
-    <Button fx:id="themeButton" layoutX="56.0" layoutY="510.0" prefHeight="50" prefWidth="200" text="TexturePack1"/>
+    <Button fx:id="themeButton" layoutX="714.0" layoutY="24.0" prefHeight="50" prefWidth="178.0" styleClass="game-button" text="TexturePack1" textFill="WHITE">
+    <font>
+        <Font name="Poppins ExtraBold" size="21.0" />
+    </font>
+    </Button>
 
 
 </AnchorPane>

@@ -34,6 +34,8 @@ public class MenuViewController {
 
     @FXML
     private ImageView backgroundImage;
+    @FXML
+    private Button themeButton;
 
     private NavigationService navigationService;
     private static final String LEVEL_FOLDER = "src/main/resources/level";
@@ -51,6 +53,14 @@ public class MenuViewController {
 
     @FXML
     private void initialize() {
+        themeButton.setOnAction(event -> {
+            pathService.switchToNextPack();
+            updateTheme();
+            themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
+        });
+
+        // Initialen Theme-Text setzen
+        themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
         updateTheme();
 
         exitBtn.setOnAction(event -> System.exit(0));
