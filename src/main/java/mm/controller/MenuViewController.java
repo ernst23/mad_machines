@@ -8,6 +8,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
+import javafx.scene.transform.Rotate;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
@@ -201,6 +202,10 @@ public class MenuViewController {
             //Mittelpunkt der Zellen
             double centerX = (item.getX() + 0.5) * CELL_WIDTH;
             double centerY = (GRID_ROWS - item.getY() - 0.5) * CELL_HEIGHT;
+            double angle = item.getAngle();
+            Rotate rotate = new Rotate();
+            rotate.setAngle(360 - angle);
+            rotate.setAxis(Rotate.Z_AXIS); // Drehung um die Z-Achse
 
             switch (item.getType()) {
                 case DOMINO:
@@ -228,6 +233,9 @@ public class MenuViewController {
                         default:
                             rect.setFill(Color.WHITE);
                     }
+                    rotate.setPivotX(rect.getX() + itemWidth / 2);
+                    rotate.setPivotY(rect.getY() + itemHeight / 2);
+                    rect.getTransforms().add(rotate);
                     pane.getChildren().add(rect);
                     break;
                 case BOX:
@@ -261,6 +269,9 @@ public class MenuViewController {
                         default:
                             quad.setFill(Color.WHITE);
                     }
+                    rotate.setPivotX(quad.getX() + itemSize / 2);
+                    rotate.setPivotY(quad.getY() + itemSize / 2);
+                    quad.getTransforms().add(rotate);
                     pane.getChildren().add(quad);
                     break;
                 case SOCCER_BALL:
@@ -295,6 +306,10 @@ public class MenuViewController {
                         default:
                             circle.setFill(Color.WHITE);
                     }
+                    // Setze Pivot-Punkt auf den Mittelpunkt des Kreises
+                    rotate.setPivotX(circle.getCenterX());
+                    rotate.setPivotY(circle.getCenterY());
+                    circle.getTransforms().add(rotate);
                     pane.getChildren().add(circle);
                     break;
             }
