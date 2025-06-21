@@ -1,7 +1,9 @@
 package mm.service;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import mm.model.Level;
 import mm.view.FXMLViewFactory;
 
 /**
@@ -83,7 +85,17 @@ public class NavigationService {
      *                  level resources and initialize the scene for the specified level.
      */
     public void showLevel(String levelName) {
+        LevelService levelService = new LevelService();
         primaryStage.setScene(FXMLViewFactory.createLevel(levelName));
+        Level level = levelService.loadLevel(levelName);
+        if (!level.getLevelDescription().isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Level Informationen");
+            alert.setHeaderText(null);
+            alert.setContentText(level.getLevelDescription());
+
+            alert.showAndWait();
+        }
     }
 
 

@@ -60,6 +60,11 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             level.setLevelName(node.get("levelName").asText());
         }
 
+        //Level Beschreibung setzen
+        if (node.has("levelDescription")) {
+            level.setLevelDescription(node.get("levelDescription").asText());
+        }
+
         // Erlaubte Items verarbeiten
         JsonNode allowedItemsNode = node.get("allowedItems");
         if (allowedItemsNode != null && allowedItemsNode.isArray()) {

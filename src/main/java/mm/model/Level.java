@@ -14,6 +14,7 @@ import java.util.List;
 public class Level {
     @JsonProperty("levelName")
     private String levelName;
+    private String levelDescription = "";
     private int levelId;
     private List<Item> allowedItems = new ArrayList<>(); // User platzierbare Items
     @JsonProperty("items") // fest platzierte Items
@@ -122,5 +123,23 @@ public class Level {
      */
     public void setAllowedItems(List<Item> allowedItems) {
         this.allowedItems = allowedItems;
+    }
+
+    /**
+     * Retrieves the description of the level.
+     *
+     * @return the description of the level as a String
+     */
+    public String getLevelDescription() {
+        return levelDescription;
+    }
+
+    /**
+     * Sets the description of the level.
+     *
+     * @param levelDescription the description to set for the level
+     */
+    public void setLevelDescription(String levelDescription) {
+        this.levelDescription = levelDescription;
     }
 }

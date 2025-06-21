@@ -234,46 +234,17 @@ public abstract class SimulationController {
      *
      * This method is responsible for reversing the effects of the most recent user
      * interaction or system change that has been tracked by the undo/redo functionality.
-     * It ensures that the simulation state and any associated visual elements on the
-     * canvas reflect the reverted state.
-     *
-     * Implementations of this method must handle the logic for undoing actions
-     * appropriately, taking into account the specific context of the simulation or
-     * editing operation. Additionally, the state of the undo/redo buttons and
-     * any related controls may need to be updated after this operation.
-     *
-     * Subclasses are required to implement this method with the desired undo behavior,
-     * including the management of resources or properties affected by the undo process.
      */
     protected abstract void undo();
 
     /**
      * Redoes the last undone action in the simulation editor.
-     *
-     * This method is responsible for reinstating the effects of an action that was previously
-     * undone using the undo functionality. It ensures that the simulation state and any
-     * associated visual elements on the canvas reflect the redone state accurately.
-     *
-     * Implementations of this method must define the specific logic for reapplying changes or
-     * recreating the effects of an action that was reversed. Additionally, this method may need
-     * to manage any resources, data structures, or properties affected by the redo process.
-     *
-     * Subclasses implementing this method should also ensure that the state of the undo/redo
-     * buttons and related controls is updated appropriately after the redo operation.
      */
     protected abstract void redo();
 
     /**
      * Handles the operation to be performed when the user invokes the "back" action
      * in the simulation controller.
-     *
-     * This method is responsible for defining the behavior when transitioning away
-     * from the current simulation or editor view. It may include stopping the simulation,
-     * saving the current state, cleaning up resources, or navigating to a previous screen.
-     *
-     * Subclasses of the SimulationController must provide an implementation of this
-     * method to define the specific behavior for handling the "back" action within the
-     * context of their respective simulation or editor logic.
      */
     protected abstract void onBack();
 

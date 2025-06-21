@@ -1,5 +1,6 @@
 {
   "levelId" : 1,
+  "levelDescription" :"Um zu gewinnen, muss der Ball in dem Bucket in der Win-Zone landen!",
   "allowedItems" : [ {
     "type": "BOWLING_BALL",
     "amount": 1
