@@ -1,5 +1,8 @@
 package mm.model;
 
+import mm.model.ItemType;
+
+
 /**
  * Represents an action that can be performed on an item within a game level.
  * An action can involve interacting with an item in various ways, such as
@@ -9,6 +12,10 @@ public class Action {
     private Item item;
     private Item itemBefore;
     private String actionType;
+    private ItemType itemType;
+    private Integer previousAmount;
+    private Integer newAmount;
+
 
     /**
      * Constructs a new Action with the specified item and action type.
@@ -36,6 +43,27 @@ public class Action {
     }
 
     /**
+     * Constructs a new Action with the specified item, action type, item type,
+     * and amount information.
+     *
+     * @param item           the item associated with the action
+     * @param actionType     the type of action to be performed (e.g., "place", "remove", "rotate", "move")
+     * @param itemType       the type of the item related to this action
+     * @param previousAmount the previous amount before this action was performed
+     * @param newAmount      the new amount after this action was performed
+     */
+
+    //Inventory List
+    public Action(Item item, String actionType, ItemType itemType, int previousAmount, int newAmount) {
+        this.item = item;
+        this.actionType = actionType;
+        this.itemType = itemType;
+        this.previousAmount = previousAmount;
+        this.newAmount = newAmount;
+    }
+
+
+    /**
      * Retrieves the item associated with the action.
      *
      * @return the Item object linked to this action
@@ -61,5 +89,42 @@ public class Action {
     public String getActionType() {
         return actionType;
     }
+
+    /**
+     * Retrieves the item type associated with this action.
+     *
+     * @return the ItemType of this action, or null if not set
+     */
+    public ItemType getItemType() {
+        return itemType;
+    }
+
+    /**
+     * Retrieves the previous amount before this action was performed.
+     *
+     * @return the previous amount as Integer, or null if not set
+     */
+    public Integer getPreviousAmount() {
+        return previousAmount;
+    }
+
+    /**
+     * Retrieves the new amount after this action was performed.
+     *
+     * @return the new amount as Integer, or null if not set
+     */
+    public Integer getNewAmount() {
+        return newAmount;
+    }
+
+    /**
+     * Checks if this action contains amount information.
+     *
+     * @return true if this action has itemType and amount information, false otherwise
+     */
+    public boolean hasAmountInfo() {
+        return itemType != null && previousAmount != null && newAmount != null;
+    }
+
 
 }

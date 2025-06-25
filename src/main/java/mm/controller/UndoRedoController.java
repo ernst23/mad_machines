@@ -1,8 +1,13 @@
 package mm.controller;
 
+import javafx.collections.ObservableList;
 import mm.model.Action;
 import mm.model.Item;
+import mm.model.ItemType;
+import mm.model.Level;
 
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,6 +18,8 @@ public class UndoRedoController {
     private List<Action> actions;
     private int pointer = 0;
     private SimulationController Controller;
+    private Level currentLevel;
+    private LevelController levelController;
 
     /**
      * Adds an action to the list of actions and updates the pointer.
@@ -33,32 +40,63 @@ public class UndoRedoController {
     }
 
     /**
-     * Reverts the last action if possible, ensuring any placed, removed, or moved
-     * items are restored to their previous state. The method traverses the actions
-     * list and reverses the operation at the current pointer position. Supported
-     * action types include "remove", "place", and "move".
-     *
-     * Functionality:
-     * - Decreases the pointer to reference the previous action in the stack.
-     * - Executes the appropriate reversal operation (e.g., placing an item back if it was removed).
+     * Initializes a new instance of the UndoRedoController class with an empty list of actions.
+     * This constructor sets up the initial state of the controller, allowing it to manage
+     * undo and redo operations by tracking actions through the internal list.
      *
      * Behavior:
-     * - For "remove" actions: Calls the `place` method to restore the removed item.
-     * - For "place" actions: Calls the `remove` method to revert the placed item.
-     * - For "move" actions: Calls the `move` method to return the item to its previous position.
+     * - Initializes the `actions` list as an empty list to track actions performed in the system.
+     * - Ensures the controller is ready to manage subsequent operations such as adding actions or
+     *   performing undo/redo operations.
      *
      * Preconditions:
-     * - Requires that `pointer > 1`, as the method does not revert initialization actions or actions
-     *   when the pointer is at the beginning of the stack.
+     * - None; this constructor can be called without any prerequisites.
      *
      * Postconditions:
-     * - Pointer is updated, reflecting the new position in the undo stack.
-     * - The respective item is reverted to its prior state (e.g., removed, placed, or moved).
+     * - An UndoRedoController object is created with a ready-to-use state.
+     * - The internal list is prepared to store future actions.
+     */
+    public UndoRedoController() {
+        this.actions = new ArrayList<>();  // Initialisiere die actions-Liste
+    }
+
+
+
+
+    /**
+     * Reverts the last action performed, restoring the system to the state it was in
+     * before the action occurred. This method reduces the pointer by one, retrieves
+     * the corresponding action from the action list, and executes the necessary operations
+     * to undo the action.
+     *
+     * Functionality:
+     * - Adjusts the pointer to point to the previous action in the stack.
+     * - Fetches the action corresponding to the updated pointer.
+     * - If the action has information about item amount, updates the allowed item amount
+     *   using the level controller.
+     * - Based on the action type, performs the necessary operations:
+     *    - For "remove" actions: Calls the `place` method to place the item back.
+     *    - For "place" actions: Calls the `remove` method to remove the item.
+     *    - For "move" actions: Calls the `move` method to move the item back to its previous position.
+     *
+     * Preconditions:
+     * - The pointer must be greater than 1 to ensure there is an action to undo.
+     *
+     * Behavior:
+     * - Logs details of the undone action, including its type and position in the stack.
+     *
+     * Postconditions:
+     * - The system's state is reverted to correspond to the state before the action.
+     * - The pointer is updated to reflect the position of the state after the undo operation.
      */
     public void undo() {
-       if (pointer > 1) {
+        if (pointer > 1) {
             pointer--;
             Action action = actions.get(pointer);
+
+            if (action.hasAmountInfo()) {
+                levelController.updateAllowedItemAmount(action.getItemType(), action.getPreviousAmount());
+            }
 
             switch (action.getActionType()) {
                 case "remove":
@@ -75,49 +113,67 @@ public class UndoRedoController {
         }
     }
 
+
+
     /**
-     * Re-executes the most recently undone action if available.
-     * The method moves the pointer forward, retrieves the current action at the pointer,
-     * and applies the corresponding operation to reapply the action.
+     * Re-executes the last undone action, if possible, by traversing the actions
+     * list and applying the operation at the current pointer position. The pointer
+     * is then advanced to the next position.
      *
      * Functionality:
-     * - Processes the action at the current pointer in the actions list and increments the pointer.
-     * - Executes the appropriate operation (e.g., placing an item back, removing an item, or moving an item).
-     * - Outputs to the console for debugging purposes, including details about the redone action.
+     * - Fetches the action at the current pointer and increments the pointer.
+     * - Executes the appropriate operation based on the action type.
      *
      * Behavior:
-     * - For "remove" actions: Calls the `remove` method to delete the item from the specified state.
-     * - For "place" actions: Calls the `place` method to reposition or restore the item to the desired state.
-     * - For "move" actions: Calls the `move` method with swapped items to redo a prior movement operation.
+     * - For "remove" actions: Calls the `remove` method to remove the item again.
+     *   If the action contains amount information, updates the allowed item amount
+     *   in the level controller.
+     * - For "place" actions: Calls the `place` method to place the item again.
+     *   If the action contains amount information, updates the allowed item amount
+     *   in the level controller.
+     * - For "move" actions: Calls the `move` method to move the item to its current
+     *   position.
      *
      * Preconditions:
-     * - Requires that the `pointer` is less than the size of the actions list, ensuring there are actions
-     *   available to redo.
+     * - Requires that `pointer < actions.size()`, as the method does not redo actions
+     *   beyond the current stack limit.
      *
      * Postconditions:
-     * - Pointer is updated, reflecting the new position in the redo stack.
-     * - The respective item is modified to match the operations defined in the redone action.
+     * - Pointer is incremented by one, reflecting the next action index in the stack.
+     * - The respective item is reinstated to its latest state (e.g., removed, placed, or moved).
+     *
+     * Logging:
+     * - Logs the type of action redone and its position in the stack.
      */
     public void redo() {
         if (pointer < actions.size()) {
             Action action = actions.get(pointer);
+            pointer++;
 
             switch (action.getActionType()) {
                 case "remove":
                     remove(action.getItem());
+                    if (action.hasAmountInfo()) {
+                        levelController.updateAllowedItemAmount(action.getItemType(), action.getNewAmount());
+                    }
                     break;
+
                 case "place":
                     place(action.getItem());
+                    if (action.hasAmountInfo()) {
+                        levelController.updateAllowedItemAmount(action.getItemType(), action.getNewAmount());
+                    }
                     break;
+
                 case "move":
-                    //gleiche Methode wie bei undo, aber getauschte Items
                     move(action.getItemBefore(), action.getItem());
                     break;
             }
-            pointer++;
             System.out.println("Redo: " + action.getActionType() + " at " + (pointer - 1));
         }
     }
+
+
 
     /**
      * Places the provided item at its specified position in the system.
@@ -164,11 +220,25 @@ public class UndoRedoController {
     /**
      * Sets the SimulationController for this UndoRedoController.
      *
-     * @param Controller the SimulationController to be associated with this UndoRedoController
+     * @param controller the SimulationController to be associated with this UndoRedoController
      */
-    public void setController(SimulationController Controller) {
-        this.Controller = Controller;
+    public void setController(SimulationController controller) {
+        this.Controller = controller;
     }
+
+    /**
+     * Sets the LevelController for this UndoRedoController.
+     * The LevelController manages the current state and operations
+     * associated with the specific level.
+     *
+     * @param levelController the LevelController to be associated with this UndoRedoController
+     */
+    public void setController(LevelController levelController) {
+        this.levelController = levelController;
+        this.Controller = levelController;  // Setze auch den SimulationController
+    }
+
+
 
     /**
      * Sets the list of actions to be managed by the UndoRedoController.
@@ -208,4 +278,23 @@ public class UndoRedoController {
     public void setPointer(int size) {
         this.pointer = size;
     }
+
+
+    /**
+     * Sets the current level for the controller.
+     * This method is used to update the level that will be
+     * managed and modified by the controller.
+     *
+     * @param level the Level object to be set as the current level
+     */
+
+    public void setCurrentLevel(Level level) {
+        this.currentLevel = level;
+    }
+
+
+
+
+
+
 }
