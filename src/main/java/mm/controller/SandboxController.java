@@ -3,10 +3,9 @@ package mm.controller;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.input.DragEvent;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.TransferMode;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.*;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
 import mm.model.Item;
@@ -16,6 +15,7 @@ import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
+import mm.service.TextureService;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -52,7 +52,7 @@ public class SandboxController extends SimulationController {
 
     private NavigationService navigationService;
     private LevelService levelService;
-
+    private DragAndDropController dragAndDropController;
     /**
      * Determines if an undo action can be performed.
      *
@@ -159,6 +159,26 @@ public class SandboxController extends SimulationController {
                 event.setDropCompleted(true);
                 renderWorld(); // Aktualisiere die Anzeige sofort
             }
+            Dragboard db = event.getDragboard();
+            boolean success = false;
+            if (db.hasString()) {
+                try {
+                    double x = event.getX();
+                    double y = event.getY();
+                    float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                    float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                            PhysicsConfig.PIXELS_PER_METER);
+                    String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                    ItemType type = ItemType.valueOf(db.getString());
+                    createPhysicsItem(x, y, 0, type, id, true);
+                    Item placed = new Item(type, worldX, worldY, 0, id);
+                    undoRedoController.addAction(new Action(placed, "place"));
+                    success = true;
+                } catch (IllegalArgumentException e) {
+                    System.err.println("Ungültiger ItemType: " + db.getString());
+                }
+            }
+            updateEditorButtons();
             event.consume();
         }
     }
@@ -180,6 +200,7 @@ public class SandboxController extends SimulationController {
             undoRedoController = new UndoRedoController();
             undoRedoController.setController(this);
             actions.add(new Action(null, "init"));
+            dragAndDropController = new DragAndDropController();
 
             initializeSimulation();
             initializeEditorControls();
@@ -228,6 +249,37 @@ public class SandboxController extends SimulationController {
     private void initializeItemTypes() {
         itemTypeList.getItems().addAll(ItemType.values());
         itemTypeList.getSelectionModel().selectFirst();
+
+        // Füge Drag & Drop Funktionalität hinzu
+        itemTypeList.setCellFactory(listView -> {
+            ListCell<ItemType> cell = new ListCell<ItemType>() {
+                @Override
+                protected void updateItem(ItemType itemType, boolean empty) {
+                    super.updateItem(itemType, empty);
+
+                    if (empty || itemType == null) {
+                        setGraphic(null);
+                        setText(null);
+                    } else {
+                        Image image = TextureService.getImageOrNull(itemType);
+                        if (image != null) {
+                            ImageView imageView = new ImageView(image);
+                            imageView.setFitWidth(50);
+                            imageView.setFitHeight(50);
+                            imageView.setPreserveRatio(true);
+                            setGraphic(imageView);
+                            setText(null);
+                        } else {
+                            setGraphic(null);
+                            setText(itemType.name());
+                        }
+                    }
+                }
+            };
+            dragAndDropController.setupDragDetection(cell);
+            return cell;
+        });
+
     }
 
     /**

@@ -1,6 +1,7 @@
 package mm.controller;
 
 import javafx.scene.Node;
+import javafx.scene.control.ListCell;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
@@ -81,5 +82,41 @@ public class DragAndDropController {
                 event.consume();
             }
         });
+    }
+
+    /**
+     * Configures drag detection and handling for a given {@code ListCell} containing items of type {@code ItemType}.
+     *
+     * This method sets up the behavior such that when a drag operation is initiated on the cell, the associated
+     * item is prepared for dragging. It manages the creation of a {@code Dragboard}, populates it with the
+     * item's data, and sets a visual representation for the drag operation using the item's dimensions and
+     * associated image.
+     *
+     * @param cell the {@code ListCell} instance on which drag detection is to be set up, containing items of type {@code ItemType}
+     */
+    public void setupDragDetection(ListCell<ItemType> cell) {
+        cell.setOnDragDetected(event -> {
+            if (cell.getItem() == null) return;
+
+            Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+            ClipboardContent content = new ClipboardContent();
+            content.putString(cell.getItem().toString());
+            db.setContent(content);
+
+            // Erstelle DragView
+            ItemType type = cell.getItem();
+            List<Float> size = PhysicsConfig.getItemSize(type);
+            Image image = TextureService.getImageOrNull(type);
+            if (image != null) {
+                ImageView imageView = new ImageView(image);
+                imageView.setFitWidth(size.get(0));
+                imageView.setFitHeight(size.get(1));
+                WritableImage snapshot = imageView.snapshot(null, null);
+                db.setDragView(snapshot, snapshot.getWidth()/2, snapshot.getHeight()/2);
+            }
+
+            event.consume();
+        });
+
     }
 }
