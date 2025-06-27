@@ -172,21 +172,16 @@ public class LevelController extends SimulationController {
         }
     }
 
+
     /**
-     * Initializes the LevelController by setting up services, controllers, and
-     * simulation-related elements. This method is executed automatically with the
-     * associated FXML component to prepare the controller for user interaction.
+     * Initializes the controller and sets up necessary components and services for the application.
+     * This method is automatically invoked when the view is loaded.
+     * Various essential components such as the LevelService, WinConditionChecker,
+     * UndoRedoController, and others are instantiated and configured within this method.
+     * Additionally, the method initializes the simulation, editor controls,
+     * and the simulation timer to prepare the application for use.
      *
-     * The initialization includes:
-     * - Instantiating the LevelService for handling game levels
-     * - Initializing the WinConditionChecker for managing win condition logic
-     * - Creating and setting up an UndoRedoController for undo/redo functionality
-     * - Registering the initial action for the undo/redo stack
-     * - Setting up the simulation environment and editor controls
-     * - Configuring a timer for managing simulation timing
-     *
-     * In case of errors during initialization, the exception is logged to the console
-     * with an error message and stack trace for debugging purposes.
+     * Exceptions that occur during initialization are caught and logged to the console.
      */
     @FXML
     private void initialize() {
@@ -194,7 +189,7 @@ public class LevelController extends SimulationController {
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
             undoRedoController = new UndoRedoController();
-            undoRedoController.setController(this);
+            undoRedoController.setController(this);  // Setze this als Controller
             actions.add(new Action(null, "init"));
 
             initializeSimulation();
@@ -206,6 +201,7 @@ public class LevelController extends SimulationController {
             e.printStackTrace();
         }
     }
+
 
     /**
      * Loads a specified level into the controller by its name.
@@ -224,6 +220,7 @@ public class LevelController extends SimulationController {
             this.currentLevelName = levelName;
             Level level = levelService.loadLevel(levelName);
             this.currentLevel = level;
+            undoRedoController.setCurrentLevel(level);
             initializeAllowedItemsList();
             createLevelItems();
         } catch (Exception e) {
@@ -232,24 +229,26 @@ public class LevelController extends SimulationController {
         }
     }
 
+
     /**
-     * Initializes the allowed items list for the current level. This method sets up
-     * the list of items that can be placed by the player, displaying them in the associated ListView.
-     * It dynamically generates the list of allowed item types based on the current level's
-     * configuration and applies a custom cell factory for enhanced visual presentation.
+     * Initializes the allowed items list for the current level by populating an ObservableList
+     * with the item types allowed in the level. The method sets up the associated ListView
+     * with item-specific visuals and additional information (e.g., amount) displayed next to
+     * each item.
      *
-     * The process includes:
-     * 1. Gathering allowed items from the current level.
-     * 2. Setting these items into the ListView as an observable list.
-     * 3. Customizing the display of each item in the list by providing graphical
-     *    representations (e.g., images) where applicable, or simply the item's name as text.
+     * Key actions performed:
+     * 1. Collects all allowed item types from the current level.
+     * 2. Populates an ObservableList with the collected item types.
+     * 3. Sets the ObservableList as the data source for the ListView.
+     * 4. Configures a custom ListCell factory for the ListView to:
+     *    - Display an image associated with the item type (if available).
+     *    - Show the amount of each item next to its visual representation.
+     *    - Handle cases where no image is available by displaying the item type name and its amount.
      *
-     * The custom cell rendering ensures that any associated images are adjusted for
-     * optimal visibility without distortion, with fallback text provided if no image is available.
-     * The method ensures null or empty items are appropriately handled to maintain a consistent UI experience.
+     * This method assumes that each item allowed in the level has a valid item type, and optionally
+     * an image representation retrievable via a texture service.
      */
     private void initializeAllowedItemsList() {
-        // Initialisiere die erlaubten Items in der ListView
         ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
         for (Item allowed : currentLevel.getAllowedItems()) {
             itemChoices.add(allowed.getType());
@@ -257,9 +256,7 @@ public class LevelController extends SimulationController {
 
         itemTypeList.setItems(itemChoices);
 
-        //Damit wird den verbleibenden Amount dynamisch anzeigen lassen können
         itemTypeList.setCellFactory(listView -> new ListCell<ItemType>() {
-            //Wird für jedes ItemType aufgerufen
             @Override
             protected void updateItem(ItemType itemType, boolean empty) {
                 super.updateItem(itemType, empty);
@@ -271,21 +268,66 @@ public class LevelController extends SimulationController {
                     Image image = TextureService.getImageOrNull(itemType);
                     if (image != null) {
                         ImageView imageView = new ImageView(image);
-                        imageView.setFitWidth(50); // optional anpassen
-                        imageView.setFitHeight(50); // optional anpassen
+                        imageView.setFitWidth(50);
+                        imageView.setFitHeight(50);
                         imageView.setPreserveRatio(true);
                         setGraphic(imageView);
-                        setText(null);
+
+                        // Zeige Amount neben dem Bild an
+                        for (Item allowedItem : currentLevel.getAllowedItems()) {
+                            if (allowedItem.getType() == itemType) {
+                                setText(" " + allowedItem.getAmount());
+                                break;
+                            }
+                        }
                     } else {
                         setGraphic(null);
-                        setText(itemType.name());
+                        for (Item allowedItem : currentLevel.getAllowedItems()) {
+                            if (allowedItem.getType() == itemType) {
+                                setText(itemType.name() + " " + allowedItem.getAmount());
+                                break;
+                            }
+                        }
                     }
-
-
                 }
             }
         });
     }
+
+
+
+    /**
+     * Updates the allowed amount of a specific item type and manages the UI components
+     * accordingly by adding or removing the item type from the list and refreshing the display.
+     *
+     * @param type the item type whose allowed amount is to be updated
+     * @param newAmount the new allowed amount to be set for the specified item type
+     */
+    public void updateAllowedItemAmount(ItemType type, int newAmount) {
+        for (Item item : currentLevel.getAllowedItems()) {
+            if (item.getType() == type) {
+                // Setze direkt den neuen Amount aus der Action
+                item.setAmount(newAmount);
+
+                // Aktualisiere die ListView basierend auf dem neuen Amount
+                if (newAmount == 0) {
+                    itemTypeList.getItems().remove(type);
+                } else if (!itemTypeList.getItems().contains(type)) {
+                    itemTypeList.getItems().add(type);
+                    itemTypeList.getSelectionModel().select(type);
+                }
+                break;
+            }
+        }
+        // Aktualisiere die Anzeige
+        itemTypeList.refresh();
+        if (!itemTypeList.getItems().isEmpty() && itemTypeList.getSelectionModel().getSelectedItem() == null) {
+            itemTypeList.getSelectionModel().selectFirst();
+        }
+    }
+
+
+
 
     /**
      * Creates the predefined items for the current level and places them within the simulation environment.
@@ -527,8 +569,20 @@ public class LevelController extends SimulationController {
                 System.out.println("Kein Objekttyp ausgewählt.");
                 return;
             }
-            if (!canPlaceMoreOfType(selectedType)) {
-                System.out.println("Maximale Anzahl für " + selectedType + " erreicht.");
+
+            // Prüfe zuerst, ob der Typ in allowedItems existiert
+            boolean isAllowed = false;
+            int currentAmount = 0;
+            for (Item allowed : currentLevel.getAllowedItems()) {
+                if (allowed.getType() == selectedType) {
+                    isAllowed = true;
+                    currentAmount = allowed.getAmount();
+                    break;
+                }
+            }
+
+            if (!isAllowed || currentAmount <= 0) {
+                System.out.println("Keine weiteren Objekte dieses Typs verfügbar.");
                 return;
             }
 
@@ -541,44 +595,45 @@ public class LevelController extends SimulationController {
             }
 
             String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-            createUserPlacedItem(e.getX(), e.getY(), 0, selectedType, itemId);
-            itemTypeList.refresh();
+            createPhysicsItem(e.getX(), e.getY(), 0, selectedType, itemId, true);
 
-            if (!canPlaceMoreOfType(selectedType)) {
-                itemTypeList.getItems().remove(selectedType);
-                itemTypeList.getSelectionModel().clearSelection();
-            }
+            Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+            Item placed = new Item(selectedType, physicsPos.x, physicsPos.y, 0, itemId);
+            currentLevel.addItem(placed);
+
+            // Action mit Amount-Informationen erstellen
+            Action action = new Action(
+                    placed,
+                    "place",
+                    selectedType,
+                    currentAmount,
+                    currentAmount - 1
+            );
+
+            undoRedoController.addAction(action);
+            updateAllowedItemAmount(selectedType, currentAmount - 1);
+            updateEditorButtons();
         }
     }
+
+
+
 
     /**
-     * Determines whether more items of the specified type can be placed
-     * based on the allowed amount and the number of already placed items.
+     * Retrieves the current amount of items of a specified type.
      *
-     * @param type the type of item to check
-     * @return true if more items of the specified type can be placed, false otherwise
+     * @param type The type of item for which the amount is to be retrieved.
+     * @return The amount of items matching the specified type, or 0 if no matching items are found.
      */
-    private boolean canPlaceMoreOfType(ItemType type) {
-        int allowedToPlace = 0;
-        int alreadyPlaced = 0;
-
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            if (allowed.getType() == type) {
-                allowedToPlace = allowed.getAmount();
-                break;
+    private int getCurrentAmount(ItemType type) {
+        for (Item allowedItem : currentLevel.getAllowedItems()) {
+            if (allowedItem.getType() == type) {
+                return allowedItem.getAmount();
             }
         }
-
-        if (currentLevel.getItems() != null) {
-            for (Item item : currentLevel.getItems()) {
-                if (item.getType() == type) {
-                    alreadyPlaced++;
-                }
-            }
-        }
-
-        return alreadyPlaced < allowedToPlace;
+        return 0;
     }
+
 
     /**
      * Creates a user-placed item on the screen and updates the relevant systems.
@@ -593,12 +648,18 @@ public class LevelController extends SimulationController {
         createPhysicsItem(screenX, screenY, angle, type, itemId, true);
 
         Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(screenX, screenY, simulationCanvas.getHeight());
-        Item item = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
-        currentLevel.addItem(item);
-        Action action = new Action(item, "place");
+        Item placed = new Item(type, physicsPos.x, physicsPos.y, angle, itemId);
+        currentLevel.addItem(placed);
+
+        // Neue Action mit Amount-Informationen
+        int currentAmount = getCurrentAmount(type);
+        Action action = new Action(placed, "place", type, currentAmount, currentAmount - 1);
         undoRedoController.addAction(action);
         updateEditorButtons();
     }
+
+
+
 
     /**
      * Checks and handles the win condition of the current level and resets the simulation if necessary.
@@ -623,4 +684,7 @@ public class LevelController extends SimulationController {
         }
 
     }
+
+
+
 }
