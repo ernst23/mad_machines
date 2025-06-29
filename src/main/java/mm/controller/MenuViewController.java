@@ -1,28 +1,29 @@
 package mm.controller;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.transform.Rotate;
-import mm.config.PhysicsConfig;
 import mm.model.Item;
-import mm.model.ItemType;
 import mm.model.Level;
 import mm.model.LevelProgress;
 import mm.service.LevelService;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import mm.service.NavigationService;
 import mm.service.PathService;
 
 import java.io.File;
 
-import static mm.config.PhysicsConfig.*;
+import static mm.config.PhysicsConfig.PIXELS_PER_METER;
+import static mm.config.PhysicsConfig.getItemSize;
 
 /**
  * The {@code MenuViewController} class is responsible for managing the display and interactivity
@@ -56,17 +57,17 @@ public class MenuViewController {
 
     /**
      * Initializes the UI components and sets up the event handlers for menu functionality.
-     *
+     * <p>
      * This method is responsible for:
      * - Setting up the action handler for the themeButton to allow switching between texture packs,
-     *   updating the UI theme, and displaying the current pack number.
+     * updating the UI theme, and displaying the current pack number.
      * - Setting the initial theme based on the current texture pack.
      * - Configuring the exit button to terminate the application when clicked.
      * - Adding a sandbox button that navigates to the level editor when clicked.
      * - Dynamically loading level buttons by scanning for `.json` level files in the specified
-     *   LEVEL_FOLDER directory, creating UI nodes for each level, and adding them to the tilePane.
+     * LEVEL_FOLDER directory, creating UI nodes for each level, and adding them to the tilePane.
      * - Handling exceptions during level file loading and logging errors for missing or invalid files.
-     *
+     * <p>
      * This method is annotated with `@FXML` to link it with the corresponding JavaFX UI elements
      * in the FXML file.
      */
@@ -99,6 +100,20 @@ public class MenuViewController {
 
         LevelService levelService = new LevelService();
 
+        // Den "u" cheat zum freischalten aller Levels auch hier ermöglichen
+        Platform.runLater(() -> {
+            tilePane.getScene().setOnKeyPressed(e -> {
+                if (e.getCode() == KeyCode.U) {
+                    LevelProgress.getInstance().unlockAllLevels();
+                    System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
+                    // Seite neu laden durch Neuaufbau der Level-Buttons
+                    tilePane.getChildren().clear();
+                    initialize();
+                }
+            });
+        });
+
+
         //Level Button basierend auf den vorhandenen .json Dateien aus dem Level Ordner laden
         File folder = new File(LEVEL_FOLDER);
         if (folder.exists() && folder.isDirectory()) {
@@ -126,7 +141,7 @@ public class MenuViewController {
      * Creates a JavaFX Pane component for representing a level in the menu.
      * The pane includes a level preview, level name, and lock status.
      *
-     * @param level the Level object containing the data to be displayed on the Pane
+     * @param level     the Level object containing the data to be displayed on the Pane
      * @param levelName the name of the level to be displayed
      * @return a configured Pane instance containing visual representation of the level
      */
@@ -279,7 +294,7 @@ public class MenuViewController {
                 case BALLOON:
                 case LOG:
                 case BOWLING_BALL:
-                    double itemRadius = getItemSize(item.getType()).get(0)/2 * SCALE;
+                    double itemRadius = getItemSize(item.getType()).get(0) / 2 * SCALE;
                     double xPos2 = item.getX() * CELL_WIDTH;
                     double yPos2 = PREVIEW_HEIGHT - (item.getY() * CELL_HEIGHT) - (itemRadius * 2);
 
@@ -322,13 +337,13 @@ public class MenuViewController {
     /**
      * Updates the UI theme based on the current texture pack and applies a new background image
      * and theme button style accordingly.
-     *
+     * <p>
      * This method performs the following:
      * 1. Retrieves the path to the background image asset for the menu based on the current texture pack.
      * 2. Loads an image from the retrieved path and updates the menu's background image.
      * 3. Adjusts the text color of the theme button based on the current texture pack:
-     *    - Sets the text color to grey for texture pack 1.
-     *    - Sets the text color to white for all other texture packs.
+     * - Sets the text color to grey for texture pack 1.
+     * - Sets the text color to white for all other texture packs.
      */
     private void updateTheme() {
         String backgroundPath = pathService.getAssetPath("MenuBackground.png");
