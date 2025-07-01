@@ -50,9 +50,9 @@
                     </tooltip>
                 </Button>
                 <ToggleButton fx:id="deletionModeToggle"
-                              text="🗑"
-                              prefWidth="40" prefHeight="40"
-                              style="-fx-background-color:white; -fx-font-size:18;">
+                              text="🗑 delete"
+                              prefWidth="80" prefHeight="40"
+                              style="-fx-background-color:white; -fx-font-size:10;">
                     <tooltip>
                         <Tooltip text="Lösch-Modus"/>
                     </tooltip>
