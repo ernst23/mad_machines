@@ -274,4 +274,15 @@ public class Item {
         this.isMutable = isMutable;
     }
 
+    public Item clone() {
+        Item cloned = new Item(this.getType(), this.getX(), this.getY(), this.getAngle(), this.getId());
+        cloned.setMutable(this.isMutable());
+        return cloned;
+    }
+
+    public void setMutable(boolean mutable) {
+        this.isMutable = mutable;
+    }
+
+
 }

@@ -28,6 +28,7 @@ import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
@@ -54,6 +55,8 @@ public class LevelController extends SimulationController {
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
+    private List<Item> savedMutableItems = null;
+
 
     /**
      * Determines whether an undo action can be performed.
@@ -391,17 +394,55 @@ public class LevelController extends SimulationController {
      */
     @Override
     protected void resetSimulation() {
-        super.resetSimulation();
-        restStartTime = null;
+        stopSimulation();
+        initializeWorld();
+        dragLayer.getChildren().clear();
 
-        // 1) Level-Items und ListView neu laden
+        // Level neu laden (enthält die vorplatzierten Items)
         currentLevel.getItems().clear();
-        itemTypeList.getItems().clear();
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            itemTypeList.getItems().add(allowed.getType());
-        }
         loadLevel(currentLevelName);
+
+        // Wenn wir gespeicherte mutable Items haben, diese wiederherstellen
+        if (savedMutableItems != null) {
+            for (Item mutableItem : savedMutableItems) {
+                // Item zur Level-Liste hinzufügen
+                currentLevel.addItem(mutableItem);
+
+                // Physics-Item erstellen
+                createPhysicsItem(
+                        mutableItem.getX() * PIXELS_PER_METER,
+                        simulationCanvas.getHeight() - (mutableItem.getY() * PIXELS_PER_METER),
+                        mutableItem.getAngle(),
+                        mutableItem.getType(),
+                        mutableItem.getId(),
+                        true
+                );
+            }
+        }
+
+        // Inventar aktualisieren
+        itemTypeList.getItems().clear();
+        for (Item allowedItem : currentLevel.getAllowedItems()) {
+            // Zähle wie viele Items dieses Typs bereits platziert sind
+            long placedCount = (savedMutableItems != null) ?
+                    savedMutableItems.stream()
+                            .filter(item -> item.getType() == allowedItem.getType())
+                            .count() : 0;
+
+            // Wenn noch Items verfügbar sind, zum Inventar hinzufügen
+            if (allowedItem.getAmount() > placedCount) {
+                itemTypeList.getItems().add(allowedItem.getType());
+            }
+        }
+
+        // Button-States aktualisieren
+        updateEditorButtons();
+        deletionModeToggle.setSelected(false);
+
+        // Welt neu rendern
+        renderWorld();
     }
+
 
     /**
      * Configures and initializes the simulation timer for the level controller.
@@ -521,6 +562,26 @@ public class LevelController extends SimulationController {
     protected void toggleSimulation() {
         isSimulating = !isSimulating;
         if (isSimulating) {
+            // erstmal alle veränderbaren Items wegspeichern
+            savedMutableItems = new ArrayList<>();
+            for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+                if (PhysicsFactory.isMutable(body)) {
+                    Vec2 pos = body.getPosition();
+                    ItemType type = PhysicsFactory.getItemType(body);
+                    String id = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
+
+                    Item item = new Item(
+                            type,
+                            pos.x,
+                            pos.y,
+                            body.getAngle(),
+                            id
+                    );
+                    item.setMutable(true);
+                    savedMutableItems.add(item);
+                }
+            }
+
             simulationStartTime = System.currentTimeMillis();
             restStartTime = null;
             simulateButton.setText("Simulation (10s)");
