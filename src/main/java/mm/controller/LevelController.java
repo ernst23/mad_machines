@@ -7,17 +7,10 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.WritableImage;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.*;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.DragEvent;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.TransferMode;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
@@ -154,25 +147,25 @@ public class LevelController extends SimulationController {
                 float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
                 float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
                         PhysicsConfig.PIXELS_PER_METER);
+
                 ItemType type = PhysicsFactory.getItemType(body);
-                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type)) {
+                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
                     return;
                 }
 
+                // Dimensionen prüfen
+                List<Float> dims = PhysicsConfig.getItemSize(type);
+                float width = dims.get(0);
+                float height = dims.get(1);
+
                 // Erstelle Item mit alter Position für itemBefore
                 Vec2 oldPos = body.getPosition();
-                type = PhysicsFactory.getItemType(body);
-                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
-                float width = PhysicsConfig.getItemSize(type).get(0);
-                float height = PhysicsConfig.getItemSize(type).get(1);
+                String itemId = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
+                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), itemId);
 
                 if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
                     // Setze neue Position
-                    worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                    worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                            PhysicsConfig.PIXELS_PER_METER);
-
                     body.setTransform(new Vec2(worldX, worldY), body.getAngle());
                     body.setLinearVelocity(new Vec2(0, 0));
                     body.setAngularVelocity(0);
@@ -186,48 +179,46 @@ public class LevelController extends SimulationController {
 
                     event.setDropCompleted(true);
                     renderWorld(); // Aktualisiere die Anzeige sofort
-                }
+                } else {
+                    // Handling für neue Items aus dem Invebtar
 
-            }
-            Dragboard db = event.getDragboard();
-            boolean success = false;
+                    Dragboard db = event.getDragboard();
+                    boolean success = false;
 
-            if (db.hasString()) {
-                try {
-                    ItemType type = ItemType.valueOf(db.getString());
+                    if (db.hasString()) {
+                        try {
+                            type = ItemType.valueOf(db.getString());
 
-                    // Prüfen ob noch Items dieses Typs verfügbar sind
-                    for (Item allowed : currentLevel.getAllowedItems()) {
-                        if (allowed.getType() == type && allowed.getAmount() > 0) {
-                            // Position für das neue Item
-                            double x = event.getX();
-                            double y = event.getY();
-                            float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                            float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
-                            String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                            // Prüfen ob noch Items dieses Typs verfügbar sind
+                            for (Item allowed : currentLevel.getAllowedItems()) {
+                                if (allowed.getType() == type && allowed.getAmount() > 0) {
+                                    // Position für das neue Item
+                                    double x = event.getX();
+                                    double y = event.getY();
+                                    worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                                    worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
+                                    String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
 
-
-                            // Dimensionen prüfen
-                            List<Float> dims = PhysicsConfig.getItemSize(type);
-                            float width = dims.get(0);
-                            float height = dims.get(1);
-
-                            if (!isInNoPlaceZone(x, y, width, height)) {
-                                String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-                                createUserPlacedItem(x, y, 0, type, itemId);
-                                Item placed = new Item(type, worldX, worldY, 0, id);
-                                undoRedoController.addAction(new Action(placed, "place"));
-                                success = true;
+                                    if (!isInNoPlaceZone(x, y, width, height)) {
+                                        itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+                                        createUserPlacedItem(x, y, 0, type, itemId);
+                                        Item placed = new Item(type, worldX, worldY, 0, id);
+                                        undoRedoController.addAction(new Action(placed, "place"));
+                                        success = true;
+                                    }
+                                    break;
+                                }
                             }
-                            break;
+                        } catch (IllegalArgumentException e) {
+                            System.err.println("Ungültiger ItemType: " + db.getString());
                         }
+
                     }
-                } catch (IllegalArgumentException e) {
-                    System.err.println("Ungültiger ItemType: " + db.getString());
+                    updateEditorButtons();
+
+                    event.consume();
                 }
             }
-
-            event.consume();
         }
     }
 
@@ -258,7 +249,7 @@ public class LevelController extends SimulationController {
             simulationCanvas.setOnDragOver(this::handleDragOver);
             simulationCanvas.setOnDragDropped(this::handleDragDropped);
 
-    } catch (Exception e) {
+        } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
         }
@@ -319,46 +310,46 @@ public class LevelController extends SimulationController {
         itemTypeList.setItems(itemChoices);
 
         itemTypeList.setCellFactory(listView -> {
-    ListCell<ItemType> cell = new ListCell<ItemType>() {
+            ListCell<ItemType> cell = new ListCell<ItemType>() {
 
-        @Override
-        protected void updateItem(ItemType itemType, boolean empty) {
-            super.updateItem(itemType, empty);
+                @Override
+                protected void updateItem(ItemType itemType, boolean empty) {
+                    super.updateItem(itemType, empty);
 
-            if (empty || itemType == null) {
-                setGraphic(null);
-                setText(null);
-            } else {
-                Image image = TextureService.getImageOrNull(itemType);
-                if (image != null) {
-                    ImageView imageView = new ImageView(image);
-                    imageView.setFitWidth(50);
-                    imageView.setFitHeight(50);
-                    imageView.setPreserveRatio(true);
-                    setGraphic(imageView);
+                    if (empty || itemType == null) {
+                        setGraphic(null);
+                        setText(null);
+                    } else {
+                        Image image = TextureService.getImageOrNull(itemType);
+                        if (image != null) {
+                            ImageView imageView = new ImageView(image);
+                            imageView.setFitWidth(50);
+                            imageView.setFitHeight(50);
+                            imageView.setPreserveRatio(true);
+                            setGraphic(imageView);
 
-                    // Zeige Amount neben dem Bild an
-                    for (Item allowedItem : currentLevel.getAllowedItems()) {
-                        if (allowedItem.getType() == itemType) {
-                            setText(" " + allowedItem.getAmount());
-                            break;
-                        }
-                    }
-                } else {
-                    setGraphic(null);
-                    for (Item allowedItem : currentLevel.getAllowedItems()) {
-                        if (allowedItem.getType() == itemType) {
-                            setText(itemType.name() + " " + allowedItem.getAmount());
-                            break;
+                            // Zeige Amount neben dem Bild an
+                            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                                if (allowedItem.getType() == itemType) {
+                                    setText(" " + allowedItem.getAmount());
+                                    break;
+                                }
+                            }
+                        } else {
+                            setGraphic(null);
+                            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                                if (allowedItem.getType() == itemType) {
+                                    setText(itemType.name() + " " + allowedItem.getAmount());
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
-    };
-    dragAndDropController.setupDragDetection(cell);
-    return cell;
-});
+            };
+            dragAndDropController.setupDragDetection(cell);
+            return cell;
+        });
     }
 
 
@@ -714,7 +705,7 @@ public class LevelController extends SimulationController {
             );
 
             // Prüfe, ob der Platz frei ist
-            if (!PhysicsFactory.isSpaceFree(physicsPos.x, physicsPos.y, selectedType)) {
+            if (!PhysicsFactory.isSpaceFree(physicsPos.x, physicsPos.y, selectedType, null)) {
                 System.out.println("Hier ist kein Platz für dieses Objekt.");
                 return;
             }

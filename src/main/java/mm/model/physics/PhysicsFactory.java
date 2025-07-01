@@ -513,7 +513,8 @@ public class PhysicsFactory {
      * @param type Typ des zu platzierenden Objekts
      * @return true wenn der Platz frei ist, false wenn bereits ein Objekt dort ist
      */
-    public static boolean isSpaceFree(float x, float y, ItemType type) {
+    public static boolean isSpaceFree(float x, float y, ItemType type, Body excludeBody
+    ) {
         // Ignoriere Zonen bei der Kollisionsprüfung
         if (type == ItemType.WIN_ZONE || type == ItemType.NO_PLACE_ZONE) {
             return true;
@@ -529,6 +530,11 @@ public class PhysicsFactory {
 
         // Überprüfe alle Körper in der Welt
         for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            // Überspringe den ausgeschlossenen Body (das gezogene Objekt)
+            if (body == excludeBody) {
+                continue;
+            }
+
             if (body.getUserData() != null) {
                 Vec2 bodyPos = body.getPosition();
                 ItemType bodyType = getItemType(body);
@@ -554,4 +560,9 @@ public class PhysicsFactory {
 
         return true;
     }
+
+    public static boolean isSpaceFree(float x, float y, ItemType type) {
+        return isSpaceFree(x, y, type, null);
+    }
+
 }

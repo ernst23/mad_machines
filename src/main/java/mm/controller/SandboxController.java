@@ -53,6 +53,7 @@ public class SandboxController extends SimulationController {
     private NavigationService navigationService;
     private LevelService levelService;
     private DragAndDropController dragAndDropController;
+
     /**
      * Determines if an undo action can be performed.
      *
@@ -141,7 +142,7 @@ public class SandboxController extends SimulationController {
 
                 // Prüfe, ob der Zielplatz frei ist
                 ItemType type = PhysicsFactory.getItemType(body);
-                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type)) {
+                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
                     return;
                 }
@@ -180,6 +181,13 @@ public class SandboxController extends SimulationController {
                             PhysicsConfig.PIXELS_PER_METER);
                     String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
                     ItemType type = ItemType.valueOf(db.getString());
+
+                    // Prüfe ob Platz frei ist für neues Item
+                    if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, null)) {
+                        System.out.println("Hier ist kein Platz für dieses Objekt.");
+                        return;
+                    }
+
                     createPhysicsItem(x, y, 0, type, id, true);
                     Item placed = new Item(type, worldX, worldY, 0, id);
                     undoRedoController.addAction(new Action(placed, "place"));
