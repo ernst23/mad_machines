@@ -876,8 +876,8 @@ public abstract class SimulationController {
         // Größe des Overlays basierend auf dem Body-Typ
         ItemType type = PhysicsFactory.getItemType(body);
         List<Float> dimensions = PhysicsConfig.getItemSize(type);
-        double width = dimensions.get(0) * PhysicsConfig.PIXELS_PER_METER;
-        double height = dimensions.get(1) * PhysicsConfig.PIXELS_PER_METER;
+        double width = dimensions.get(0);
+        double height = dimensions.get(1);
 
         TransparentOverlay overlay = new TransparentOverlay(body, width, height);
         overlay.setController(this);

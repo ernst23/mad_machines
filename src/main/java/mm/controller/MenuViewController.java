@@ -91,7 +91,7 @@ public class MenuViewController {
         Label nameLabel = new Label("Sandbox");
         nameLabel.setTextFill(Color.WHITE);
         nameLabel.setFont(new Font("Roboto", 24));
-        editorPane.setStyle("-fx-background-color: lightblue;");
+        editorPane.setStyle("-fx-background-color: lightblue; -fx-border-color: darkblue; -fx-border-width: 4px;");
         editorPane.setCenter(nameLabel);
         editorPane.setOnMouseClicked(e -> {
             navigationService.showLevelEditor();
@@ -211,7 +211,7 @@ public class MenuViewController {
 
         Pane pane = new Pane();
         pane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
-        pane.setStyle("-fx-background-color: lightblue;"); // Optional: hellblauer Hintergrund
+        pane.setStyle("-fx-background-color: lightblue; -fx-border-color: darkblue; -fx-border-width: 4px;"); // Optional: hellblauer Hintergrund
 
         for (Item item : level.getItems()) {
             //Mittelpunkt der Zellen
