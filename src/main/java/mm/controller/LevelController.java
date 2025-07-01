@@ -697,6 +697,46 @@ public class LevelController extends SimulationController {
         }
     }
 
+    @Override
+    protected void onDelete(MouseEvent e) {
+        if (isSimulating) return;
+
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
+                e.getX(), e.getY(), simulationCanvas.getHeight()
+        );
+        Body b = findBodyAtPoint(wp);
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
+
+        Vec2 p = b.getPosition();
+        ItemType type = PhysicsFactory.getItemType(b);
+
+        // Hole den aktuellen Amount für diesen ItemType
+        int currentAmount = getCurrentAmount(type);
+
+        Item del = new Item(
+                type,
+                p.x, p.y, b.getAngle(),
+                b.getUserData().toString()
+        );
+
+        // Erstelle Action mit Amount-Information
+        Action action = new Action(
+                del,
+                "remove",
+                type,
+                currentAmount,      // alter Amount
+                currentAmount + 1   // neuer Amount nach dem Löschen
+        );
+
+        undoRedoController.addAction(action);
+        removePhysicsItem(p.x, p.y);
+
+        // Aktualisiere die Anzeige der verfügbaren Items
+        updateAllowedItemAmount(type, currentAmount + 1);
+
+        updateEditorButtons();
+    }
+
 
     /**
      * Retrieves the current amount of items of a specified type.
