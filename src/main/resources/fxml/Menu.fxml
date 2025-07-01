@@ -12,7 +12,7 @@
     </ImageView>
 
     <ScrollPane fx:id="scrollPane" fitToWidth="true" layoutX="160.0" layoutY="220.0" prefHeight="283.0" prefViewportHeight="400" prefWidth="600" VBox.vgrow="ALWAYS">
-        <TilePane fx:id="tilePane" hgap="10" prefColumns="3" style="-fx-padding: 10;" vgap="10">
+        <TilePane fx:id="tilePane" hgap="10" prefColumns="3" style="-fx-padding: 10; -fx-background-color: transparent;" vgap="10">
         </TilePane>
     </ScrollPane>
 
