@@ -48,7 +48,7 @@ public class SandboxController extends SimulationController {
     @FXML
     private Button loadButton;
     @FXML
-    private ListView<ItemType> itemTypeList; // the list of user-placeable items
+    ListView<ItemType> itemTypeList; // the list of user-placeable items
 
     private NavigationService navigationService;
     private LevelService levelService;

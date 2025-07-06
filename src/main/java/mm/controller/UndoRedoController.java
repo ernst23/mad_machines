@@ -18,7 +18,7 @@ public class UndoRedoController {
     private List<Action> actions;
     private int pointer = 0;
     private SimulationController Controller;
-    private Level currentLevel;
+    Level currentLevel;
     private LevelController levelController;
 
     /**
@@ -37,6 +37,17 @@ public class UndoRedoController {
         }
         actions.add(action);
         pointer++;
+    }
+
+    /**
+     * Retrieves the list of actions managed by the UndoRedoController.
+     * These actions represent the operations performed, which can be undone or redone,
+     * including details about the type of operation and the items involved.
+     *
+     * @return a list of actions representing the recorded operations in the controller
+     */
+    public List<Action> getActions() {
+        return actions;
     }
 
     /**
@@ -279,6 +290,10 @@ public class UndoRedoController {
         this.pointer = size;
     }
 
+    public int getPointer() {
+        return pointer;
+    }
+
 
     /**
      * Sets the current level for the controller.
@@ -291,10 +306,4 @@ public class UndoRedoController {
     public void setCurrentLevel(Level level) {
         this.currentLevel = level;
     }
-
-
-
-
-
-
 }

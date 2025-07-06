@@ -60,8 +60,15 @@ public class PhysicsRenderer {
             width = size.get(0);
             height = size.get(1);
 
-            // Zeichne das Bild zentriert
-            gc.drawImage(img, -width / 2, -height / 2, width, height);
+
+            if(type == ItemType.BUCKET){
+                // Zeichne das Bild zentriert mit 12 Pixel offset auf der Y-Achse
+                gc.drawImage(img, -width / 2, -height / 2 -12, width, height);
+            } else {
+                // Zeichne das Bild zentriert
+                gc.drawImage(img, -width / 2, -height / 2, width, height);
+            }
+
 
         } else {
             // Kein Bild vorhanden – fallback auf bestehende Zeichenmethoden
