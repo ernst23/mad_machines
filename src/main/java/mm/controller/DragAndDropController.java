@@ -1,11 +1,12 @@
 package mm.controller;
 
-import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.*;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.model.physics.PhysicsFactory;
@@ -28,12 +29,12 @@ public class DragAndDropController {
     /**
      * Enables a drag-and-drop mechanism for the specified {@code TransparentOverlay} object,
      * allowing it to handle draggable interactions for the associated {@code Body}.
-     *
+     * <p>
      * The implementation includes event handlers for drag detection, visual feedback,
      * drag-over, and drag completion. It allows only mutable physics bodies to be made draggable.
      *
      * @param overlay the TransparentOverlay instance to which drag-and-drop functionality is to be added
-     * @param body the physics body associated with the overlay, determining if it is draggable
+     * @param body    the physics body associated with the overlay, determining if it is draggable
      */
     public void makeDraggable(TransparentOverlay overlay, Body body) {
         //make only mutable bodies draggable
@@ -58,13 +59,13 @@ public class DragAndDropController {
                 imageView.setFitWidth(size.get(0));
                 imageView.setFitHeight(size.get(1));
                 WritableImage snapshot = imageView.snapshot(null, null);
-                db.setDragView(snapshot, snapshot.getWidth()/2, snapshot.getHeight()/2);
+                db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
             }
 
             ClipboardContent content = new ClipboardContent();
-            content.putString("dragging");
+            content.putString(itemType.toString());
             db.setContent(content);
-            
+
             event.consume();
         });
 
@@ -86,7 +87,7 @@ public class DragAndDropController {
 
     /**
      * Configures drag detection and handling for a given {@code ListCell} containing items of type {@code ItemType}.
-     *
+     * <p>
      * This method sets up the behavior such that when a drag operation is initiated on the cell, the associated
      * item is prepared for dragging. It manages the creation of a {@code Dragboard}, populates it with the
      * item's data, and sets a visual representation for the drag operation using the item's dimensions and
@@ -112,7 +113,7 @@ public class DragAndDropController {
                 imageView.setFitWidth(size.get(0));
                 imageView.setFitHeight(size.get(1));
                 WritableImage snapshot = imageView.snapshot(null, null);
-                db.setDragView(snapshot, snapshot.getWidth()/2, snapshot.getHeight()/2);
+                db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
             }
 
             event.consume();

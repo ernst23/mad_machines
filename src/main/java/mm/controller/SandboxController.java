@@ -30,10 +30,10 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  * This controller provides functionalities for placing, moving, deleting, and managing
  * user-defined items within the simulation environment. It extends the `SimulationController`
  * class to reuse base simulation functionalities while adding sandbox-specific features.
- *
+ * <p>
  * This class integrates a level management system for saving and loading simulation states,
  * supports undo/redo actions, and manages the lifecycle of simulation items.
- *
+ * <p>
  * Features:
  * - Handles user interactions such as placing and moving items in the simulation.
  * - Integrates drag-and-drop support for item manipulation.
@@ -53,6 +53,7 @@ public class SandboxController extends SimulationController {
     private NavigationService navigationService;
     private LevelService levelService;
     private DragAndDropController dragAndDropController;
+
     /**
      * Determines if an undo action can be performed.
      *
@@ -97,7 +98,7 @@ public class SandboxController extends SimulationController {
 
     /**
      * Handles the back navigation logic for the controller.
-     *
+     * <p>
      * This method is invoked when the back action is triggered and delegates
      * the navigation request to the {@code navigationService} to display the menu.
      */
@@ -135,14 +136,24 @@ public class SandboxController extends SimulationController {
                 TransparentOverlay overlay = (TransparentOverlay) source;
                 Body body = overlay.getBody();
 
+                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                        PhysicsConfig.PIXELS_PER_METER);
+
+                // Prüfe, ob der Zielplatz frei ist
+                ItemType type = PhysicsFactory.getItemType(body);
+                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
+                    System.out.println("Hier ist kein Platz für dieses Objekt.");
+                    return;
+                }
+
                 // Erstelle Item mit alter Position für itemBefore
                 Vec2 oldPos = body.getPosition();
-                ItemType type = PhysicsFactory.getItemType(body);
                 Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
 
                 // Setze neue Position
-                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
                         PhysicsConfig.PIXELS_PER_METER);
 
                 body.setTransform(new Vec2(worldX, worldY), body.getAngle());
@@ -170,6 +181,13 @@ public class SandboxController extends SimulationController {
                             PhysicsConfig.PIXELS_PER_METER);
                     String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
                     ItemType type = ItemType.valueOf(db.getString());
+
+                    // Prüfe ob Platz frei ist für neues Item
+                    if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, null)) {
+                        System.out.println("Hier ist kein Platz für dieses Objekt.");
+                        return;
+                    }
+
                     createPhysicsItem(x, y, 0, type, id, true);
                     Item placed = new Item(type, worldX, worldY, 0, id);
                     undoRedoController.addAction(new Action(placed, "place"));
@@ -185,14 +203,15 @@ public class SandboxController extends SimulationController {
 
     /**
      * Initializes the controller and its associated components.
-     *
+     * <p>
      * This method is invoked automatically after the FXML elements of the controller
      * have been loaded by the JavaFX framework. It ensures that the necessary services
      * and components are properly set up and prepared for use. The initialization
      * logic includes the following:
-     *
+     * <p>
      * - Instantiation and configuration of the {@code LevelService} and {@code UndoRedoController}.
-     * - Setting up the undo/redo mechanism*/
+     * - Setting up the undo/redo mechanism
+     */
     @FXML
     private void initialize() {
         try {
@@ -215,16 +234,16 @@ public class SandboxController extends SimulationController {
 
     /**
      * Configures additional editor controls specific to the sandbox editor.
-     *
+     * <p>
      * This method adds event handlers to handle save and load operations for
      * the editor. It extends the functionality provided by the base class's
      * {@code initializeEditorControls()} method, ensuring that Save and Load
      * button actions are properly set up.
-     *
+     * <p>
      * The setup includes:
      * - Assigning a handler to the "Save" button to invoke the level save dialog.
      * - Assigning a handler to the "Load" button to display the level load dialog.
-     *
+     * <p>
      * This ensures that users can efficiently save the current editor state or
      * load an existing level within the sandbox editor environment.
      */
@@ -237,12 +256,12 @@ public class SandboxController extends SimulationController {
 
     /**
      * Initializes the item types in the controller.
-     *
+     * <p>
      * This method populates the itemTypeList with all available {@link ItemType} values.
      * It uses the {@code getItems()} method to retrieve the list and adds all items from
      * the {@link ItemType} enumeration. After populating the list, the first item in the
      * list is automatically selected by invoking {@code selectFirst()} on the selection model.
-     *
+     * <p>
      * This ensures that the item type list is pre-filled with all item types and is
      * ready for user interaction with a default selection enabled.
      */
@@ -284,14 +303,14 @@ public class SandboxController extends SimulationController {
 
     /**
      * Toggles the simulation state between active and inactive.
-     *
+     * <p>
      * This method overrides the base `toggleSimulation()` to provide specific
      * behavior for the sandbox controller. The simulation state is toggled,
      * including starting or stopping the game loop and enabling or disabling
      * certain controls, as implemented in the superclass. Additionally, this
      * method updates the text label of the simulation button to reflect the
      * current state: "Simulate" when inactive or "Pause" when active.
-     *
+     * <p>
      * The superclass functionality manages the core simulation state logic,
      * such as running or pausing game-related processes and disabling certain
      * controls (e.g., undo, redo, and deletion mode). This extension ensures
@@ -306,19 +325,19 @@ public class SandboxController extends SimulationController {
 
     /**
      * Resets the simulation and updates the sandbox controller state.
-     *
+     * <p>
      * This method overrides the base reset logic of the simulation to include
      * sandbox-specific functionality. It performs the following:
-     *
+     * <p>
      * - Delegates core reset functionality to the superclass implementation,
-     *   including stopping ongoing simulations, reinitializing the simulation
-     *   world, and clearing the undo/redo history.
+     * including stopping ongoing simulations, reinitializing the simulation
+     * world, and clearing the undo/redo history.
      * - Resets the simulation button text to "Simulate" for consistency in the UI.
      * - Clears the item type list to remove existing entries, ensuring a fresh
-     *   state.
+     * state.
      * - Reinitializes the item types to populate the list with available items and
-     *   selects the default option for user interaction.
-     *
+     * selects the default option for user interaction.
+     * <p>
      * This ensures that the simulation is fully reset to its initial state, both
      * functionally and visually, while preparing the sandbox controller for new
      * user interactions.
@@ -354,6 +373,13 @@ public class SandboxController extends SimulationController {
             Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(
                     e.getX(), e.getY(), simulationCanvas.getHeight()
             );
+
+            // Prüfe, ob der Platz frei ist
+            if (!PhysicsFactory.isSpaceFree(phys.x, phys.y, type)) {
+                System.out.println("Hier ist kein Platz für dieses Objekt.");
+                return;
+            }
+
             String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
             createPhysicsItem(e.getX(), e.getY(), 0, type, id, true);
             Item placed = new Item(type, phys.x, phys.y, 0, id);
@@ -364,23 +390,23 @@ public class SandboxController extends SimulationController {
 
     /**
      * Displays a dialog prompting the user to input a name for saving the current level.
-     *
+     * <p>
      * This method opens a {@code TextInputDialog} where the user can enter the desired level name.
      * Once a valid name is provided and confirmed, it attempts to save the level using the
      * {@code LevelService}. If an error occurs during the saving process, an error message is
      * printed to the standard error stream.
-     *
+     * <p>
      * The dialog includes the following:
      * - A title: "Level speichern" (Save Level).
      * - A header prompting the user: "Geben Sie einen Namen für das Level ein" (Enter a name for the level).
      * - A content text: "Level-Name:" (Level name).
-     *
+     * <p>
      * Common flow:
      * 1. Displays the dialog and waits for user input.
      * 2. If the user confirms, the provided name is passed to the {@code saveLevel} method
-     *    along with the current world state.
+     * along with the current world state.
      * 3. Errors that occur during the save operation are caught and logged.
-     *
+     * <p>
      * The saved level data typically includes necessary details for restoring the current state
      * of the sandbox.
      */
@@ -407,27 +433,27 @@ public class SandboxController extends SimulationController {
      * The user is prompted to select one of the level names from the dialog to load.
      * If a level is selected, the corresponding level is loaded, and its items are rendered
      * in the simulation.
-     *
+     * <p>
      * Behavior:
      * - If no levels are available, an appropriate message is printed to the console and the dialog does not appear.
      * - The dialog allows the user to select a level and confirm the choice or cancel the operation.
      * - Upon confirming a selection, the level's data is loaded and rendered in the simulation view.
      * - In case of any errors during level loading, an error message is logged to the console.
-     *
+     * <p>
      * Steps:
      * - Initializes a new instance of LevelService to fetch a fresh list of levels.
      * - Creates and configures a dialog with available levels shown in a ListView.
      * - Attaches functionality to process the selected level when the user confirms their choice.
      * - Clears the current simulation and loads the selected level content, rendering items accordingly.
-     *
+     * <p>
      * Dependencies:
      * - LevelService for accessing the levels.
      * - Dialog and ListView components for user interaction.
      * - PIXELS_PER_METER constant for rendering calculations.
-     *
+     * <p>
      * Exceptions:
      * - Handles and logs exceptions that may occur during the level loading process.
-     *
+     * <p>
      * Preconditions:
      * - The method assumes the simulation canvas and related components are properly initialized.
      */

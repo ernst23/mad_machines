@@ -8,13 +8,15 @@ import org.jbox2d.collision.shapes.PolygonShape;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.*;
 
+import java.util.List;
+
 
 /**
  * The PhysicsFactory class is responsible for creating various types of physical bodies within a given physics world.
  * It provides methods to generate predefined objects such as planks, balls, zones, and other shapes needed in a physics simulation.
  */
 public class PhysicsFactory {
-    private World world;
+    private static World world;
 
     /**
      * Instantiates a new Physics factory.
@@ -384,7 +386,7 @@ public class PhysicsFactory {
      * rectangular shape and is configured as a sensor, allowing it to detect interactions without
      * causing physical collisions. The zone can optionally represent a win area.
      *
-     * @param bodyDef the BodyDef object specifying the initial properties of the zone, such as its type and position
+     * @param bodyDef   the BodyDef object specifying the initial properties of the zone, such as its type and position
      * @param isWinZone a boolean indicating if the zone represents a win zone (true) or a regular zone (false)
      * @return the created Body object representing the zone
      */
@@ -502,4 +504,65 @@ public class PhysicsFactory {
             world.destroyBody(body);
         }
     }
+
+    /**
+     * Prüft, ob an der angegebenen Position genügend Platz für ein neues Objekt des angegebenen Typs ist.
+     *
+     * @param x    X-Koordinate der zu prüfenden Position
+     * @param y    Y-Koordinate der zu prüfenden Position
+     * @param type Typ des zu platzierenden Objekts
+     * @return true wenn der Platz frei ist, false wenn bereits ein Objekt dort ist
+     */
+    public static boolean isSpaceFree(float x, float y, ItemType type, Body excludeBody
+    ) {
+        // Ignoriere Zonen bei der Kollisionsprüfung
+        if (type == ItemType.WIN_ZONE || type == ItemType.NO_PLACE_ZONE) {
+            return true;
+        }
+
+        // Hole die tatsächliche Größe des Objekts
+        List<Float> dims = PhysicsConfig.getItemSize(type);
+        float width = dims.get(0) / PhysicsConfig.PIXELS_PER_METER;
+        float height = dims.get(1) / PhysicsConfig.PIXELS_PER_METER;
+
+        // Minimale Toleranz (1mm)
+        float tolerance = 0.001f;
+
+        // Überprüfe alle Körper in der Welt
+        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            // Überspringe den ausgeschlossenen Body (das gezogene Objekt)
+            if (body == excludeBody) {
+                continue;
+            }
+
+            if (body.getUserData() != null) {
+                Vec2 bodyPos = body.getPosition();
+                ItemType bodyType = getItemType(body);
+
+                // Ignoriere Zonen
+                if (bodyType == ItemType.WIN_ZONE || bodyType == ItemType.NO_PLACE_ZONE) {
+                    continue;
+                }
+
+                List<Float> bodyDims = PhysicsConfig.getItemSize(bodyType);
+                float bodyWidth = bodyDims.get(0) / PhysicsConfig.PIXELS_PER_METER;
+                float bodyHeight = bodyDims.get(1) / PhysicsConfig.PIXELS_PER_METER;
+
+                // Überprüfe Überlappung mit Toleranz
+                boolean xOverlap = Math.abs(x - bodyPos.x) < (width + bodyWidth) / 2 + tolerance;
+                boolean yOverlap = Math.abs(y - bodyPos.y) < (height + bodyHeight) / 2 + tolerance;
+
+                if (xOverlap && yOverlap) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public static boolean isSpaceFree(float x, float y, ItemType type) {
+        return isSpaceFree(x, y, type, null);
+    }
+
 }

@@ -1,7 +1,9 @@
 package mm.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 /**
  * The Item class represents an object that can exist in a game level with specific
@@ -9,20 +11,31 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Items are defined by their type and behavior, and they can be configured
  * with additional properties for use in a game logic.
  */
+@JsonPropertyOrder({
+        "type",
+        "targetId",
+        "id",
+        "x",
+        "y",
+        "angle",
+        "isMutable",
+        "amount"
+})
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public class Item {
-    private float x;
-    private float y;
-    private double angle;     // Neue Property für die Rotation
     @JsonProperty("type")
     private ItemType type;
     private String id;
-    private int amount;       // Für allowedItems (vom User platzierbar)
+    private float x;
+    private float y;
+    private double angle;     // Neue Property für die Rotation
     @JsonProperty("isMutable")
     private boolean isMutable = true; // Standardmäßig modifizierbar
     @JsonIgnore
     private Float width;
     @JsonIgnore
     private Float height;
+    private int amount;       // Für allowedItems (vom User platzierbar)
     private String targetId;  // Nur für WIN_ZONE
 
     /**
@@ -62,12 +75,12 @@ public class Item {
     /**
      * Constructs a new Item object with the specified parameters, including a target identifier.
      *
-     * @param type      the type of the item, represented as an ItemType enum
-     * @param x         the x-coordinate position of the item
-     * @param y         the y-coordinate position of the item
-     * @param angle     the rotational angle of the item, in degrees
-     * @param id        the unique identifier for the item
-     * @param targetId  the identifier of the target associated with the item
+     * @param type     the type of the item, represented as an ItemType enum
+     * @param x        the x-coordinate position of the item
+     * @param y        the y-coordinate position of the item
+     * @param angle    the rotational angle of the item, in degrees
+     * @param id       the unique identifier for the item
+     * @param targetId the identifier of the target associated with the item
      */
     public Item(ItemType type, float x, float y, double angle, String id, String targetId) {
         this(type, x, y, angle, id);
@@ -260,5 +273,16 @@ public class Item {
     public void setIsMutable(boolean isMutable) {
         this.isMutable = isMutable;
     }
+
+    public Item clone() {
+        Item cloned = new Item(this.getType(), this.getX(), this.getY(), this.getAngle(), this.getId());
+        cloned.setMutable(this.isMutable());
+        return cloned;
+    }
+
+    public void setMutable(boolean mutable) {
+        this.isMutable = mutable;
+    }
+
 
 }

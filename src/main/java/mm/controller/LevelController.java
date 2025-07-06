@@ -7,10 +7,9 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.WritableImage;
-import javafx.scene.input.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.*;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
@@ -22,12 +21,12 @@ import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
-import mm.view.renderer.TransparentOverlay;
 import mm.service.TextureService;
+import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
-
+import java.util.ArrayList;
 import java.util.List;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
@@ -58,6 +57,8 @@ public class LevelController extends SimulationController {
     private long simulationStartTime;
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
+    private List<Item> savedMutableItems = null;
+
 
     /**
      * Determines whether an undo action can be performed.
@@ -142,19 +143,29 @@ public class LevelController extends SimulationController {
                 TransparentOverlay overlay = (TransparentOverlay) source;
                 Body body = overlay.getBody();
 
+                // Prüfe ob Zielposition frei ist
+                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                        PhysicsConfig.PIXELS_PER_METER);
+
+                ItemType type = PhysicsFactory.getItemType(body);
+                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
+                    System.out.println("Hier ist kein Platz für dieses Objekt.");
+                    return;
+                }
+
+                // Dimensionen prüfen
+                List<Float> dims = PhysicsConfig.getItemSize(type);
+                float width = dims.get(0);
+                float height = dims.get(1);
+
                 // Erstelle Item mit alter Position für itemBefore
                 Vec2 oldPos = body.getPosition();
-                ItemType type = PhysicsFactory.getItemType(body);
-                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
-                float width = PhysicsConfig.getItemSize(type).get(0);
-                float height = PhysicsConfig.getItemSize(type).get(1);
+                String itemId = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
+                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), itemId);
 
                 if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
                     // Setze neue Position
-                    float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                    float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                            PhysicsConfig.PIXELS_PER_METER);
-
                     body.setTransform(new Vec2(worldX, worldY), body.getAngle());
                     body.setLinearVelocity(new Vec2(0, 0));
                     body.setAngularVelocity(0);
@@ -168,48 +179,46 @@ public class LevelController extends SimulationController {
 
                     event.setDropCompleted(true);
                     renderWorld(); // Aktualisiere die Anzeige sofort
-                }
+                } else {
+                    // Handling für neue Items aus dem Invebtar
 
-            }
-            Dragboard db = event.getDragboard();
-            boolean success = false;
+                    Dragboard db = event.getDragboard();
+                    boolean success = false;
 
-            if (db.hasString()) {
-                try {
-                    ItemType type = ItemType.valueOf(db.getString());
+                    if (db.hasString()) {
+                        try {
+                            type = ItemType.valueOf(db.getString());
 
-                    // Prüfen ob noch Items dieses Typs verfügbar sind
-                    for (Item allowed : currentLevel.getAllowedItems()) {
-                        if (allowed.getType() == type && allowed.getAmount() > 0) {
-                            // Position für das neue Item
-                            double x = event.getX();
-                            double y = event.getY();
-                            float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                            float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
-                            String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                            // Prüfen ob noch Items dieses Typs verfügbar sind
+                            for (Item allowed : currentLevel.getAllowedItems()) {
+                                if (allowed.getType() == type && allowed.getAmount() > 0) {
+                                    // Position für das neue Item
+                                    double x = event.getX();
+                                    double y = event.getY();
+                                    worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+                                    worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
+                                    String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
 
-
-                            // Dimensionen prüfen
-                            List<Float> dims = PhysicsConfig.getItemSize(type);
-                            float width = dims.get(0);
-                            float height = dims.get(1);
-
-                            if (!isInNoPlaceZone(x, y, width, height)) {
-                                String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-                                createUserPlacedItem(x, y, 0, type, itemId);
-                                Item placed = new Item(type, worldX, worldY, 0, id);
-                                undoRedoController.addAction(new Action(placed, "place"));
-                                success = true;
+                                    if (!isInNoPlaceZone(x, y, width, height)) {
+                                        itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+                                        createUserPlacedItem(x, y, 0, type, itemId);
+                                        Item placed = new Item(type, worldX, worldY, 0, id);
+                                        undoRedoController.addAction(new Action(placed, "place"));
+                                        success = true;
+                                    }
+                                    break;
+                                }
                             }
-                            break;
+                        } catch (IllegalArgumentException e) {
+                            System.err.println("Ungültiger ItemType: " + db.getString());
                         }
+
                     }
-                } catch (IllegalArgumentException e) {
-                    System.err.println("Ungültiger ItemType: " + db.getString());
+                    updateEditorButtons();
+
+                    event.consume();
                 }
             }
-
-            event.consume();
         }
     }
 
@@ -221,7 +230,7 @@ public class LevelController extends SimulationController {
      * UndoRedoController, and others are instantiated and configured within this method.
      * Additionally, the method initializes the simulation, editor controls,
      * and the simulation timer to prepare the application for use.
-     *
+     * <p>
      * Exceptions that occur during initialization are caught and logged to the console.
      */
     @FXML
@@ -240,7 +249,7 @@ public class LevelController extends SimulationController {
             simulationCanvas.setOnDragOver(this::handleDragOver);
             simulationCanvas.setOnDragDropped(this::handleDragDropped);
 
-    } catch (Exception e) {
+        } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
         }
@@ -254,7 +263,7 @@ public class LevelController extends SimulationController {
      * 2. Retrieves and loads the level data using the level service.
      * 3. Initializes the list of allowed items for the level.
      * 4. Creates the pre-configured level items within the simulation environment.
-     *
+     * <p>
      * If an exception occurs during the process, it logs an error message to the console along with the exception stack trace.
      *
      * @param levelName the name of the level to be loaded, which corresponds to a predefined level file.
@@ -279,16 +288,16 @@ public class LevelController extends SimulationController {
      * with the item types allowed in the level. The method sets up the associated ListView
      * with item-specific visuals and additional information (e.g., amount) displayed next to
      * each item.
-     *
+     * <p>
      * Key actions performed:
      * 1. Collects all allowed item types from the current level.
      * 2. Populates an ObservableList with the collected item types.
      * 3. Sets the ObservableList as the data source for the ListView.
      * 4. Configures a custom ListCell factory for the ListView to:
-     *    - Display an image associated with the item type (if available).
-     *    - Show the amount of each item next to its visual representation.
-     *    - Handle cases where no image is available by displaying the item type name and its amount.
-     *
+     * - Display an image associated with the item type (if available).
+     * - Show the amount of each item next to its visual representation.
+     * - Handle cases where no image is available by displaying the item type name and its amount.
+     * <p>
      * This method assumes that each item allowed in the level has a valid item type, and optionally
      * an image representation retrievable via a texture service.
      */
@@ -301,55 +310,54 @@ public class LevelController extends SimulationController {
         itemTypeList.setItems(itemChoices);
 
         itemTypeList.setCellFactory(listView -> {
-    ListCell<ItemType> cell = new ListCell<ItemType>() {
+            ListCell<ItemType> cell = new ListCell<ItemType>() {
 
-        @Override
-        protected void updateItem(ItemType itemType, boolean empty) {
-            super.updateItem(itemType, empty);
+                @Override
+                protected void updateItem(ItemType itemType, boolean empty) {
+                    super.updateItem(itemType, empty);
 
-            if (empty || itemType == null) {
-                setGraphic(null);
-                setText(null);
-            } else {
-                Image image = TextureService.getImageOrNull(itemType);
-                if (image != null) {
-                    ImageView imageView = new ImageView(image);
-                    imageView.setFitWidth(50);
-                    imageView.setFitHeight(50);
-                    imageView.setPreserveRatio(true);
-                    setGraphic(imageView);
+                    if (empty || itemType == null) {
+                        setGraphic(null);
+                        setText(null);
+                    } else {
+                        Image image = TextureService.getImageOrNull(itemType);
+                        if (image != null) {
+                            ImageView imageView = new ImageView(image);
+                            imageView.setFitWidth(50);
+                            imageView.setFitHeight(50);
+                            imageView.setPreserveRatio(true);
+                            setGraphic(imageView);
 
-                    // Zeige Amount neben dem Bild an
-                    for (Item allowedItem : currentLevel.getAllowedItems()) {
-                        if (allowedItem.getType() == itemType) {
-                            setText(" " + allowedItem.getAmount());
-                            break;
-                        }
-                    }
-                } else {
-                    setGraphic(null);
-                    for (Item allowedItem : currentLevel.getAllowedItems()) {
-                        if (allowedItem.getType() == itemType) {
-                            setText(itemType.name() + " " + allowedItem.getAmount());
-                            break;
+                            // Zeige Amount neben dem Bild an
+                            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                                if (allowedItem.getType() == itemType) {
+                                    setText(" " + allowedItem.getAmount());
+                                    break;
+                                }
+                            }
+                        } else {
+                            setGraphic(null);
+                            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                                if (allowedItem.getType() == itemType) {
+                                    setText(itemType.name() + " " + allowedItem.getAmount());
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
-    };
-    dragAndDropController.setupDragDetection(cell);
-    return cell;
-});
+            };
+            dragAndDropController.setupDragDetection(cell);
+            return cell;
+        });
     }
-
 
 
     /**
      * Updates the allowed amount of a specific item type and manages the UI components
      * accordingly by adding or removing the item type from the list and refreshing the display.
      *
-     * @param type the item type whose allowed amount is to be updated
+     * @param type      the item type whose allowed amount is to be updated
      * @param newAmount the new allowed amount to be set for the specified item type
      */
     public void updateAllowedItemAmount(ItemType type, int newAmount) {
@@ -376,21 +384,19 @@ public class LevelController extends SimulationController {
     }
 
 
-
-
     /**
      * Creates the predefined items for the current level and places them within the simulation environment.
      * This method retrieves all items defined in the current level's configuration and instantiates them
      * with their specified properties such as position, angle, type, and ID.
-     *
+     * <p>
      * If no current level is loaded, the method exits without performing any action.
-     *
+     * <p>
      * The item placement follows these rules:
      * - The X-coordinate is determined by multiplying the item's X position by a constant pixel-to-meter ratio.
      * - The Y-coordinate is calculated by converting the item's Y position into screen coordinates
-     *   based on the canvas height and the pixel-to-meter ratio.
+     * based on the canvas height and the pixel-to-meter ratio.
      * - Items are marked as non-modifiable within the simulation, ensuring they cannot be altered by the user.
-     *
+     * <p>
      * This method interacts with the physics simulation by leveraging the createPhysicsItem method to
      * add the items into the environment. Each item is initialized with its specific properties, including
      * type and unique identifier.
@@ -413,38 +419,76 @@ public class LevelController extends SimulationController {
     /**
      * Resets the simulation to its initial state, preparing it for a fresh start.
      * This method overrides the parent class implementation to perform additional level-specific reset tasks.
-     *
+     * <p>
      * Specifically, it resets:
      * 1. The rest start time to null.
      * 2. The internal item collections for the current level and the displayed list of item types.
-     *
+     * <p>
      * The method clears the current level's item list and repopulates it based on
      * the allowed items for the level. Additionally, it reloads the level configuration
      * using the stored current level name.
-     *
+     * <p>
      * Steps performed by this method:
      * - Clears the list of items for the current level (`currentLevel.getItems().clear()`).
      * - Clears the items displayed in the associated `itemTypeList`.
      * - Iterates through the allowed items of the current level and populates the item type list
-     *   with their respective types.
+     * with their respective types.
      * - Invokes the `loadLevel` method to reload the level configuration and its associated elements.
-     *
+     * <p>
      * This method ensures that the simulation environment is refreshed and consistent with
      * the current level's configuration, while maintaining compatibility with the base class behavior.
      */
     @Override
     protected void resetSimulation() {
-        super.resetSimulation();
-        restStartTime = null;
+        stopSimulation();
+        initializeWorld();
+        dragLayer.getChildren().clear();
 
-        // 1) Level-Items und ListView neu laden
+        // Level neu laden (enthält die vorplatzierten Items)
         currentLevel.getItems().clear();
-        itemTypeList.getItems().clear();
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            itemTypeList.getItems().add(allowed.getType());
-        }
         loadLevel(currentLevelName);
+
+        // Wenn wir gespeicherte mutable Items haben, diese wiederherstellen
+        if (savedMutableItems != null) {
+            for (Item mutableItem : savedMutableItems) {
+                // Item zur Level-Liste hinzufügen
+                currentLevel.addItem(mutableItem);
+
+                // Physics-Item erstellen
+                createPhysicsItem(
+                        mutableItem.getX() * PIXELS_PER_METER,
+                        simulationCanvas.getHeight() - (mutableItem.getY() * PIXELS_PER_METER),
+                        mutableItem.getAngle(),
+                        mutableItem.getType(),
+                        mutableItem.getId(),
+                        true
+                );
+            }
+        }
+
+        // Inventar aktualisieren
+        itemTypeList.getItems().clear();
+        for (Item allowedItem : currentLevel.getAllowedItems()) {
+            // Zähle wie viele Items dieses Typs bereits platziert sind
+            long placedCount = (savedMutableItems != null) ?
+                    savedMutableItems.stream()
+                            .filter(item -> item.getType() == allowedItem.getType())
+                            .count() : 0;
+
+            // Wenn noch Items verfügbar sind, zum Inventar hinzufügen
+            if (allowedItem.getAmount() > placedCount) {
+                itemTypeList.getItems().add(allowedItem.getType());
+            }
+        }
+
+        // Button-States aktualisieren
+        updateEditorButtons();
+        deletionModeToggle.setSelected(false);
+
+        // Welt neu rendern
+        renderWorld();
     }
+
 
     /**
      * Configures and initializes the simulation timer for the level controller.
@@ -452,15 +496,15 @@ public class LevelController extends SimulationController {
      * and updates while the simulation is running. The timer continuously performs
      * its tasks on each frame update, ensuring that the simulation operates according
      * to the defined timing and state logic.
-     *
+     * <p>
      * The following tasks are performed on each timer tick:
      * - Updates the simulation's elapsed time and remaining time display.
      * - Monitors and enforces the maximum simulation time, stopping the simulation
-     *   when the time limit is reached.
+     * when the time limit is reached.
      * - Checks the resting state of the physics environment, stopping the simulation
-     *   and evaluating the win condition when the system remains stationary for the
-     *   specified duration.
-     *
+     * and evaluating the win condition when the system remains stationary for the
+     * specified duration.
+     * <p>
      * The timer runs indefinitely once started and only performs its operations
      * when the simulation flag (`isSimulating`) is set to true. If this flag is
      * false, the timer effectively becomes passive and refrains from executing
@@ -484,11 +528,11 @@ public class LevelController extends SimulationController {
      * on the simulate button accordingly. This method calculates the elapsed time
      * since the simulation started and determines the remaining time based on the
      * maximum allowed simulation duration.
-     *
+     * <p>
      * The remaining time is calculated by subtracting the elapsed time from the
      * maximum simulation time and converting the result into seconds. The text
      * on the simulate button is updated to show the remaining time in seconds.
-     *
+     * <p>
      * This method ensures that the remaining time displayed never goes below zero
      * by applying a minimum value check.
      */
@@ -513,13 +557,13 @@ public class LevelController extends SimulationController {
 
     /**
      * Evaluates the resting state of the system and performs corresponding actions.
-     *
+     * <p>
      * The method checks if the system is in a "resting state" by invoking the `isWorldAtRest()` method.
      * If the world is not at rest, it resets the `restStartTime` to null and exits.
-     *
+     * <p>
      * If the system enters a resting state and the `restStartTime` is null, it initializes
      * the `restStartTime` with the current system time.
-     *
+     * <p>
      * If the system remains in a resting state, it calculates the elapsed resting duration.
      * If the elapsed resting duration exceeds or equals the defined `REST_DURATION`,
      * the simulation is stopped by invoking the `stopSimulation()` method and a win
@@ -548,22 +592,42 @@ public class LevelController extends SimulationController {
      * it starts the game loop, initializes the simulation start time, and disables certain UI
      * components. When the simulation is stopped, the game loop and associated animations are
      * halted, and the UI components are re-enabled.
-     *
+     * <p>
      * The method performs the following actions based on the simulation state:
      * - If the simulation is toggled to active:
-     *   - Updates the simulation start time to the current system time.
-     *   - Resets the rest start time.
-     *   - Updates the text of the simulation button to indicate its active state.
-     *   - Starts the game loop and the timer animation.
-     *   - Disables the Undo, Redo, and deletion mode toggle buttons.
+     * - Updates the simulation start time to the current system time.
+     * - Resets the rest start time.
+     * - Updates the text of the simulation button to indicate its active state.
+     * - Starts the game loop and the timer animation.
+     * - Disables the Undo, Redo, and deletion mode toggle buttons.
      * - If the simulation is toggled to inactive:
-     *   - Updates the text of the simulation button to indicate its inactive state.
-     *   - Stops the game loop and the timer animation.
+     * - Updates the text of the simulation button to indicate its inactive state.
+     * - Stops the game loop and the timer animation.
      */
     @Override
     protected void toggleSimulation() {
         isSimulating = !isSimulating;
         if (isSimulating) {
+            // erstmal alle veränderbaren Items wegspeichern
+            savedMutableItems = new ArrayList<>();
+            for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+                if (PhysicsFactory.isMutable(body)) {
+                    Vec2 pos = body.getPosition();
+                    ItemType type = PhysicsFactory.getItemType(body);
+                    String id = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
+
+                    Item item = new Item(
+                            type,
+                            pos.x,
+                            pos.y,
+                            body.getAngle(),
+                            id
+                    );
+                    item.setMutable(true);
+                    savedMutableItems.add(item);
+                }
+            }
+
             simulationStartTime = System.currentTimeMillis();
             restStartTime = null;
             simulateButton.setText("Simulation (10s)");
@@ -581,12 +645,12 @@ public class LevelController extends SimulationController {
 
     /**
      * Stops the simulation by halting the timer animation and updating the UI state.
-     *
+     * <p>
      * This method overrides the stopSimulation method from the superclass. It
      * stops the timer animation responsible for managing the simulation's timing
      * and resets the label text of the simulate button to "Simulate". This ensures
      * that the UI reflects the state of a halted simulation.
-     *
+     * <p>
      * It is recommended to call this method when the simulation needs to be
      * terminated or paused.
      */
@@ -635,6 +699,18 @@ public class LevelController extends SimulationController {
                 return;
             }
 
+            // Konvertiere Bildschirmkoordinaten in Physik-Koordinaten
+            Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                    e.getX(), e.getY(), simulationCanvas.getHeight()
+            );
+
+            // Prüfe, ob der Platz frei ist
+            if (!PhysicsFactory.isSpaceFree(physicsPos.x, physicsPos.y, selectedType, null)) {
+                System.out.println("Hier ist kein Platz für dieses Objekt.");
+                return;
+            }
+
+
             List<Float> dims = PhysicsConfig.getItemSize(selectedType);
             float width = dims.get(0);
             float height = dims.get(1);
@@ -646,7 +722,9 @@ public class LevelController extends SimulationController {
             String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
             createPhysicsItem(e.getX(), e.getY(), 0, selectedType, itemId, true);
 
-            Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+            physicsPos = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+
+
             Item placed = new Item(selectedType, physicsPos.x, physicsPos.y, 0, itemId);
             currentLevel.addItem(placed);
 
@@ -665,7 +743,45 @@ public class LevelController extends SimulationController {
         }
     }
 
+    @Override
+    protected void onDelete(MouseEvent e) {
+        if (isSimulating) return;
 
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
+                e.getX(), e.getY(), simulationCanvas.getHeight()
+        );
+        Body b = findBodyAtPoint(wp);
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
+
+        Vec2 p = b.getPosition();
+        ItemType type = PhysicsFactory.getItemType(b);
+
+        // Hole den aktuellen Amount für diesen ItemType
+        int currentAmount = getCurrentAmount(type);
+
+        Item del = new Item(
+                type,
+                p.x, p.y, b.getAngle(),
+                b.getUserData().toString()
+        );
+
+        // Erstelle Action mit Amount-Information
+        Action action = new Action(
+                del,
+                "remove",
+                type,
+                currentAmount,      // alter Amount
+                currentAmount + 1   // neuer Amount nach dem Löschen
+        );
+
+        undoRedoController.addAction(action);
+        removePhysicsItem(p.x, p.y);
+
+        // Aktualisiere die Anzeige der verfügbaren Items
+        updateAllowedItemAmount(type, currentAmount + 1);
+
+        updateEditorButtons();
+    }
 
 
     /**
@@ -689,9 +805,9 @@ public class LevelController extends SimulationController {
      *
      * @param screenX the x-coordinate on the screen where the item is placed
      * @param screenY the y-coordinate on the screen where the item is placed
-     * @param angle the rotation angle of the item in degrees
-     * @param type the type of the item being placed
-     * @param itemId the unique identifier for the item
+     * @param angle   the rotation angle of the item in degrees
+     * @param type    the type of the item being placed
+     * @param itemId  the unique identifier for the item
      */
     private void createUserPlacedItem(double screenX, double screenY, double angle, ItemType type, String itemId) {
         createPhysicsItem(screenX, screenY, angle, type, itemId, true);
@@ -706,8 +822,6 @@ public class LevelController extends SimulationController {
         undoRedoController.addAction(action);
         updateEditorButtons();
     }
-
-
 
 
     /**
@@ -733,7 +847,6 @@ public class LevelController extends SimulationController {
         }
 
     }
-
 
 
 }

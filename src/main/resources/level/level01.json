@@ -4,11 +4,7 @@
   "allowedItems" : [ {
     "type": "BOWLING_BALL",
     "amount": 1
-  },
-    {
-      "type": "LOG",
-      "amount": 1
-    }
+  }
   ],
   "levelName" : "Level 1",
   "items" : [ {

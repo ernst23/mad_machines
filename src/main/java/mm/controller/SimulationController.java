@@ -72,17 +72,17 @@ public abstract class SimulationController {
      * the drag layer, and associating necessary event handlers. This method also integrates
      * the undo/redo functionality, sets up the physics simulation loop, and renders the initial
      * state of the world.
-     *
+     * <p>
      * Responsibilities of this method include:
      * - Configuring the size of the simulation canvas and the drag layer.
      * - Adding mouse event handlers to capture user interactions for placing, deleting, or
-     *   rotating objects on the canvas.
+     * rotating objects on the canvas.
      * - Integrating the undo/redo actions controller and updating the editor buttons based
-     *   on the current state.
+     * on the current state.
      * - Initializing the physical world components (e.g., ground, physics objects) and setting
-     *   up the physics loop to handle the simulation updates.
+     * up the physics loop to handle the simulation updates.
      * - Rendering the initial state of the simulation to the canvas.
-     *
+     * <p>
      * This method ensures that the simulation environment is prepared and ready for user
      * interaction and/or physical simulation updates.
      */
@@ -120,19 +120,19 @@ public abstract class SimulationController {
      * Initializes the controls for the simulation editor by setting up button actions,
      * toggle behaviors, and event handlers. This method establishes the interactive interface
      * logic for controlling the simulation environment.
-     *
+     * <p>
      * Responsibilities of this method include:
      * - Setting up the action for the simulate button to toggle the simulation state
-     *   and update its label accordingly. It also disables certain controls when the simulation is active.
+     * and update its label accordingly. It also disables certain controls when the simulation is active.
      * - Configuring the reset button to restart the simulation and reset the state of the editor UI.
      * - Handling the back button action to exit the simulation view, stopping the simulation if it is running.
      * - Disabling undo and redo buttons initially and setting up their actions to perform undo/redo operations
-     *   with visual feedback.
+     * with visual feedback.
      * - Styling the deletion toggle button according to its state and associating it with a selected property listener.
      * - Registering a mouse click event handler on the simulation canvas to delegate specific click actions
-     *   (e.g., placing, deleting, rotating objects) to abstract hook methods implemented in subclasses.
+     * (e.g., placing, deleting, rotating objects) to abstract hook methods implemented in subclasses.
      * - Ensuring initial states for undo/redo buttons and deletion mode by invoking the corresponding update methods.
-     *
+     * <p>
      * This method centralizes configuration for the editor controls, enabling seamless interaction
      * with the simulation and ensuring that the UI responds dynamically to user actions and simulation states.
      */
@@ -231,7 +231,7 @@ public abstract class SimulationController {
 
     /**
      * Undoes the last performed action in the simulation editor.
-     *
+     * <p>
      * This method is responsible for reversing the effects of the most recent user
      * interaction or system change that has been tracked by the undo/redo functionality.
      */
@@ -250,18 +250,18 @@ public abstract class SimulationController {
 
     /**
      * Initializes the physical world and its associated components for the simulation.
-     *
+     * <p>
      * This method is responsible for creating and setting up the simulation environment,
      * including initializing the physics world with gravity settings and preparing various
      * rendering and control components required for the simulation.
-     *
+     * <p>
      * Key responsibilities include:
      * - Instantiating the physics world with the specified gravity configuration.
      * - Setting up renderers for visualizing the grid and physical objects in the simulation.
      * - Initializing a physics factory to create and manage physics objects.
      * - Configuring a drag-and-drop controller for handling user interactions with objects in the simulation.
      * - Creating the ground object for the simulation world to serve as a base or static entity.
-     *
+     * <p>
      * This method establishes the foundational elements of the simulation environment,
      * ensuring that it is ready for further interaction, simulation, or rendering tasks.
      */
@@ -279,24 +279,24 @@ public abstract class SimulationController {
 
     /**
      * Configures and initializes the physics simulation loop using an animation timer.
-     *
+     * <p>
      * This method sets up a periodic update mechanism to continuously simulate physics
      * and update the visual representation of the simulation. The simulation loop employs
      * an `AnimationTimer` to perform time-based physics calculations and rendering.
-     *
+     * <p>
      * Key functionality includes:
      * - Managing the time interval between updates to ensure consistent simulation steps.
      * - Breaking down the elapsed time into smaller steps to prevent instability in the simulation.
      * - Updating balloons and applying physics calculations during each simulation step.
      * - Rendering the world to visually reflect the updated simulation state.
-     *
+     * <p>
      * The loop observes the following behavior:
      * - If the simulation is paused (`isSimulating` is false), the loop does not process updates.
      * - If the elapsed time exceeds a specific target frame duration (`TARGET_TIME_PER_FRAME`),
-     *   the loop breaks the time into up to three sub-steps for better accuracy and stability.
+     * the loop breaks the time into up to three sub-steps for better accuracy and stability.
      * - After completing the physics updates for each step, the world is rendered using the
-     *   `renderWorld` method.
-     *
+     * `renderWorld` method.
+     * <p>
      * This method ensures smooth and stable operation of the simulation under varying frame timings,
      * while maintaining responsiveness and accurate physics updates.
      */
@@ -402,13 +402,13 @@ public abstract class SimulationController {
 
     /**
      * Renders the simulation world along with its grid, physical bodies, and overlays.
-     *
+     * <p>
      * This method performs the following tasks:
      * - Renders the grid on the simulation canvas by using the dimensions of the canvas.
      * - Iterates over all the physical bodies in the physics simulation world and renders them.
      * - Updates and renders any overlay elements associated with the world, ensuring
-     *   their position is synchronized with the corresponding physical bodies.
-     *
+     * their position is synchronized with the corresponding physical bodies.
+     * <p>
      * Note: The drag layer overlays are specifically updated for every render cycle
      * to ensure their positions and visual state remain consistent with the simulation state.
      */
@@ -434,11 +434,11 @@ public abstract class SimulationController {
      * Creates a physics item with the specified parameters, including its
      * position, type, ID, and mutability, and adds it to the simulation.
      *
-     * @param screenX the x-coordinate of the item's position on the screen
-     * @param screenY the y-coordinate of the item's position on the screen
-     * @param angle the rotation angle of the item in radians
-     * @param type the type of the physics item to be created
-     * @param itemId the unique identifier for the physics item
+     * @param screenX   the x-coordinate of the item's position on the screen
+     * @param screenY   the y-coordinate of the item's position on the screen
+     * @param angle     the rotation angle of the item in radians
+     * @param type      the type of the physics item to be created
+     * @param itemId    the unique identifier for the physics item
      * @param isMutable whether the physics item is mutable or immutable
      */
     protected void createPhysicsItem(double screenX, double screenY, double angle, ItemType type, String itemId, boolean isMutable) {
@@ -463,11 +463,11 @@ public abstract class SimulationController {
     /**
      * Recreates a physics item in the world with specified attributes and renders the updated world.
      *
-     * @param x The x-coordinate for the item's position.
-     * @param y The y-coordinate for the item's position.
-     * @param angle The rotation angle of the item in radians.
-     * @param type The type of the physics item, represented by an ItemType enum.
-     * @param itemId The unique identifier for the physics item.
+     * @param x         The x-coordinate for the item's position.
+     * @param y         The y-coordinate for the item's position.
+     * @param angle     The rotation angle of the item in radians.
+     * @param type      The type of the physics item, represented by an ItemType enum.
+     * @param itemId    The unique identifier for the physics item.
      * @param isMutable Specifies whether the physics item can be modified after creation.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
@@ -489,7 +489,7 @@ public abstract class SimulationController {
      * Moves a given item to the position and orientation of another specified item.
      * Updates the position and orientation of the target body in the physics world.
      *
-     * @param item The item to be moved. Represents the current object in the world that needs relocation.
+     * @param item       The item to be moved. Represents the current object in the world that needs relocation.
      * @param itemBefore The item whose position and orientation will be used as the target location and angle for the movement.
      */
     public void moveItem(Item item, Item itemBefore) {
@@ -583,12 +583,12 @@ public abstract class SimulationController {
      * falls within a "No Place Zone" in the simulation. A "No Place Zone" is an area where placement
      * of certain items is not allowed.
      *
-     * @param x the X-coordinate of the top-left corner of the rectangle to check
-     * @param y the Y-coordinate of the top-left corner of the rectangle to check
-     * @param width the width of the rectangle to check
+     * @param x      the X-coordinate of the top-left corner of the rectangle to check
+     * @param y      the Y-coordinate of the top-left corner of the rectangle to check
+     * @param width  the width of the rectangle to check
      * @param height the height of the rectangle to check
      * @return {@code true} if the specified rectangle overlaps with a "No Place Zone";
-     *         {@code false} otherwise
+     * {@code false} otherwise
      */
     protected boolean isInNoPlaceZone(double x, double y, float width, float height) {
         Body body = world.getBodyList();
@@ -624,9 +624,9 @@ public abstract class SimulationController {
      * based on the provided dimensions and configuration settings.
      *
      * @param worldPos the position in the world space, represented as a Vec2 object
-     * @param zonePos the position of the zone, represented as a Vec2 object
-     * @param width the width of the object in the world space
-     * @param height the height of the object in the world space
+     * @param zonePos  the position of the zone, represented as a Vec2 object
+     * @param width    the width of the object in the world space
+     * @param height   the height of the object in the world space
      * @return true if a collision is detected, false otherwise
      */
     private boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
@@ -642,7 +642,7 @@ public abstract class SimulationController {
      * Checks whether a collision occurs between a bucket and a specified zone based on their positions.
      *
      * @param worldPos the position of the bucket in world coordinates
-     * @param zonePos the position of the zone in world coordinates
+     * @param zonePos  the position of the zone in world coordinates
      * @return true if a collision is detected, false otherwise
      */
     private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
@@ -658,13 +658,13 @@ public abstract class SimulationController {
      * Resets the simulation to its initial state. This includes stopping any ongoing simulation,
      * reinitializing the world, clearing the drag layer, resetting the undo/redo history,
      * updating button states, and disabling deletion mode. Finally, the world is re-rendered.
-     *
+     * <p>
      * The following steps are performed:
      * 1. Stops any current simulation process.
      * 2. Reinitializes the world to its default state.
      * 3. Clears all graphical components within the drag layer.
      * 4. Resets the undo/redo history to an initial state with a single "init" action,
-     *    and ensures the pointer is set to the correct position in the action history.
+     * and ensures the pointer is set to the correct position in the action history.
      * 5. Updates the states of editor buttons to reflect the reset state.
      * 6. Disables and unselects the deletion mode toggle button.
      * 7. Re-renders the world for a fresh visual state.
@@ -690,7 +690,7 @@ public abstract class SimulationController {
 
     /**
      * Stops the current simulation process.
-     *
+     * <p>
      * This method halts the simulation by setting the simulation flag to false
      * and stopping the main game loop. Use this method to terminate the ongoing
      * simulation when it is no longer needed or when certain conditions are met.
@@ -759,7 +759,7 @@ public abstract class SimulationController {
         removePhysicsItem(p.x, p.y);
 
         updateEditorButtons();
-        deletionModeToggle.setSelected(false);
+        //deletionModeToggle.setSelected(false);
     }
 
     /**
@@ -797,11 +797,11 @@ public abstract class SimulationController {
 
     /**
      * Updates the state of editor buttons based on the current conditions.
-     *
+     * <p>
      * This method controls the enabling or disabling of editor control buttons such as
      * undo, redo, and deletion mode toggle. The state of these buttons reflects whether
      * the corresponding actions are currently available.
-     *
+     * <p>
      * - The undo button is disabled if there are no actions to undo.
      * - The redo button is disabled if there are no actions to redo.
      * - The deletion mode toggle is disabled unless at least one undo action is possible.
@@ -893,7 +893,7 @@ public abstract class SimulationController {
      * object based on the position and angle of the provided Body object.
      *
      * @param overlay the TransparentOverlay object to be repositioned and rotated
-     * @param body the Body object whose position and angle determine the overlay's position and rotation
+     * @param body    the Body object whose position and angle determine the overlay's position and rotation
      */
     private void updateOverlayPosition(TransparentOverlay overlay, Body body) {
         Vec2 position = body.getPosition();
