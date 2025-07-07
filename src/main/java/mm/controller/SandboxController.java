@@ -217,7 +217,7 @@ public class SandboxController extends SimulationController {
         try {
             levelService = new LevelService();
             undoRedoController = new UndoRedoController();
-            undoRedoController.setController(this);
+            undoRedoController.setSimulationController(this);
             actions.add(new Action(null, "init"));
             dragAndDropController = new DragAndDropController();
 

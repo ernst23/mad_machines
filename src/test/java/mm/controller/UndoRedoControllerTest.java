@@ -22,7 +22,7 @@ class UndoRedoControllerTest extends TestBase {
         UndoRedoController undoRedoController = new UndoRedoController();
         SimulationController mockSimulationController = mock(SimulationController.class);
         LevelController mockLevelController = mock(LevelController.class);
-        undoRedoController.setController(mockSimulationController);
+        undoRedoController.setSimulationController(mockSimulationController);
         undoRedoController.setController(mockLevelController);
 
         Item mockItem = mock(Item.class);
@@ -50,7 +50,7 @@ class UndoRedoControllerTest extends TestBase {
         UndoRedoController undoRedoController = new UndoRedoController();
         SimulationController mockSimulationController = mock(SimulationController.class);
         LevelController mockLevelController = mock(LevelController.class);
-        undoRedoController.setController(mockSimulationController);
+        undoRedoController.setSimulationController(mockSimulationController);
         undoRedoController.setController(mockLevelController);
 
         Item mockItem = mock(Item.class);
@@ -79,7 +79,7 @@ class UndoRedoControllerTest extends TestBase {
         UndoRedoController undoRedoController = new UndoRedoController();
         SimulationController mockSimulationController = mock(SimulationController.class);
         LevelController mockLevelController = mock(LevelController.class);
-        undoRedoController.setController(mockSimulationController);
+        undoRedoController.setSimulationController(mockSimulationController);
         undoRedoController.setController(mockLevelController);
 
         Item mockItem = mock(Item.class);
@@ -109,7 +109,7 @@ class UndoRedoControllerTest extends TestBase {
         UndoRedoController undoRedoController = new UndoRedoController();
         SimulationController mockSimulationController = mock(SimulationController.class);
         LevelController mockLevelController = mock(LevelController.class);
-        undoRedoController.setController(mockSimulationController);
+        undoRedoController.setSimulationController(mockSimulationController);
         undoRedoController.setController(mockLevelController);
 
         ItemType mockItemType = mock(ItemType.class);
@@ -139,7 +139,7 @@ class UndoRedoControllerTest extends TestBase {
         UndoRedoController undoRedoController = new UndoRedoController();
         SimulationController mockSimulationController = mock(SimulationController.class);
         LevelController mockLevelController = mock(LevelController.class);
-        undoRedoController.setController(mockSimulationController);
+        undoRedoController.setSimulationController(mockSimulationController);
         undoRedoController.setController(mockLevelController);
 
         List<Action> actions = new ArrayList<>();

@@ -1,11 +1,8 @@
 package mm.controller;
 
-import javafx.collections.ObservableList;
 import mm.model.Action;
 import mm.model.Item;
-import mm.model.ItemType;
 import mm.model.Level;
-
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +14,7 @@ import java.util.List;
 public class UndoRedoController {
     private List<Action> actions;
     private int pointer = 0;
-    private SimulationController Controller;
+    private SimulationController simulationController;
     Level currentLevel;
     private LevelController levelController;
 
@@ -54,15 +51,15 @@ public class UndoRedoController {
      * Initializes a new instance of the UndoRedoController class with an empty list of actions.
      * This constructor sets up the initial state of the controller, allowing it to manage
      * undo and redo operations by tracking actions through the internal list.
-     *
+     * <p>
      * Behavior:
      * - Initializes the `actions` list as an empty list to track actions performed in the system.
      * - Ensures the controller is ready to manage subsequent operations such as adding actions or
-     *   performing undo/redo operations.
-     *
+     * performing undo/redo operations.
+     * <p>
      * Preconditions:
      * - None; this constructor can be called without any prerequisites.
-     *
+     * <p>
      * Postconditions:
      * - An UndoRedoController object is created with a ready-to-use state.
      * - The internal list is prepared to store future actions.
@@ -72,30 +69,28 @@ public class UndoRedoController {
     }
 
 
-
-
     /**
      * Reverts the last action performed, restoring the system to the state it was in
      * before the action occurred. This method reduces the pointer by one, retrieves
      * the corresponding action from the action list, and executes the necessary operations
      * to undo the action.
-     *
+     * <p>
      * Functionality:
      * - Adjusts the pointer to point to the previous action in the stack.
      * - Fetches the action corresponding to the updated pointer.
      * - If the action has information about item amount, updates the allowed item amount
-     *   using the level controller.
+     * using the level controller.
      * - Based on the action type, performs the necessary operations:
-     *    - For "remove" actions: Calls the `place` method to place the item back.
-     *    - For "place" actions: Calls the `remove` method to remove the item.
-     *    - For "move" actions: Calls the `move` method to move the item back to its previous position.
-     *
+     * - For "remove" actions: Calls the `place` method to place the item back.
+     * - For "place" actions: Calls the `remove` method to remove the item.
+     * - For "move" actions: Calls the `move` method to move the item back to its previous position.
+     * <p>
      * Preconditions:
      * - The pointer must be greater than 1 to ensure there is an action to undo.
-     *
+     * <p>
      * Behavior:
      * - Logs details of the undone action, including its type and position in the stack.
-     *
+     * <p>
      * Postconditions:
      * - The system's state is reverted to correspond to the state before the action.
      * - The pointer is updated to reflect the position of the state after the undo operation.
@@ -125,34 +120,33 @@ public class UndoRedoController {
     }
 
 
-
     /**
      * Re-executes the last undone action, if possible, by traversing the actions
      * list and applying the operation at the current pointer position. The pointer
      * is then advanced to the next position.
-     *
+     * <p>
      * Functionality:
      * - Fetches the action at the current pointer and increments the pointer.
      * - Executes the appropriate operation based on the action type.
-     *
+     * <p>
      * Behavior:
      * - For "remove" actions: Calls the `remove` method to remove the item again.
-     *   If the action contains amount information, updates the allowed item amount
-     *   in the level controller.
+     * If the action contains amount information, updates the allowed item amount
+     * in the level controller.
      * - For "place" actions: Calls the `place` method to place the item again.
-     *   If the action contains amount information, updates the allowed item amount
-     *   in the level controller.
+     * If the action contains amount information, updates the allowed item amount
+     * in the level controller.
      * - For "move" actions: Calls the `move` method to move the item to its current
-     *   position.
-     *
+     * position.
+     * <p>
      * Preconditions:
      * - Requires that `pointer < actions.size()`, as the method does not redo actions
-     *   beyond the current stack limit.
-     *
+     * beyond the current stack limit.
+     * <p>
      * Postconditions:
      * - Pointer is incremented by one, reflecting the next action index in the stack.
      * - The respective item is reinstated to its latest state (e.g., removed, placed, or moved).
-     *
+     * <p>
      * Logging:
      * - Logs the type of action redone and its position in the stack.
      */
@@ -185,7 +179,6 @@ public class UndoRedoController {
     }
 
 
-
     /**
      * Places the provided item at its specified position in the system.
      * The item's position, angle, type, and ID are used to adjust the physics
@@ -195,9 +188,10 @@ public class UndoRedoController {
      *             type, and ID used for placement and physics adjustments in the system
      */
     private void place(Item item) {
+        if (item == null) return;
         float x = item.getX();
         float y = item.getY();
-        Controller.redoPhysicsItem(x, y, item.getAngle(), item.getType(), item.getId(), true);
+        simulationController.redoPhysicsItem(x, y, item.getAngle(), item.getType(), item.getId(), true);
         System.out.println("Item " + item.getType() + " placed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
@@ -210,9 +204,10 @@ public class UndoRedoController {
      *             type and position (x, y) used for the removal operation
      */
     private void remove(Item item) {
+        if (item == null) return;
         float x = item.getX();
         float y = item.getY();
-        Controller.removePhysicsItem(x, y);
+        simulationController.removePhysicsItem(x, y);
         System.out.println("Item " + item.getType() + " removed");
         System.out.println("Pointer: " + pointer + " Groesse Liste:" + actions.size());
     }
@@ -220,21 +215,22 @@ public class UndoRedoController {
     /**
      * Moves the specified item to a new position in the system relative to another item.
      *
-     * @param item the item to be moved, containing properties such as its position, type, and ID
+     * @param item       the item to be moved, containing properties such as its position, type, and ID
      * @param itemBefore the item that serves as the reference point for the new position,
      *                   which helps determine where the specified item should be relocated
      */
     public void move(Item item, Item itemBefore) {
-        Controller.moveItem(item, itemBefore);
+        if (item == null || itemBefore == null) return;
+        simulationController.moveItem(item, itemBefore);
     }
 
     /**
      * Sets the SimulationController for this UndoRedoController.
      *
-     * @param controller the SimulationController to be associated with this UndoRedoController
+     * @param simulationController the SimulationController to be associated with this UndoRedoController
      */
-    public void setController(SimulationController controller) {
-        this.Controller = controller;
+    public void setSimulationController(SimulationController simulationController) {
+        this.simulationController = simulationController;
     }
 
     /**
@@ -246,9 +242,11 @@ public class UndoRedoController {
      */
     public void setController(LevelController levelController) {
         this.levelController = levelController;
-        this.Controller = levelController;  // Setze auch den SimulationController
     }
 
+    public void setController(SimulationController simulationController) {
+        this.simulationController = simulationController;
+    }
 
 
     /**
