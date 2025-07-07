@@ -13,23 +13,23 @@ import java.util.List;
  * A custom deserializer for the {@code Level} class, used to convert JSON data into
  * {@code Level} objects. This deserializer is specifically designed to handle complex
  * JSON structures, including nested arrays and objects.
- *
+ * <p>
  * The deserializer processes the following fields:
  * - {@code levelId}: Sets the unique identifier of the level.
  * - {@code levelName}: Sets the name of the level.
  * - {@code allowedItems}: Parses the array of allowed items for the level. Each item
- *   must include a type and amount, and the items are marked as modifiable.
+ * must include a type and amount, and the items are marked as modifiable.
  * - {@code items}: Parses the array of predefined items for the level and sets their
- *   properties such as type, coordinates, angle, and optional IDs. Specific behavior
- *   is implemented for items of type {@code WIN_ZONE}, where a target ID is set if
- *   present. These items are marked as non-modifiable.
- *
+ * properties such as type, coordinates, angle, and optional IDs. Specific behavior
+ * is implemented for items of type {@code WIN_ZONE}, where a target ID is set if
+ * present. These items are marked as non-modifiable.
+ * <p>
  * Extends:
  * - {@code JsonDeserializer<Level>}
- *
+ * <p>
  * Overrides:
  * - {@link #deserialize(JsonParser, DeserializationContext)}
- *
+ * <p>
  * Usage of this deserializer is facilitated using Jackson's {@code @JsonDeserialize}
  * annotation in the {@code Level} class.
  */
@@ -40,7 +40,7 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
      * This method reads and converts JSON fields such as level information, allowed items,
      * and predefined items into their corresponding {@code Level} attributes.
      *
-     * @param p the {@code JsonParser} used for parsing the JSON content
+     * @param p    the {@code JsonParser} used for parsing the JSON content
      * @param ctxt the {@code DeserializationContext} providing additional context for deserialization
      * @return a {@code Level} object populated with data from the JSON input
      * @throws IOException if there is an error during JSON parsing or data access
@@ -53,17 +53,25 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         // Level-ID setzen
         if (node.has("levelId")) {
             level.setLevelId(node.get("levelId").asInt());
+        } else {
+            level.setLevelId(0);
         }
 
         // Level-Name setzen
         if (node.has("levelName")) {
             level.setLevelName(node.get("levelName").asText());
+        } else {
+            level.setLevelName(null);
         }
+
 
         //Level Beschreibung setzen
         if (node.has("levelDescription")) {
             level.setLevelDescription(node.get("levelDescription").asText());
+        } else {
+            level.setLevelDescription(null);
         }
+
 
         // Erlaubte Items verarbeiten
         JsonNode allowedItemsNode = node.get("allowedItems");
