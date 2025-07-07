@@ -1,11 +1,12 @@
 package mm.model;
 
+import mm.TestBase;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
-class ActionTest {
+class ActionTest extends TestBase {
 
     /**
      * Tests for the getItemType method of the Action class.
@@ -110,11 +111,11 @@ class ActionTest {
 
     /**
      * Verifies the behavior of the getItem method when the associated item is null.
-     *
+     * <p>
      * This test ensures that the getItem method correctly handles the scenario where
      * no item is passed to the Action constructor. The method should return null in
      * this case to accurately reflect the absence of an associated item.
-     *
+     * <p>
      * Assertions:
      * - The returned item is null when the Action instance is constructed with a null item.
      */

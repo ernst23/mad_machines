@@ -1,5 +1,6 @@
 package mm.controller;
 
+import mm.TestBase;
 import mm.model.Action;
 import mm.model.Item;
 import mm.model.ItemType;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
 
-class UndoRedoControllerTest {
+class UndoRedoControllerTest extends TestBase {
 
     @Test
     void testUndoPlaceAction() {
@@ -158,7 +159,7 @@ class UndoRedoControllerTest {
     /**
      * Tests that the addAction method in UndoRedoController correctly adds the provided action
      * to the actions list and increments the pointer.
-     *
+     * <p>
      * Verifies:
      * 1. The size of the actions list increases by 1 after calling addAction.
      * 2. The pointer is incremented to reflect the new action.
@@ -182,7 +183,7 @@ class UndoRedoControllerTest {
     /**
      * Tests that the `addAction` method in `UndoRedoController` behaves correctly when the pointer
      * is not at the end of the actions list.
-     *
+     * <p>
      * Verifies:
      * 1. Actions beyond the current pointer position are cleared when a new action is added.
      * 2. The size of the actions list is updated to remove the cleared future actions.

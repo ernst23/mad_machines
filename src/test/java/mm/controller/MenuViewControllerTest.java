@@ -1,5 +1,6 @@
 package mm.controller;
 
+import mm.TestBase;
 import mm.service.NavigationService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -7,12 +8,12 @@ import org.mockito.Mockito;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-public class MenuViewControllerTest {
+public class MenuViewControllerTest extends TestBase {
 
     /**
      * Tests the behavior of the `setNavigationService` method in the {@code MenuViewController} class
      * when provided with a valid instance of {@code NavigationService}.
-     *
+     * <p>
      * This test verifies that:
      * 1. The {@code MenuViewController} instance is successfully created.
      * 2. The {@code setNavigationService} method is invoked without exceptions.

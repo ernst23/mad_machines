@@ -1,5 +1,6 @@
 package mm.model;
 
+import mm.TestBase;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -8,19 +9,19 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LevelTest {
+class LevelTest extends TestBase {
 
     /**
      * Verifies that the `getLevelId` method of the `Level` class correctly retrieves the level ID
      * set using the `setLevelId` method.
-     *
+     * <p>
      * The test creates a `Level` instance, assigns a specific ID using the `setLevelId` method,
      * and ensures that the `getLevelId` method returns the expected ID. This ensures consistency
      * between the setter and getter methods for the level ID.
-     *
+     * <p>
      * - **Input**: A `Level` instance with a level ID assigned via `setLevelId`.
      * - **Expected Output**: The integer value of the level ID that matches the value set.
-     *
+     * <p>
      * The test uses assertions to confirm the correctness of the behavior.
      */
     @Test
@@ -38,11 +39,11 @@ class LevelTest {
 
     /**
      * Verifies that the default value of the `levelId` property in the `Level` class is zero.
-     *
+     * <p>
      * This test creates a `Level` instance without explicitly setting the `levelId` and uses the
      * `getLevelId` method to retrieve its value. The assertion ensures that the `levelId` is
      * initialized to 0 by default.
-     *
+     * <p>
      * - **Input**: A `Level` instance without a specified level ID.
      * - **Expected Output**: The default level ID should be 0.
      */
@@ -60,15 +61,15 @@ class LevelTest {
 
     /**
      * Verifies that the `addItem` method of the `Level` class correctly adds an item to the `levelItems` list.
-     *
+     * <p>
      * - **Test Case Description**: This test ensures that when an item is added to a level
-     *   using the `addItem` method, the `levelItems` list is updated to include the new item.
+     * using the `addItem` method, the `levelItems` list is updated to include the new item.
      * - **Test Steps**:
-     *   1. Create a new `Level` instance with a specified name.
-     *   2. Create a mock `Item` object.
-     *   3. Add the mock `Item` to the level using the `addItem` method.
-     *   4. Verify that the size of the `levelItems` list has incremented by 1.
-     *   5. Verify that the `levelItems` list contains the added item.
+     * 1. Create a new `Level` instance with a specified name.
+     * 2. Create a mock `Item` object.
+     * 3. Add the mock `Item` to the level using the `addItem` method.
+     * 4. Verify that the size of the `levelItems` list has incremented by 1.
+     * 5. Verify that the `levelItems` list contains the added item.
      * - **Expected Behavior**: The `levelItems` list should contain the newly added item and its size should be updated accordingly.
      */
     @Test
@@ -88,10 +89,10 @@ class LevelTest {
     /**
      * Tests the behavior of the {@code addItem} method in the {@code Level} class when the
      * {@code levelItems} list is initially null.
-     *
+     * <p>
      * This test ensures that the method can handle a null {@code levelItems} list gracefully
      * by initializing it appropriately and adding the given item.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a {@code Level} instance and explicitly set its {@code levelItems} to null.
      * 2. Mock an {@code Item} object to simulate an item to be added.
@@ -99,7 +100,7 @@ class LevelTest {
      * 4. Verify that the {@code levelItems} list is not null after the method invocation.
      * 5. Verify that the size of the {@code levelItems} list is 1.
      * 6. Verify that the {@code levelItems} list contains the added item.
-     *
+     * <p>
      * Expected Behavior:
      * - If the {@code levelItems} list is null, the {@code addItem} method initializes it.
      * - The provided item is successfully added to the list.
@@ -123,18 +124,18 @@ class LevelTest {
     /**
      * Tests the behavior of the {@code addItem} method in the {@code Level} class
      * when an item of type {@code WIN_ZONE} is added.
-     *
+     * <p>
      * This test verifies that the {@code addItem} method properly logs a message
      * containing the {@code targetId} of an item when the item's type is {@code WIN_ZONE}.
      * It also ensures that the item is correctly added to the level's {@code levelItems} list.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a new {@code Level} instance with a specified name.
      * 2. Create a mock {@code Item} with the type set to {@code WIN_ZONE} and a specific {@code targetId}.
      * 3. Invoke the {@code addItem} method with the mock {@code Item}.
      * 4. Assert that the {@code levelItems} list contains the added item.
      * 5. Verify that the size of the {@code levelItems} list is 1 after the addition.
-     *
+     * <p>
      * Expected Behavior:
      * - A log message should be generated with the {@code targetId} of the {@code WIN_ZONE} item.
      * - The item should be successfully added to the {@code levelItems} list.
@@ -158,18 +159,18 @@ class LevelTest {
     /**
      * Tests the behavior of the {@code addItem} method in the {@code Level} class
      * when the {@code itemId} of the item being added is not null.
-     *
+     * <p>
      * This test ensures that the {@code addItem} method correctly adds an item
      * to the {@code levelItems} list and verifies that the item is logged appropriately
      * based on its non-null {@code itemId}.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a new {@code Level} instance with a specified name.
      * 2. Mock an {@code Item} object and set its {@code itemId} to a non-null value.
      * 3. Invoke the {@code addItem} method with the mock {@code Item}.
      * 4. Assert that the {@code levelItems} list size is incremented by 1.
      * 5. Verify that the {@code levelItems} list contains the added item.
-     *
+     * <p>
      * Expected Behavior:
      * - The item should be successfully added to the {@code levelItems} list.
      * - If the {@code itemId} of the added item is not null, it should be appropriately logged.
@@ -192,15 +193,15 @@ class LevelTest {
     /**
      * Verifies that the `getLevelName` method of the `Level` class correctly retrieves the name
      * of the level that was set during its initialization.
-     *
+     * <p>
      * Test Case Description: This test ensures that when a `Level` object is created with
      * a specific name, the `getLevelName` method accurately returns the same name.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a new `Level` instance with a specific name, "Initial Level Name".
      * 2. Call the `getLevelName` method on the `Level` instance to retrieve its name.
      * 3. Compare the returned name with the expected value using an assertion.
-     *
+     * <p>
      * Expected Behavior:
      * - The method should return the name of the level as it was set during initialization.
      */
@@ -219,19 +220,19 @@ class LevelTest {
     /**
      * Verifies that the `getLevelName` method of the `Level` class correctly retrieves the updated
      * level name after it has been modified using the `setLevelName` method.
-     *
+     * <p>
      * Test Case Description: This test ensures that modifying the level name through the
      * `setLevelName` method results in the `getLevelName` method returning the new name.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a new `Level` instance with an initial name, "Initial Level Name".
      * 2. Update the level name to "Updated Level Name" using the `setLevelName` method.
      * 3. Retrieve the level name using the `getLevelName` method.
      * 4. Assert that the retrieved name matches the updated name.
-     *
+     * <p>
      * Expected Behavior:
      * - The `getLevelName` method should return the new name after it is updated via the
-     *   `setLevelName` method.
+     * `setLevelName` method.
      */
     @Test
     void testGetLevelNameAfterSettingNewName() {
@@ -248,16 +249,16 @@ class LevelTest {
 
     /**
      * Ensures that the `setLevelName` method of the `Level` class correctly updates the level name.
-     *
+     * <p>
      * Test Case Description: This test verifies that when a level's name is updated using the
      * `setLevelName` method, the `getLevelName` method reflects the updated name.
-     *
+     * <p>
      * Test Steps:
      * 1. Create a `Level` instance with an initial name "Original Name".
      * 2. Call the `setLevelName` method with the new name "New Name".
      * 3. Retrieve the updated name using the `getLevelName` method.
      * 4. Verify that the retrieved name matches the newly set name.
-     *
+     * <p>
      * Expected Behavior:
      * - The `setLevelName` method should update the name of the level.
      * - The `getLevelName` method must return the updated name after the change.
@@ -292,7 +293,7 @@ class LevelTest {
 
     /**
      * Tests the behavior of the {@code setLevelName} method when provided with a {@code null} value.
-     *
+     * <p>
      * This method verifies that the {@code setLevelName} method correctly handles a {@code null} input
      * by setting the level name to {@code null}, and ensures that the {@code getLevelName} method
      * returns {@code null} as expected.

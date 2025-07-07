@@ -2,13 +2,14 @@ package mm.model;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mm.TestBase;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LevelDeserializerTest {
+class LevelDeserializerTest extends TestBase {
 
     @Test
     void deserialize_withValidJson_populatesLevelCorrectly() throws IOException {

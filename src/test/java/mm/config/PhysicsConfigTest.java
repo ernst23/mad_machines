@@ -1,5 +1,6 @@
 package mm.config;
 
+import mm.TestBase;
 import mm.model.ItemType;
 import org.junit.jupiter.api.Test;
 
@@ -7,7 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class PhysicsConfigTest {
+public class PhysicsConfigTest extends TestBase {
 
     /**
      * Tests for the getItemSize method of PhysicsConfig.

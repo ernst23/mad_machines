@@ -1,15 +1,25 @@
 package mm.controller;
 
 import javafx.scene.control.Button;
+import mm.TestBase;
 import mm.service.NavigationService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-public class SandboxControllerTest {
+public class SandboxControllerTest extends TestBase {
 
+    private SandboxController controller;
+
+    @BeforeEach
+    void setUp() {
+        controller = new SandboxController();
+        // Simulate-Button als echte Instanz
+        Button btn = new Button();
+        controller.setSimulateButton(btn);
+    }
 
     /**
      * Tests the behavior of `toggleSimulation` in the `SandboxController` class
@@ -21,17 +31,13 @@ public class SandboxControllerTest {
      */
     @Test
     void testToggleSimulationStartsSimulation() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        sandboxController.simulateButton = mock(Button.class);
-        sandboxController.isSimulating = false;
+        // initially false
+        assertFalse(controller.isSimulating());
 
-        // Act
-        sandboxController.toggleSimulation();
+        controller.toggleSimulation();
 
-        // Assert
-        assertTrue(sandboxController.isSimulating, "isSimulating should be true after toggleSimulation starts.");
-        verify(sandboxController.simulateButton).setText("Pause");
+        assertTrue(controller.isSimulating(), "isSimulating should be true after start");
+        assertEquals("Pause", controller.simulateButton.getText());
     }
 
     /**
@@ -44,17 +50,13 @@ public class SandboxControllerTest {
      */
     @Test
     void testToggleSimulationPausesSimulation() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        sandboxController.simulateButton = mock(Button.class);
-        sandboxController.isSimulating = true;
+        // erstes Toggle auf „start“
+        controller.toggleSimulation();
+        // jetzt ist isSimulating == true
+        controller.toggleSimulation();
 
-        // Act
-        sandboxController.toggleSimulation();
-
-        // Assert
-        assertFalse(sandboxController.isSimulating, "isSimulating should be false after toggleSimulation pauses.");
-        verify(sandboxController.simulateButton).setText("Simulate");
+        assertFalse(controller.isSimulating(), "isSimulating should be false after pause");
+        assertEquals("Simulate", controller.simulateButton.getText());
     }
 
     /**
@@ -71,17 +73,11 @@ public class SandboxControllerTest {
      */
     @Test
     void testCanUndoWhenUndoPossible() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canUndo()).thenReturn(true);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canUndo()).thenReturn(true);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        boolean result = sandboxController.canUndo();
-
-        // Assert
-        assertTrue(result, "canUndo should return true when UndoRedoController can undo.");
+        assertTrue(controller.canUndo());
     }
 
     /**
@@ -98,71 +94,54 @@ public class SandboxControllerTest {
      */
     @Test
     void testCanUndoWhenUndoNotPossible() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canUndo()).thenReturn(false);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canUndo()).thenReturn(false);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        boolean result = sandboxController.canUndo();
-
-        // Assert
-        assertFalse(result, "canUndo should return false when UndoRedoController cannot undo.");
+        assertFalse(controller.canUndo());
     }
+
 
     /**
      * Tests the behavior of the `canRedo` method in the `SandboxController` class
      * when the `UndoRedoController` indicates that a redo operation is possible.
-     *
+     * <p>
      * This test verifies that:
      * 1. The `UndoRedoController` mock is correctly set up to simulate that a redo
-     *    operation is possible by returning `true`.
+     * operation is possible by returning `true`.
      * 2. The `canRedo` method in `SandboxController` returns `true` when this condition is met.
-     *
+     * <p>
      * The expected behavior is that the method returns `true`, signaling that a redo
      * operation can be performed when the `UndoRedoController` allows it.
      */
     @Test
     void testCanRedoWhenRedoPossible() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canRedo()).thenReturn(true);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canRedo()).thenReturn(true);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        boolean result = sandboxController.canRedo();
-
-        // Assert
-        assertTrue(result, "canRedo should return true when UndoRedoController can redo.");
+        assertTrue(controller.canRedo());
     }
 
     /**
      * Tests the behavior of the `canRedo` method in the `SandboxController` class
      * when the `UndoRedoController` indicates that a redo operation is not possible.
-     *
+     * <p>
      * This test verifies that:
      * 1. The `UndoRedoController` mock is correctly set up to simulate that a redo
-     *    operation is not possible by returning `false`.
+     * operation is not possible by returning `false`.
      * 2. The `canRedo` method in `SandboxController` returns `false` when this condition is met.
-     *
+     * <p>
      * The expected behavior is that the method returns `false`, signaling that a redo
      * operation cannot be performed when the `UndoRedoController` does not allow it.
      */
     @Test
     void testCanRedoWhenRedoNotPossible() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canRedo()).thenReturn(false);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canRedo()).thenReturn(false);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        boolean result = sandboxController.canRedo();
-
-        // Assert
-        assertFalse(result, "canRedo should return false when UndoRedoController cannot redo.");
+        assertFalse(controller.canRedo());
     }
 
     /**
@@ -175,17 +154,12 @@ public class SandboxControllerTest {
      */
     @Test
     void testUndoWhenUndoAvailable() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canUndo()).thenReturn(true);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canUndo()).thenReturn(true);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        sandboxController.undo();
-
-        // Assert
-        verify(undoRedoControllerMock, times(1)).undo();
+        controller.undo();
+        verify(ur, times(1)).undo();
     }
 
     /**
@@ -198,17 +172,12 @@ public class SandboxControllerTest {
      */
     @Test
     void testRedoWhenRedoAvailable() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        UndoRedoController undoRedoControllerMock = mock(UndoRedoController.class);
-        when(undoRedoControllerMock.canRedo()).thenReturn(true);
-        sandboxController.undoRedoController = undoRedoControllerMock;
+        UndoRedoController ur = mock(UndoRedoController.class);
+        when(ur.canRedo()).thenReturn(true);
+        controller.setUndoRedoController(ur);
 
-        // Act
-        sandboxController.redo();
-
-        // Assert
-        verify(undoRedoControllerMock, times(1)).redo();
+        controller.redo();
+        verify(ur, times(1)).redo();
     }
 
     /**
@@ -222,16 +191,11 @@ public class SandboxControllerTest {
      */
     @Test
     void testOnBackNavigatesToMenu() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        NavigationService navigationServiceMock = mock(NavigationService.class);
-        sandboxController.setNavigationService(navigationServiceMock);
+        NavigationService nav = mock(NavigationService.class);
+        controller.setNavigationService(nav);
 
-        // Act
-        sandboxController.onBack();
-
-        // Assert
-        verify(navigationServiceMock, times(1)).showMenu();
+        controller.onBack();
+        verify(nav, times(1)).showMenu();
     }
 
     /**
@@ -243,16 +207,10 @@ public class SandboxControllerTest {
      */
     @Test
     void testSetNavigationService() {
-        // Arrange
-        SandboxController sandboxController = new SandboxController();
-        NavigationService navigationServiceMock = mock(NavigationService.class);
+        NavigationService nav = mock(NavigationService.class);
+        controller.setNavigationService(nav);
 
-        // Act
-        sandboxController.setNavigationService(navigationServiceMock);
-
-        // Assert
-        // Verify that the `navigationService` field is correctly assigned by testing the `onBack` method.
-        sandboxController.onBack();
-        verify(navigationServiceMock, times(1)).showMenu();
+        controller.onBack();
+        verify(nav, times(1)).showMenu();
     }
 }
