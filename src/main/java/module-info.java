@@ -31,4 +31,5 @@ module mm {
     opens mm.model to com.fasterxml.jackson.databind;
     opens mm.controller to javafx.fxml;
     opens mm.app to javafx.graphics, javafx.fxml;
+    opens mm;
 }
