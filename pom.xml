@@ -248,6 +248,7 @@
                         <exclude>**/mm/config/GameConfig.class</exclude>
                         <exclude>**/mm/controller/StartScreenController.class</exclude>
                         <exclude>**/mm/controller/MenuViewController.class</exclude>
+                        <exclude>**/mm/controller/DragAndDropController.class</exclude>
                         <exclude>**/mm/service/NavigationService.class</exclude>
                         <exclude>**/mm/view/FXMLViewFactory.class</exclude>
                         <exclude>**/mm/view/renderer/*.class</exclude>

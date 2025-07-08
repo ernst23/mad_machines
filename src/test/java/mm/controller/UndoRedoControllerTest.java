@@ -352,6 +352,142 @@ class UndoRedoControllerTest extends TestBase {
         assertEquals(false, result);
     }
 
+    @Test
+    void testRedoPlaceAction() {
+        // Arrange
+        UndoRedoController undoRedoController = new UndoRedoController();
+        SimulationController mockSimulationController = mock(SimulationController.class);
+        LevelController mockLevelController = mock(LevelController.class);
+        undoRedoController.setSimulationController(mockSimulationController);
+        undoRedoController.setController(mockLevelController);
+
+        Item mockItem = mock(Item.class);
+        Action placeAction = mock(Action.class);
+        when(placeAction.getActionType()).thenReturn("place");
+        when(placeAction.getItem()).thenReturn(mockItem);
+
+        List<Action> actions = new ArrayList<>();
+        actions.add(placeAction);
+
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(0);
+
+        // Act
+        undoRedoController.redo();
+
+        // Assert
+        verify(mockSimulationController, times(1)).redoPhysicsItem(
+                mockItem.getX(), mockItem.getY(), mockItem.getAngle(), mockItem.getType(), mockItem.getId(), true);
+    }
+
+    @Test
+    void testRedoRemoveAction() {
+        // Arrange
+        UndoRedoController undoRedoController = new UndoRedoController();
+        SimulationController mockSimulationController = mock(SimulationController.class);
+        LevelController mockLevelController = mock(LevelController.class);
+        undoRedoController.setSimulationController(mockSimulationController);
+        undoRedoController.setController(mockLevelController);
+
+        Item mockItem = mock(Item.class);
+        Action removeAction = mock(Action.class);
+        when(removeAction.getActionType()).thenReturn("remove");
+        when(removeAction.getItem()).thenReturn(mockItem);
+
+        List<Action> actions = new ArrayList<>();
+        actions.add(removeAction);
+
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(0);
+
+        // Act
+        undoRedoController.redo();
+
+        // Assert
+        verify(mockSimulationController, times(1)).removePhysicsItem(mockItem.getX(), mockItem.getY());
+    }
+
+    @Test
+    void testRedoMoveAction() {
+        // Arrange
+        UndoRedoController undoRedoController = new UndoRedoController();
+        SimulationController mockSimulationController = mock(SimulationController.class);
+        LevelController mockLevelController = mock(LevelController.class);
+        undoRedoController.setSimulationController(mockSimulationController);
+        undoRedoController.setController(mockLevelController);
+
+        Item mockItem = mock(Item.class);
+        Item mockItemBefore = mock(Item.class);
+        Action moveAction = mock(Action.class);
+        when(moveAction.getActionType()).thenReturn("move");
+        when(moveAction.getItem()).thenReturn(mockItem);
+        when(moveAction.getItemBefore()).thenReturn(mockItemBefore);
+
+        List<Action> actions = new ArrayList<>();
+        actions.add(moveAction);
+
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(0);
+
+        // Act
+        undoRedoController.redo();
+
+        // Assert
+        verify(mockSimulationController, times(1)).moveItem(mockItemBefore, mockItem);
+    }
+
+    @Test
+    void testRedoWithAmountInfoUpdatesAllowedItemAmount() {
+        // Arrange
+        UndoRedoController undoRedoController = new UndoRedoController();
+        SimulationController mockSimulationController = mock(SimulationController.class);
+        LevelController mockLevelController = mock(LevelController.class);
+        undoRedoController.setSimulationController(mockSimulationController);
+        undoRedoController.setController(mockLevelController);
+
+        ItemType mockItemType = mock(ItemType.class);
+        Action actionWithAmountInfo = mock(Action.class);
+        when(actionWithAmountInfo.hasAmountInfo()).thenReturn(true);
+        when(actionWithAmountInfo.getItemType()).thenReturn(mockItemType);
+        when(actionWithAmountInfo.getNewAmount()).thenReturn(10);
+        when(actionWithAmountInfo.getActionType()).thenReturn("place");
+
+        List<Action> actions = new ArrayList<>();
+        actions.add(actionWithAmountInfo);
+
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(0);
+
+        // Act
+        undoRedoController.redo();
+
+        // Assert
+        verify(mockLevelController, times(1)).updateAllowedItemAmount(mockItemType, 10);
+    }
+
+    @Test
+    void testRedoWhenPointerAtEndDoesNothing() {
+        // Arrange
+        UndoRedoController undoRedoController = new UndoRedoController();
+        SimulationController mockSimulationController = mock(SimulationController.class);
+        LevelController mockLevelController = mock(LevelController.class);
+        undoRedoController.setSimulationController(mockSimulationController);
+        undoRedoController.setController(mockLevelController);
+
+        List<Action> actions = new ArrayList<>();
+        actions.add(mock(Action.class));
+
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(1);
+
+        // Act
+        undoRedoController.redo();
+
+        // Assert
+        verifyNoInteractions(mockSimulationController);
+        verifyNoInteractions(mockLevelController);
+    }
+
     /**
      * Tests that the `canUndo` method returns false when the pointer is zero,
      * indicating that there are no actions that can be undone.
