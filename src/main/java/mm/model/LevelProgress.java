@@ -9,6 +9,8 @@ package mm.model;
 public class LevelProgress {
     private static LevelProgress instance;
     private int highestUnlockedLevel;
+    private static final int MAX_LEVEL = 100;
+    private static final int INITIAL_LEVEL = 1;
 
     /**
      * Constructor for the LevelProgress class.
@@ -17,7 +19,7 @@ public class LevelProgress {
      * Logs initialization details for debugging purposes.
      */
     private LevelProgress() {
-        this.highestUnlockedLevel = 1;
+        this.highestUnlockedLevel = INITIAL_LEVEL;
         System.out.println("DEBUG: LevelProgress initialisiert. Startwert: " + highestUnlockedLevel);
     }
 
@@ -62,7 +64,7 @@ public class LevelProgress {
      */
     public void unlockAllLevels() {
         System.out.println("DEBUG: Schalte alle Level frei (Cheat aktiviert)");
-        this.highestUnlockedLevel = 999; // Ein sehr hoher Wert, der alle Level freischaltet
+        this.highestUnlockedLevel = MAX_LEVEL; // Ein sehr hoher Wert, der alle Level freischaltet
     }
 
     /**
