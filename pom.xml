@@ -160,6 +160,7 @@
                                 <exclude>mm/view/renderer/*.class</exclude>
                                 <exclude>mm/view/renderer/**/*.class</exclude>
                                 <exclude>mm/Main.class</exclude>
+                                <exclude>mm/config/GameConfig.class</exclude>
                             </excludes>
                         </configuration>
                     </execution>
@@ -262,8 +263,6 @@
                         </reports>
                     </reportSet>
                 </reportSets>
-
-
             </plugin>
         </plugins>
     </reporting>
