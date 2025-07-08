@@ -149,20 +149,6 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
-                        <configuration>
-                            <excludes>
-                                <!-- ganzes Paket mm.app -->
-                                <exclude>mm/app/*.class</exclude>
-                                <exclude>mm/app/**/*.class</exclude>
-                                <!-- einzelne Klasse -->
-                                <exclude>mm/view/FXMLViewFactory.class</exclude>
-                                <!-- ganzes Paket mm.view.renderer -->
-                                <exclude>mm/view/renderer/*.class</exclude>
-                                <exclude>mm/view/renderer/**/*.class</exclude>
-                                <exclude>mm/Main.class</exclude>
-                                <exclude>mm/config/GameConfig.class</exclude>
-                            </excludes>
-                        </configuration>
                     </execution>
 
                 </executions>
@@ -255,6 +241,18 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.6</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/mm/Main.class</exclude>
+                        <exclude>**/mm/app/MadMachinesApp.class</exclude>
+                        <exclude>**/mm/config/GameConfig.class</exclude>
+                        <exclude>**/mm/controller/StartScreenController.class</exclude>
+                        <exclude>**/mm/controller/MenuViewController.class</exclude>
+                        <exclude>**/mm/service/NavigationService.class</exclude>
+                        <exclude>**/mm/view/FXMLViewFactory.class</exclude>
+                        <exclude>**/mm/view/renderer/*.class</exclude>
+                    </excludes>
+                </configuration>
                 <reportSets>
                     <reportSet>
                         <reports>
