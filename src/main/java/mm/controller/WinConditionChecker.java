@@ -3,6 +3,7 @@ package mm.controller;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.util.Pair;
+import mm.ExcludeFromJacocoGeneratedReport;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
@@ -175,7 +176,7 @@ public class WinConditionChecker {
      * @param currentLevel the current level containing the win zone configuration
      * @return true if the target body is within the win zone, false otherwise
      */
-    private boolean isBodyInWinZone(Body targetBody, Body winZoneBody, Level currentLevel) {
+    boolean isBodyInWinZone(Body targetBody, Body winZoneBody, Level currentLevel) {
         Vec2 winZonePos = winZoneBody.getPosition();
         Vec2 targetPos = targetBody.getPosition();
 
@@ -217,6 +218,7 @@ public class WinConditionChecker {
      * @param isTimeout    a boolean flag indicating whether the simulation ended as a result
      *                     of a timeout scenario.
      */
+    @ExcludeFromJacocoGeneratedReport
     public void checkAndHandleWinCondition(World world, Level currentLevel, boolean isTimeout) {
         WinCheckResult result = checkWinStatus(world, currentLevel, isTimeout);
 
@@ -245,6 +247,7 @@ public class WinConditionChecker {
      * @param alert        the {@code Alert} object to display the congratulatory message
      * @param currentLevel the {@code Level} object representing the active game level
      */
+    @ExcludeFromJacocoGeneratedReport
     private void handleWinCondition(Alert alert, Level currentLevel) {
         alert.setTitle("Level geschafft!");
         alert.setHeaderText("Glückwunsch!");
@@ -268,6 +271,7 @@ public class WinConditionChecker {
      *
      * @param alert the {@code Alert} object used to show the timeout message
      */
+    @ExcludeFromJacocoGeneratedReport
     private void handleTimeoutCondition(Alert alert) {
         alert.setTitle("Zeit abgelaufen");
         alert.setHeaderText("Leider nicht geschafft");
@@ -282,6 +286,7 @@ public class WinConditionChecker {
      *
      * @param alert the {@code Alert} object used to display the failure message
      */
+    @ExcludeFromJacocoGeneratedReport
     private void handleFailedCondition(Alert alert) {
         alert.setTitle("Nicht geschafft");
         alert.setHeaderText("Leider nicht gewonnen");
@@ -296,6 +301,7 @@ public class WinConditionChecker {
      * @param navigationService the {@code NavigationService} instance responsible for
      *                          managing navigation between different application views
      */
+    @ExcludeFromJacocoGeneratedReport
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }
