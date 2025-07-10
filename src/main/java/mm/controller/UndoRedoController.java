@@ -210,7 +210,6 @@ public class UndoRedoController {
             notifyControllerOfChange();
         } catch (Exception e) {
             System.err.println("Fehler beim Bewegen des Items: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -241,7 +240,6 @@ public class UndoRedoController {
             }
         } catch (Exception e) {
             System.err.println("Fehler beim Aktualisieren der UI: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -278,39 +276,62 @@ public class UndoRedoController {
 
         this.simulationController = simulationController;
         System.out.println("SimulationController erfolgreich gesetzt");
-
-        // Füge eventuell weitere Initialisierungsschritte hier ein
     }
 
     /**
-     * Prüft, ob der simulationController korrekt initialisiert ist
+     * Sets the controller for managing undo and redo operations.
      *
-     * @return true, wenn der Controller gültig ist, sonst false
+     * @param controller The SimulationController to be set as the controller
      */
-    private boolean isControllerValid() {
-        return simulationController != null;
-    }
-
     public void setController(SimulationController controller) {
         this.controller = controller;
     }
 
+    /**
+     * Retrieves the list of actions managed by the UndoRedoController.
+     *
+     * @return a list of Action objects representing the actions managed by the controller
+     */
     public List<Action> getActions() {
         return actions;
     }
 
+    /**
+     * Sets the list of actions to be managed by the UndoRedoController.
+     *
+     * @param actions the list of Action objects to be set
+     */
     public void setActions(List<Action> actions) {
         this.actions = actions;
     }
 
+    /**
+     * Retrieves the current pointer value that represents the position of the pointer
+     * in the list of actions managed by the UndoRedoController.
+     *
+     * @return the current pointer value as an integer
+     */
     public int getPointer() {
         return pointer;
     }
 
+    /**
+     * Sets the pointer value, which represents the current position in the list
+     * of actions managed by the UndoRedoController.
+     *
+     * @param pointer the new position of the pointer as an integer
+     */
     public void setPointer(int pointer) {
         this.pointer = pointer;
     }
 
+    /**
+     * Sets the current level for the {@code UndoRedoController}. This method updates
+     * the internal reference to the active level being managed, allowing the controller
+     * to perform operations related to the specified level.
+     *
+     * @param level the {@code Level} object to set as the current level
+     */
     public void setCurrentLevel(Level level) {
         this.currentLevel = level;
     }

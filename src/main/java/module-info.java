@@ -3,13 +3,11 @@
  */
 module mm {
 
-
     // JavaFX-Module
     requires javafx.controls;
     requires javafx.graphics;
     requires javafx.base;
     requires javafx.fxml;
-
 
     // jBox2D
     requires jbox2d.library;
@@ -17,7 +15,6 @@ module mm {
     // jackson
     requires com.fasterxml.jackson.databind;
     requires com.fasterxml.jackson.annotation;
-
     requires java.desktop;
 
     // Exports
@@ -26,6 +23,7 @@ module mm {
     exports mm.controller;
     exports mm.service;
     exports mm.view;
+    exports mm.view.renderer;
 
     // FXML öffnungen
     opens mm.model to com.fasterxml.jackson.databind;

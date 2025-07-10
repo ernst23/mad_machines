@@ -1,11 +1,8 @@
 package mm.controller;
 
 import javafx.scene.Node;
-import javafx.scene.control.ListCell;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.TransferMode;
-import mm.model.ItemType;
-import mm.model.SimulationModel;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;
 
@@ -17,13 +14,11 @@ import org.jbox2d.dynamics.Body;
 public class DragDropManager {
 
     private final DragAndDropController dragAndDropController;
-    private final SimulationModel simulationModel;
     private final SimulationController simulationController;
     private boolean deletionMode = false;
 
-    public DragDropManager(SimulationModel simulationModel, SimulationController simulationController) {
+    public DragDropManager(SimulationController simulationController) {
         this.dragAndDropController = new DragAndDropController();
-        this.simulationModel = simulationModel;
         this.simulationController = simulationController;
     }
 
@@ -35,15 +30,6 @@ public class DragDropManager {
      */
     public void makeDraggable(TransparentOverlay overlay, Body body) {
         dragAndDropController.makeDraggable(overlay, body);
-    }
-
-    /**
-     * Richtet die Drag-Erkennung für eine ListCell mit ItemTypes ein.
-     *
-     * @param cell Die ListCell, für die Drag-Erkennung aktiviert werden soll
-     */
-    public void setupDragDetection(ListCell<ItemType> cell) {
-        dragAndDropController.setupDragDetection(cell);
     }
 
     /**
@@ -61,19 +47,17 @@ public class DragDropManager {
      * Delegiert an die spezifischen Handler basierend auf der Quelle des Drag-Events.
      *
      * @param event Das DragEvent, das verarbeitet werden soll
-     * @return true, wenn das Drop-Event erfolgreich verarbeitet wurde
      */
-    public boolean handleDragDropped(DragEvent event) {
-        if (simulationController.isSimulating()) return false;
+    public void handleDragDropped(DragEvent event) {
+        if (simulationController.isSimulating()) return;
 
         Node source = (Node) event.getGestureSource();
         if (source instanceof TransparentOverlay) {
-            return handleOverlayDrop((TransparentOverlay) source, event);
+            handleOverlayDrop((TransparentOverlay) source, event);
         } else if (event.getDragboard().hasString()) {
-            return handleInventoryDrop(event);
+            handleInventoryDrop(event);
         }
 
-        return false;
     }
 
     /**
@@ -81,22 +65,20 @@ public class DragDropManager {
      *
      * @param overlay Das Overlay, das abgelegt wird
      * @param event   Das zugehörige DragEvent
-     * @return true, wenn das Ablegen erfolgreich war
      */
-    private boolean handleOverlayDrop(TransparentOverlay overlay, DragEvent event) {
+    private void handleOverlayDrop(TransparentOverlay overlay, DragEvent event) {
         // Die spezifische Implementierung muss vom jeweiligen Controller bereitgestellt werden
-        return simulationController.handleObjectDrop(overlay, event);
+        simulationController.handleObjectDrop(overlay, event);
     }
 
     /**
      * Behandelt das Ablegen eines Inventar-Items.
      *
      * @param event Das DragEvent mit den Daten des abgelegten Items
-     * @return true, wenn das Ablegen erfolgreich war
      */
-    private boolean handleInventoryDrop(DragEvent event) {
+    private void handleInventoryDrop(DragEvent event) {
         // Die spezifische Implementierung muss vom jeweiligen Controller bereitgestellt werden
-        return simulationController.handleInventoryDrop(event);
+        simulationController.handleInventoryDrop(event);
     }
 
     /**

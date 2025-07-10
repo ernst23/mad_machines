@@ -55,11 +55,6 @@ public class JavaFXSandboxView extends JavaFXSimulationView {
 
         // Übergebe die UI-Elemente an den Controller
         sandboxController.setSimulateButton(simulateButton);
-        sandboxController.setResetButton(resetButton);
-        sandboxController.setBackButton(backButton);
-        sandboxController.setUndoButton(undoButton);
-        sandboxController.setRedoButton(redoButton);
-        sandboxController.setDeletionModeToggle(deletionModeToggle);
         sandboxController.setSimulationCanvas(simulationCanvas);
         sandboxController.setDragLayer(dragLayer);
         sandboxController.setSaveButton(saveButton);

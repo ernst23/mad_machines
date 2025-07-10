@@ -46,14 +46,8 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  */
 public class SandboxController extends SimulationController {
 
-    private Button saveButton;
-    private Button loadButton;
+
     private ListView<ItemType> itemTypeList; // the list of user-placeable items
-    private Button resetButton;
-    private Button backButton;
-    private Button undoButton;
-    private Button redoButton;
-    private ToggleButton deletionModeToggle;
 
     private NavigationService navigationService;
     private LevelService levelService;
@@ -122,8 +116,8 @@ public class SandboxController extends SimulationController {
      * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
-    public boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
-        if (isSimulating) return false;
+    public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
+        if (isSimulating) return;
 
         Body body = overlay.getBody();
 
@@ -135,7 +129,7 @@ public class SandboxController extends SimulationController {
         ItemType type = PhysicsFactory.getItemType(body);
         if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
             System.out.println("Hier ist kein Platz für dieses Objekt.");
-            return false;
+            return;
         }
 
         // Erstelle Item mit alter Position für itemBefore
@@ -154,7 +148,6 @@ public class SandboxController extends SimulationController {
 
         event.setDropCompleted(true);
         renderWorld(); // Aktualisiere die Anzeige sofort
-        return true;
     }
 
     /**
@@ -164,8 +157,8 @@ public class SandboxController extends SimulationController {
      * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
-    public boolean handleInventoryDrop(DragEvent event) {
-        if (isSimulating) return false;
+    public void handleInventoryDrop(DragEvent event) {
+        if (isSimulating) return;
 
         Dragboard db = event.getDragboard();
         if (db.hasString()) {
@@ -181,7 +174,7 @@ public class SandboxController extends SimulationController {
                 // Prüfe ob Platz frei ist für neues Item
                 if (!simulationModel.isSpaceFree(worldX, worldY, type, null)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
-                    return false;
+                    return;
                 }
 
                 createPhysicsItem(x, y, 0, type, id, true);
@@ -203,14 +196,13 @@ public class SandboxController extends SimulationController {
                     }
                 }
                 updateEditorButtons();
-                return true;
+                return;
             } catch (IllegalArgumentException e) {
                 System.err.println("Ungültiger ItemType: " + db.getString());
             }
         }
 
         updateEditorButtons();
-        return false;
     }
 
     /**
@@ -251,7 +243,6 @@ public class SandboxController extends SimulationController {
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -261,7 +252,6 @@ public class SandboxController extends SimulationController {
      * @param saveButton Der saveButton aus der View
      */
     public void setSaveButton(Button saveButton) {
-        this.saveButton = saveButton;
         if (saveButton != null) {
             saveButton.setOnAction(event -> saveLevelDialog());
         }
@@ -273,7 +263,6 @@ public class SandboxController extends SimulationController {
      * @param loadButton Der loadButton aus der View
      */
     public void setLoadButton(Button loadButton) {
-        this.loadButton = loadButton;
         if (loadButton != null) {
             loadButton.setOnAction(event -> showLevelLoadDialog());
         }
@@ -319,7 +308,7 @@ public class SandboxController extends SimulationController {
 
         // Füge Drag & Drop Funktionalität hinzu
         itemTypeList.setCellFactory(listView -> {
-            ListCell<ItemType> cell = new ListCell<ItemType>() {
+            ListCell<ItemType> cell = new ListCell<>() {
                 @Override
                 protected void updateItem(ItemType itemType, boolean empty) {
                     super.updateItem(itemType, empty);
@@ -563,11 +552,6 @@ public class SandboxController extends SimulationController {
     }
 
     /**
-     * Sets the navigation service for this instance.
-     *
-     * @param navigationService the navigation service to set
-     */
-    /**
      * Aktualisiert die erlaubte Anzahl eines bestimmten Itemtyps im Inventar.
      *
      * @param type      der zu aktualisierende Itemtyp
@@ -588,17 +572,6 @@ public class SandboxController extends SimulationController {
     UndoRedoController undoRedoController = new UndoRedoController();
 
     /**
-     * Sets the UndoRedoController instance for this component. This method is primarily
-     * used for dependency injection in testing scenarios.
-     *
-     * @param urc the UndoRedoController instance to be set
-     */
-    // Setter für Injection in den Tests
-    public void setUndoRedoController(UndoRedoController urc) {
-        this.undoRedoController = urc;
-    }
-
-    /**
      * Returns the current simulation state.
      *
      * @return {@code true} if the system is in simulation mode; {@code false} otherwise.
@@ -606,15 +579,6 @@ public class SandboxController extends SimulationController {
     // Getter für den Test:
     public boolean isSimulating() {
         return isSimulating;
-    }
-
-    /**
-     * Gibt den InventoryController zurück.
-     *
-     * @return Der InventoryController dieser Sandbox
-     */
-    public InventoryController getInventoryController() {
-        return inventoryController;
     }
 
     /**
@@ -646,48 +610,4 @@ public class SandboxController extends SimulationController {
         this.dragLayer = dragLayer;
     }
 
-    /**
-     * Setzt den Reset-Button.
-     *
-     * @param resetButton Der zu verwendende Reset-Button
-     */
-    public void setResetButton(Button resetButton) {
-        this.resetButton = resetButton;
-    }
-
-    /**
-     * Setzt den Back-Button.
-     *
-     * @param backButton Der zu verwendende Back-Button
-     */
-    public void setBackButton(Button backButton) {
-        this.backButton = backButton;
-    }
-
-    /**
-     * Setzt den Undo-Button.
-     *
-     * @param undoButton Der zu verwendende Undo-Button
-     */
-    public void setUndoButton(Button undoButton) {
-        this.undoButton = undoButton;
-    }
-
-    /**
-     * Setzt den Redo-Button.
-     *
-     * @param redoButton Der zu verwendende Redo-Button
-     */
-    public void setRedoButton(Button redoButton) {
-        this.redoButton = redoButton;
-    }
-
-    /**
-     * Setzt den Deletion-Mode-Toggle.
-     *
-     * @param deletionModeToggle Der zu verwendende Deletion-Mode-Toggle
-     */
-    public void setDeletionModeToggle(ToggleButton deletionModeToggle) {
-        this.deletionModeToggle = deletionModeToggle;
-    }
 }

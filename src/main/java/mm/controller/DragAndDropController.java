@@ -23,8 +23,6 @@ import java.util.List;
  * to facilitate object movement and visual feedback during interactions.
  */
 public class DragAndDropController {
-    private double dragStartX;
-    private double dragStartY;
 
     /**
      * Enables a drag-and-drop mechanism for the specified {@code TransparentOverlay} object,
@@ -44,10 +42,6 @@ public class DragAndDropController {
 
 
         overlay.setOnDragDetected(event -> {
-            dragStartX = event.getX();
-            dragStartY = event.getY();
-
-
             Dragboard db = overlay.startDragAndDrop(TransferMode.MOVE);
 
             // create Snapshot and set DragView
@@ -55,11 +49,7 @@ public class DragAndDropController {
             List<Float> size = PhysicsConfig.getItemSize(itemType);
             Image image = TextureService.getImageOrNull(itemType);
             if (!(image == null)) {
-                ImageView imageView = new ImageView(image);
-                imageView.setFitWidth(size.get(0));
-                imageView.setFitHeight(size.get(1));
-                WritableImage snapshot = imageView.snapshot(null, null);
-                db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
+                createNewImageView(db, size, image);
             }
 
             ClipboardContent content = new ClipboardContent();
@@ -109,15 +99,19 @@ public class DragAndDropController {
             List<Float> size = PhysicsConfig.getItemSize(type);
             Image image = TextureService.getImageOrNull(type);
             if (image != null) {
-                ImageView imageView = new ImageView(image);
-                imageView.setFitWidth(size.get(0));
-                imageView.setFitHeight(size.get(1));
-                WritableImage snapshot = imageView.snapshot(null, null);
-                db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
+                createNewImageView(db, size, image);
             }
 
             event.consume();
         });
 
+    }
+
+    private void createNewImageView(Dragboard db, List<Float> size, Image image) {
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(size.get(0));
+        imageView.setFitHeight(size.get(1));
+        WritableImage snapshot = imageView.snapshot(null, null);
+        db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
     }
 }

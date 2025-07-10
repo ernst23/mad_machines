@@ -127,8 +127,8 @@ public class LevelController extends SimulationController {
      * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
-    public boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
-        if (isSimulating) return false;
+    public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
+        if (isSimulating) return;
 
         Body body = overlay.getBody();
 
@@ -140,7 +140,7 @@ public class LevelController extends SimulationController {
         ItemType type = PhysicsFactory.getItemType(body);
         if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
             System.out.println("Hier ist kein Platz für dieses Objekt.");
-            return false;
+            return;
         }
 
         // Dimensionen prüfen
@@ -166,10 +166,10 @@ public class LevelController extends SimulationController {
 
             event.setDropCompleted(true);
             renderWorld(); // Aktualisiere die Anzeige sofort
-            return true;
+            return;
         }
 
-        return false;
+        return;
     }
 
     /**
@@ -179,8 +179,8 @@ public class LevelController extends SimulationController {
      * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
-    public boolean handleInventoryDrop(DragEvent event) {
-        if (isSimulating) return false;
+    public void handleInventoryDrop(DragEvent event) {
+        if (isSimulating) return;
 
         Dragboard db = event.getDragboard();
         if (db.hasString()) {
@@ -196,7 +196,7 @@ public class LevelController extends SimulationController {
                         currentAmount = allowed.getAmount();
                         if (currentAmount <= 0) {
                             System.out.println("Keine Items dieses Typs mehr verfügbar.");
-                            return false;
+                            return;
                         }
                         break;
                     }
@@ -214,7 +214,7 @@ public class LevelController extends SimulationController {
                 // Prüfe, ob der Platz frei ist
                 if (!simulationModel.isSpaceFree(physicsPos.x, physicsPos.y, type, null)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
-                    return false;
+                    return;
                 }
 
                 // Eindeutige ID generieren
@@ -247,14 +247,12 @@ public class LevelController extends SimulationController {
 
                 event.setDropCompleted(true);
                 updateEditorButtons();
-                return true;
+                return;
 
             } catch (IllegalArgumentException e) {
                 System.err.println("Ungültiger ItemType: " + db.getString());
             }
         }
-
-        return false;
     }
 
 
@@ -288,7 +286,6 @@ public class LevelController extends SimulationController {
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -315,7 +312,6 @@ public class LevelController extends SimulationController {
             createLevelItems();
         } catch (Exception e) {
             System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -707,7 +703,7 @@ public class LevelController extends SimulationController {
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (b == null || !PhysicsFactory.isMutable(b)) return;
+        if (!PhysicsFactory.isMutable(b)) return;
 
         Vec2 p = b.getPosition();
         ItemType type = PhysicsFactory.getItemType(b);

@@ -14,8 +14,8 @@ import java.util.List;
 
 public class InventoryController {
 
-    private ListView<ItemType> itemTypeList;
-    private DragAndDropController dragAndDropController;
+    private final ListView<ItemType> itemTypeList;
+    private final DragAndDropController dragAndDropController;
 
     public InventoryController(ListView<ItemType> itemTypeList) {
         this.itemTypeList = itemTypeList;

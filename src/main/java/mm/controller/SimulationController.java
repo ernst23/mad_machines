@@ -186,18 +186,16 @@ public abstract class SimulationController {
      *
      * @param overlay Das TransparentOverlay, das abgelegt wurde
      * @param event   Das zugehörige DragEvent
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    public abstract boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event);
+    public abstract void handleObjectDrop(TransparentOverlay overlay, DragEvent event);
 
     /**
      * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
      * Diese Methode wird von den Subklassen implementiert, um spezifisches Verhalten zu definieren.
      *
      * @param event Das DragEvent mit den Daten des abgelegten Items
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    public abstract boolean handleInventoryDrop(DragEvent event);
+    public abstract void handleInventoryDrop(DragEvent event);
 
     /**
      * Gibt zurück, ob die Simulation derzeit läuft.
@@ -240,23 +238,11 @@ public abstract class SimulationController {
         updateEditorButtons();
     }
 
-    /**
-     * Temporarily flashes the background color of the specified button to provide visual feedback.
-     * This method changes the button's background color to light gray for a short duration,
-     * then reverts it back to its original style.
-     *
-     * @param btn the button that will flash for visual feedback
-     */
     // Wenn ein Button-Flash benötigt wird, sollte dies in der View-Implementierung geschehen
     // Wir entfernen die direkten Button-Manipulationen hier und werden sie später in die View-Implementierung verschieben
 
     // → Hooks, die die Subklassen implementieren müssen:
 
-    /**
-     * Determines whether an undo operation can be performed.
-     *
-     * @return true if an undo operation is possible, false otherwise
-     */
     /**
      * Gibt zurück, ob eine Undo-Operation möglich ist.
      *
@@ -264,11 +250,6 @@ public abstract class SimulationController {
      */
     public abstract boolean canUndo();
 
-    /**
-     * Determines whether a redo operation can be performed.
-     *
-     * @return true if a redo operation is possible, false otherwise
-     */
     /**
      * Gibt zurück, ob eine Redo-Operation möglich ist.
      *
@@ -334,7 +315,7 @@ public abstract class SimulationController {
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
 
         // DragDropManager initialisieren
-        dragDropManager = new DragDropManager(simulationModel, this);
+        dragDropManager = new DragDropManager(this);
 
         // Boden erstellen
         createGround();
@@ -638,14 +619,8 @@ public abstract class SimulationController {
             Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
 
             // Spezielle Behandlung für Eimer
-            if (ItemType.BUCKET == type) {
-                if (checkBucketCollision(worldPos, position)) {
-                    return true;
-                }
-            } else {
-                if (checkStandardCollision(worldPos, position, width, height)) {
-                    return true;
-                }
+            if (checkStandardCollision(worldPos, position, width, height)) {
+                return true;
             }
 
             body = body.getNext();
@@ -670,22 +645,6 @@ public abstract class SimulationController {
 
         return Math.abs(worldPos.x - zonePos.x) < (zoneHalfSize + halfWidth) &&
                 Math.abs(worldPos.y - zonePos.y) < (zoneHalfSize + halfHeight);
-    }
-
-    /**
-     * Checks whether a collision occurs between a bucket and a specified zone based on their positions.
-     *
-     * @param worldPos the position of the bucket in world coordinates
-     * @param zonePos  the position of the zone in world coordinates
-     * @return true if a collision is detected, false otherwise
-     */
-    private boolean checkBucketCollision(Vec2 worldPos, Vec2 zonePos) {
-        float totalWidth = PhysicsConfig.BUCKET_WIDTH + (2 * PhysicsConfig.BUCKET_WALL_THICKNESS);
-        float totalHeight = PhysicsConfig.BUCKET_HEIGHT;
-        float zoneHalfSize = PhysicsConfig.ZONE_SIZE / 2;  // Keine Verdoppelung mehr nötig
-
-        return Math.abs(worldPos.x - zonePos.x) < (zoneHalfSize + totalWidth / 2) &&
-                Math.abs((worldPos.y + totalHeight / 2) - zonePos.y) < (zoneHalfSize + totalHeight / 2);
     }
 
     /**
@@ -785,7 +744,7 @@ public abstract class SimulationController {
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (b == null || !PhysicsFactory.isMutable(b)) return;
+        if (!PhysicsFactory.isMutable(b)) return;
 
         Vec2 p = b.getPosition();
         Item del = new Item(
@@ -813,7 +772,7 @@ public abstract class SimulationController {
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (b == null || !PhysicsFactory.isMutable(b)) return;
+        if (!PhysicsFactory.isMutable(b)) return;
 
         Vec2 pos = b.getPosition();
         float oldA = b.getAngle(), newA = (float) (oldA + Math.toRadians(22.5));
@@ -873,7 +832,7 @@ public abstract class SimulationController {
         final Body selectedBody = findBodyAtPoint(worldPoint);
 
         // Wenn ein Body gefunden wurde und er veränderbar ist, entfernen Sie ihn
-        if (selectedBody != null && PhysicsFactory.isMutable(selectedBody)) {
+        if (PhysicsFactory.isMutable(selectedBody)) {
             // Finde und entferne das zugehörige Overlay
             dragLayer.getChildren().removeIf(node -> {
                 if (node instanceof TransparentOverlay) {
