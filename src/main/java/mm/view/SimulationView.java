@@ -4,6 +4,10 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import mm.model.Item;
+
+import java.util.List;
+import java.util.function.BiConsumer;
 
 /**
  * Interface für die Simulation-Ansicht, das die Methoden definiert, die eine
@@ -76,5 +80,22 @@ public interface SimulationView {
     default void handleDragOver(DragEvent event) {
         // Default-Implementierung - wird von den Unterklassen überschrieben
     }
+
+    /**
+     * Zeigt einen Dialog zur Auswahl eines Targets für eine WIN_ZONE an.
+     *
+     * @param winZones         Liste der verfügbaren WIN_ZONEs
+     * @param potentialTargets Liste der potentiellen Zielobjekte
+     * @param targetCallback   Callback-Funktion, die aufgerufen wird, wenn ein Target ausgewählt wurde
+     */
+    void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> targetCallback);
+
+    /**
+     * Zeigt einen Alert-Dialog mit den angegebenen Informationen an.
+     *
+     * @param title   Titel des Dialogs
+     * @param message Nachricht im Dialog
+     */
+    void showAlert(String title, String message);
 
 }

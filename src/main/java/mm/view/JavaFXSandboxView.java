@@ -39,6 +39,9 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
     private Button redoButton;
     @FXML
     private ToggleButton deletionModeToggle;
+    @FXML
+    private Button setTargetButton;
+
 
     private SandboxController sandboxController;
 
@@ -60,6 +63,7 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         sandboxController.setSaveButton(saveButton);
         sandboxController.setLoadButton(loadButton);
         sandboxController.setItemTypeList(itemTypeList);
+        sandboxController.setSetTargetButton(setTargetButton);
 
         // Controller initialisieren
         sandboxController.initialize();
@@ -75,6 +79,15 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
             sandboxController.setNavigationService(navigationService);
         }
     }
+
+    @FXML
+    private void handleSetTargetButtonClicked() {
+        // Diese Methode wird durch die FXML-Bindung aufgerufen
+        if (sandboxController != null) {
+            sandboxController.showTargetSelectionDialog();
+        }
+    }
+
 
     @Override
     public void handleCanvasClick(MouseEvent e) {

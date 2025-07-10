@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
+import static mm.service.PhysicsFactory.getItemType;
 
 
 /**
@@ -122,7 +123,7 @@ public class SandboxController extends SimulationController implements Inventory
                 PIXELS_PER_METER);
 
         // Prüfe, ob der Zielplatz frei ist
-        ItemType type = PhysicsFactory.getItemType(body);
+        ItemType type = getItemType(body);
         if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) {
             System.out.println("Hier ist kein Platz für dieses Objekt.");
             return;
@@ -527,6 +528,7 @@ public class SandboxController extends SimulationController implements Inventory
                 return;
             }
 
+
             String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
             createPhysicsItem(e.getX(), e.getY(), 0, type, id, true);
             Item placed = new Item(type, phys.x, phys.y, 0, id);
@@ -547,9 +549,35 @@ public class SandboxController extends SimulationController implements Inventory
                     break;
                 }
             }
-            updateEditorButtons();
+            // Wenn es sich um eine WIN_ZONE handelt, zum Level hinzufügen
+            if (type == ItemType.WIN_ZONE) {
+                if (currentLevel.getItems() == null) {
+                    currentLevel.setItems(new ArrayList<>());
+                }
+
+                // Erstelle ein Item-Objekt und füge es dem Level hinzu
+                Item item = new Item(type, phys.x, phys.y, 0, id);
+
+                // Prüfen, ob das Item bereits existiert
+                boolean exists = false;
+                for (Item existingItem : currentLevel.getItems()) {
+                    if (existingItem.getId().equals(id)) {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists) {
+                    currentLevel.getItems().add(item);
+                    System.out.println("WIN_ZONE zum Level hinzugefügt: " + id);
+                }
+            }
         }
+
+
+        updateEditorButtons();
     }
+
 
     /**
      * Displays a dialog prompting the user to input a name for saving the current level.
@@ -583,9 +611,16 @@ public class SandboxController extends SimulationController implements Inventory
                 Body body = world.getBodyList();
                 while (body != null) {
                     Object userData = body.getUserData();
-                    if (userData instanceof String) {
-                        String id = (String) userData;
-                        ItemType type = PhysicsFactory.getItemType(body);
+                    if (userData != null) {
+                        String id = "";
+                        String targetId = null;
+
+                        // User-Data ist immer ein String (ID)
+                        if (userData instanceof String) {
+                            id = (String) userData;
+                        }
+
+                        ItemType type = getItemType(body);
 
                         if (type != null) {
                             Vec2 position = body.getPosition();
@@ -594,10 +629,17 @@ public class SandboxController extends SimulationController implements Inventory
                             Item item = new Item(type, position.x, position.y, angle, id);
                             item.setIsMutable(false); // Alle gespeicherten Items sind nicht editierbar
 
-                            // Falls es sich um eine WIN_ZONE handelt, targetID setzen
-                            if (type == ItemType.WIN_ZONE) {
-                                // Hier die targetID setzen, falls vorhanden
-                                // Diese muss über den Controller oder ein anderes Objekt verfügbar sein
+                            // Falls es sich um eine WIN_ZONE handelt, prüfe im Level-Objekt nach der targetId
+                            if (type == ItemType.WIN_ZONE && currentLevel != null) {
+                                for (Item levelItem : currentLevel.getItems()) {
+                                    if (levelItem.getType() == ItemType.WIN_ZONE && levelItem.getId().equals(id)) {
+                                        if (levelItem.getTargetId() != null) {
+                                            item.setTargetId(levelItem.getTargetId());
+                                            System.out.println("Speichere WIN_ZONE mit targetId: " + levelItem.getTargetId());
+                                        }
+                                        break;
+                                    }
+                                }
                             }
 
                             currentItems.add(item);
@@ -611,12 +653,6 @@ public class SandboxController extends SimulationController implements Inventory
 
                 // Aktuelle allowedItems aus dem Inventar holen
                 if (inventoryController != null) {
-                    // Debug: Zeige alle Items im Inventar
-                    System.out.println("Items im Inventar vor dem Filtern:");
-                    for (Item item : inventoryController.getCurrentAllowedItems()) {
-                        System.out.println("- " + item.getType() + ": " + item.getAmount());
-                    }
-
                     // Nur Items mit Anzahl > 0 speichern
                     List<Item> currentAllowedItems = new ArrayList<>();
                     for (Item item : inventoryController.getCurrentAllowedItems()) {
@@ -626,16 +662,8 @@ public class SandboxController extends SimulationController implements Inventory
                             currentAllowedItems.add(copy);
                         }
                     }
-
-                    // Debug: Zeige die Items, die tatsächlich gespeichert werden
-                    System.out.println("Items, die gespeichert werden:");
-                    for (Item item : currentAllowedItems) {
-                        System.out.println("- " + item.getType() + ": " + item.getAmount());
-                    }
-
                     currentLevel.setAllowedItems(currentAllowedItems);
                 }
-
 
                 // Level speichern
                 levelService.saveLevel(currentLevel);
@@ -820,6 +848,213 @@ public class SandboxController extends SimulationController implements Inventory
      */
     public void setDragLayer(Pane dragLayer) {
         this.dragLayer = dragLayer;
+    }
+
+    /**
+     * Zeigt einen Dialog an, um ein Target für eine WIN_ZONE auszuwählen.
+     * Diese Methode wird von der View aufgerufen.
+     */
+    /**
+     * Zeigt einen Dialog an, um ein Target für eine WIN_ZONE auszuwählen.
+     * Diese Methode wird von der View aufgerufen.
+     */
+    public void showTargetSelectionDialog() {
+        // Prüfen, ob Simulation läuft
+        if (isSimulating) {
+            view.showAlert("Aktion nicht möglich", "Bitte pausieren Sie die Simulation, um Targets zu setzen.");
+            return;
+        }
+
+        // Alle WIN_ZONEs und potentiellen Zielobjekte sammeln
+        List<Item> winZones = new ArrayList<>();
+        List<Item> potentialTargets = new ArrayList<>();
+
+        // Debug-Ausgabe hinzufügen
+        System.out.println("Suche nach WIN_ZONEs und potentiellen Targets...");
+
+        // Prüfe direkt auf Items im currentLevel, falls vorhanden
+        if (currentLevel != null && currentLevel.getItems() != null) {
+            for (Item item : currentLevel.getItems()) {
+                if (item.getType() == ItemType.WIN_ZONE) {
+                    System.out.println("WIN_ZONE aus Level gefunden: " + item.getId());
+                    winZones.add(item);
+                } else if (item.getType() != ItemType.WIN_ZONE &&
+                        item.getType() != ItemType.NO_PLACE_ZONE &&
+                        item.getType() != ItemType.BALLOON) {
+                    System.out.println("Potentielles Target aus Level gefunden: " + item.getId() + " (Typ: " + item.getType() + ")");
+                    potentialTargets.add(item);
+                }
+            }
+        }
+
+        // DIREKTE SUCHE: Durchlaufe alle Körper in der Physik-Welt
+        System.out.println("Durchsuche alle Körper in der Physik-Welt...");
+        Body body = simulationModel.getWorld().getBodyList();
+        while (body != null) {
+            // Debug ausgeben, was in dieser Körper-Iteration gefunden wird
+            System.out.println("Körper in Physik-Welt gefunden. UserData: " + (body.getUserData() != null ? body.getUserData().getClass().getName() : "null"));
+
+            // Extrahiere die ItemType und ID, unabhängig von der userData-Struktur
+            ItemType type = null;
+            String id = null;
+
+            Object userData = body.getUserData();
+            if (userData instanceof PhysicsFactory.ItemInfo) {
+                PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) userData;
+                type = info.getType();
+                id = info.getId();
+                System.out.println("Gefunden (ItemInfo): " + type + " mit ID " + id);
+            } else if (userData instanceof String) {
+                id = (String) userData;
+                type = getItemType(body);
+                System.out.println("Gefunden (String): " + type + " mit ID " + id);
+            } else if (userData != null) {
+                System.out.println("Unbekannter UserData-Typ: " + userData.getClass().getName());
+                // Versuch, den ItemType direkt aus dem Body zu ermitteln
+                type = getItemType(body);
+                if (type != null) {
+                    id = "unknown_" + System.currentTimeMillis();
+                    System.out.println("Typ erkannt ohne ID: " + type);
+                }
+            }
+
+            // Wenn ein Typ erkannt wurde und es sich nicht um eine WIN_ZONE oder NO_PLACE_ZONE handelt
+            if (type != null && id != null) {
+                Vec2 position = body.getPosition();
+                float angle = body.getAngle();
+                Item item = new Item(type, position.x, position.y, angle, id);
+
+                if (type == ItemType.WIN_ZONE) {
+                    if (!containsItemWithId(winZones, id)) {
+                        System.out.println("WIN_ZONE aus Physik-Welt hinzugefügt: " + id);
+                        winZones.add(item);
+                    }
+                } else if (type != ItemType.NO_PLACE_ZONE && type != ItemType.BALLOON) {
+                    if (!containsItemWithId(potentialTargets, id)) {
+                        System.out.println("Potentielles Target aus Physik-Welt hinzugefügt: " + type + " mit ID " + id);
+                        potentialTargets.add(item);
+                    }
+                }
+            }
+
+            body = body.getNext();
+        }
+
+        // Debug-Ausgaben
+        System.out.println("Gefundene WIN_ZONEs: " + winZones.size());
+        System.out.println("Gefundene potentielle Targets: " + potentialTargets.size());
+
+        // Prüfen, ob WIN_ZONEs vorhanden sind
+        if (winZones.isEmpty()) {
+            view.showAlert("Keine WIN_ZONE vorhanden", "Es müssen zuerst WIN_ZONE-Objekte platziert werden.");
+            return;
+        }
+
+        // Prüfen, ob potentielle Targets vorhanden sind
+        if (potentialTargets.isEmpty()) {
+            view.showAlert("Keine Zielobjekte vorhanden", "Es müssen Objekte platziert werden, die als Target für WIN_ZONEs dienen können.");
+            return;
+        }
+
+        // Rufe die View-Methode auf, um den Dialog anzuzeigen
+        view.showTargetSelectionDialog(winZones, potentialTargets, this::setWinZoneTarget);
+    }
+
+    // Hilfsmethode, um zu prüfen, ob ein Item mit einer bestimmten ID bereits in der Liste enthalten ist
+    private boolean containsItemWithId(List<Item> items, String id) {
+        for (Item item : items) {
+            if (item.getId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Setzt das Target für eine WIN_ZONE und aktualisiert das Level-Objekt.
+     *
+     * @param winZoneId Die ID der WIN_ZONE
+     * @param targetId  Die ID des Zielobjekts
+     */
+    public void setWinZoneTarget(String winZoneId, String targetId) {
+        System.out.println("Setze targetId " + targetId + " für WIN_ZONE " + winZoneId);
+
+        // Aktualisiere im Level-Objekt
+        boolean updated = false;
+        if (currentLevel != null) {
+            if (currentLevel.getItems() == null) {
+                currentLevel.setItems(new ArrayList<>());
+            }
+
+            for (Item item : currentLevel.getItems()) {
+                if (item.getType() == ItemType.WIN_ZONE && item.getId().equals(winZoneId)) {
+                    item.setTargetId(targetId);
+                    System.out.println("Target für WIN_ZONE " + winZoneId + " auf " + targetId + " gesetzt");
+                    updated = true;
+                    break;
+                }
+            }
+
+            // Wenn kein existierendes Item gefunden wurde, erstelle ein neues
+            if (!updated) {
+                // Suche die Position der WIN_ZONE
+                Body body = findBodyById(winZoneId);
+                if (body != null) {
+                    Vec2 position = body.getPosition();
+                    float angle = body.getAngle();
+
+                    Item item = new Item(ItemType.WIN_ZONE, position.x, position.y, angle, winZoneId);
+                    item.setTargetId(targetId);
+                    currentLevel.getItems().add(item);
+                    System.out.println("Neue WIN_ZONE zum Level hinzugefügt mit targetId: " + targetId);
+                }
+            }
+        }
+    }
+
+    /**
+     * Findet einen Körper anhand seiner ID.
+     *
+     * @param id Die ID des gesuchten Körpers
+     * @return Der gefundene Körper oder null
+     */
+    private Body findBodyById(String id) {
+        if (simulationModel == null) return null;
+
+        World world = simulationModel.getWorld();
+        Body body = world.getBodyList();
+
+        while (body != null) {
+            Object userData = body.getUserData();
+            if (userData != null && userData.equals(id)) {
+                return body;
+            }
+            body = body.getNext();
+        }
+
+        return null;
+    }
+
+
+    /**
+     * Zeigt einen Alert-Dialog mit den angegebenen Informationen an.
+     */
+    private void showAlert(String title, String content) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        alert.showAndWait();
+    }
+
+    /**
+     * Setter für den setTargetButton.
+     *
+     * @param setTargetButton Der Button zum Setzen von Targets für WIN_ZONEs
+     */
+    public void setSetTargetButton(Button setTargetButton) {
+        // Wir müssen nichts mit dem Button tun, da die Aktion direkt in der View definiert ist
+        // Die View ruft showTargetSelectionDialog() auf, wenn der Button geklickt wird
     }
 
 }

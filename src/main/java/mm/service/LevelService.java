@@ -201,6 +201,40 @@ public class LevelService {
             throw new IllegalArgumentException("Level muss einen Namen haben");
         }
 
+        // Überprüfe, ob alle Items gültige IDs haben
+        if (level.getItems() != null) {
+            for (Item item : level.getItems()) {
+                // Wenn keine ID vorhanden ist, generiere eine
+                if (item.getId() == null || item.getId().isEmpty()) {
+                    String newId = "item_" + System.currentTimeMillis() + "_" + Math.random();
+                    item.setId(newId);
+                    System.out.println("ID für " + item.getType() + " generiert: " + newId);
+                }
+            }
+
+            // Finde WinZones ohne targetId und setze diese
+            for (Item winZone : level.getItems()) {
+                if (winZone.getType() == ItemType.WIN_ZONE &&
+                        (winZone.getTargetId() == null || winZone.getTargetId().isEmpty())) {
+
+                    // Suche nach einem passenden Ball-Objekt
+                    for (Item potentialTarget : level.getItems()) {
+                        ItemType type = potentialTarget.getType();
+                        if ((type == ItemType.BOWLING_BALL ||
+                                type == ItemType.SOCCER_BALL ||
+                                type == ItemType.TENNIS_BALL) &&
+                                !potentialTarget.getId().isEmpty()) {
+
+                            winZone.setTargetId(potentialTarget.getId());
+                            System.out.println("targetId für WIN_ZONE gesetzt: " + potentialTarget.getId());
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+
         // Speicherverzeichnis erstellen, falls es nicht existiert
         File levelDir = new File(LEVEL_FOLDER);
         if (!levelDir.exists()) {

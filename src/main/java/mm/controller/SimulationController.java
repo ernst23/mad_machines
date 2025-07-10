@@ -909,4 +909,22 @@ public abstract class SimulationController {
         overlay.setTranslateY(relativeY);
         overlay.setRotate(-Math.toDegrees(body.getAngle()));
     }
+
+    /**
+     * Gibt alle Körper in der Simulation zurück.
+     *
+     * @return Eine Liste aller Körper in der Simulation
+     */
+    public List<Body> getAllBodies() {
+        List<Body> bodies = new ArrayList<>();
+        Body body = simulationModel.getWorld().getBodyList();
+
+        while (body != null) {
+            bodies.add(body);
+            body = body.getNext();
+        }
+
+        return bodies;
+    }
+
 }
