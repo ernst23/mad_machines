@@ -22,7 +22,9 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 
@@ -382,41 +384,69 @@ public class LevelController extends SimulationController {
         dragLayer.getChildren().clear();
 
         // Level neu laden (enthält die vorplatzierten Items)
+        Level originalLevel = levelService.loadLevel(currentLevelName);
         currentLevel.getItems().clear();
+
         loadLevel(currentLevelName);
 
-        // Wenn wir gespeicherte mutable Items haben, diese wiederherstellen
-        if (savedMutableItems != null) {
-            for (Item mutableItem : savedMutableItems) {
-                // Item zur Level-Liste hinzufügen
-                currentLevel.addItem(mutableItem);
+        // Speichere die ursprünglichen Anzahlen der Items für jeden Typ
+        Map<ItemType, Integer> originalAmounts = new HashMap<>();
+        for (Item allowedItem : currentLevel.getAllowedItems()) {
+            originalAmounts.put(allowedItem.getType(), allowedItem.getAmount());
+        }
 
-                // Physics-Item erstellen
-                createPhysicsItem(
-                        mutableItem.getX() * PIXELS_PER_METER,
-                        simulationCanvas.getHeight() - (mutableItem.getY() * PIXELS_PER_METER),
+        // Wenn wir gespeicherte mutable Items haben, diese wiederherstellen
+        if (savedMutableItems != null && !savedMutableItems.isEmpty()) {
+            System.out.println("Wiederherstelle " + savedMutableItems.size() + " gespeicherte Items:");
+
+            // ZUERST: Zähle platzierte Items pro Typ BEVOR savedMutableItems geleert wird
+            Map<ItemType, Integer> placedCounts = new HashMap<>();
+            for (Item item : savedMutableItems) {
+                ItemType type = item.getType();
+                placedCounts.put(type, placedCounts.getOrDefault(type, 0) + 1);
+            }
+
+            for (Item mutableItem : savedMutableItems) {
+                System.out.println("- Wiederherstelle Item: " + mutableItem.getType() + " an Position (" + mutableItem.getX() + ", " + mutableItem.getY() + ") mit Winkel " + mutableItem.getAngle());
+
+                // Item zur Physik-Welt hinzufügen mit korrektem Winkel
+                simulationModel.createBody(
+                        (float) mutableItem.getX(),
+                        (float) mutableItem.getY(),
                         mutableItem.getAngle(),
                         mutableItem.getType(),
                         mutableItem.getId(),
-                        true
-                );
+                        true); // isMutable = true für gespeicherte Items)
+
+                // Item zur Level-Liste hinzufügen
+                currentLevel.getItems().add(mutableItem);
+            }
+
+            renderWorld();
+
+            // Aktualisiere die Anzahl der verfügbaren Items für jeden Typ
+            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                ItemType type = allowedItem.getType();
+                int originalAmount = originalAmounts.getOrDefault(type, 0);
+                int placedCount = placedCounts.getOrDefault(type, 0);
+                // Setze die verbleibende Anzahl
+                allowedItem.setAmount(originalAmount - placedCount);
+            }
+
+            // ERST NACH der Inventar-Aktualisierung: savedMutableItems zurücksetzen
+            savedMutableItems.clear();
+        } else {
+            System.out.println("Keine gespeicherten mutable Items zum Wiederherstellen vorhanden.");
+            // Stelle sicher, dass die ursprünglichen Mengen wiederhergestellt werden
+            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                ItemType type = allowedItem.getType();
+                int originalAmount = originalAmounts.getOrDefault(type, 0);
+                allowedItem.setAmount(originalAmount);
             }
         }
 
-        // Inventar aktualisieren
-        itemTypeList.getItems().clear();
-        for (Item allowedItem : currentLevel.getAllowedItems()) {
-            // Zähle wie viele Items dieses Typs bereits platziert sind
-            long placedCount = (savedMutableItems != null) ?
-                    savedMutableItems.stream()
-                            .filter(item -> item.getType() == allowedItem.getType())
-                            .count() : 0;
-
-            // Wenn noch Items verfügbar sind, zum Inventar hinzufügen
-            if (allowedItem.getAmount() > placedCount) {
-                itemTypeList.getItems().add(allowedItem.getType());
-            }
-        }
+        // Initialisiere die Liste der erlaubten Items vollständig neu
+        initializeAllowedItemsList();
 
         // Button-States aktualisieren
         updateEditorButtons();
@@ -574,7 +604,7 @@ public class LevelController extends SimulationController {
                             type,
                             pos.x,
                             pos.y,
-                            body.getAngle(),
+                            Math.toDegrees(body.getAngle()),
                             id
                     );
                     item.setMutable(true);

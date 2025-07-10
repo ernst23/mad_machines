@@ -487,6 +487,7 @@ public abstract class SimulationController {
         renderWorld();
     }
 
+
     /**
      * Recreates a physics item in the world with specified attributes and renders the updated world.
      *
@@ -498,6 +499,7 @@ public abstract class SimulationController {
      * @param isMutable Specifies whether the physics item can be modified after creation.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
+
         Body body = simulationModel.createBody(
                 x,
                 y,
