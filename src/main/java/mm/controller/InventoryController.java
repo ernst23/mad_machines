@@ -10,12 +10,16 @@ import mm.model.Item;
 import mm.model.ItemType;
 import mm.service.TextureService;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class InventoryController {
 
     private final ListView<ItemType> itemTypeList;
     private final DragAndDropController dragAndDropController;
+
+    private List<Item> currentAllowedItems = new ArrayList<>();
+
 
     public InventoryController(ListView<ItemType> itemTypeList) {
         this.itemTypeList = itemTypeList;
@@ -29,6 +33,8 @@ public class InventoryController {
     }
 
     public void initializeAllowedItemsList(List<Item> allowedItems) {
+        this.currentAllowedItems = allowedItems;
+
         ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
         for (Item allowed : allowedItems) {
             itemChoices.add(allowed.getType());
@@ -51,6 +57,16 @@ public class InventoryController {
                         return;
                     }
 
+                    // Finde die verbleibende Anzahl für diesen ItemType
+                    int remainingItems = 0;
+                    for (Item allowedItem : currentAllowedItems) {
+                        if (allowedItem.getType() == itemType) {
+                            remainingItems = allowedItem.getAmount();
+                            break;
+                        }
+                    }
+
+                    // Bestehende Bildanzeige-Logik beibehalten
                     Image image = TextureService.getImageOrNull(itemType);
                     if (image != null) {
                         ImageView imageView = new ImageView(image);
@@ -58,13 +74,17 @@ public class InventoryController {
                         imageView.setFitHeight(50);
                         imageView.setPreserveRatio(true);
                         setGraphic(imageView);
-                        setText(null);
+
+                        // Anstelle von setText(null) zeigen wir jetzt die Anzahl an
+                        setText(" " + remainingItems);
                     } else {
                         setGraphic(null);
-                        setText(itemType.name());
+                        // Den ItemType-Namen zusammen mit der Anzahl anzeigen
+                        setText(itemType.name() + " (" + remainingItems + ")");
                     }
                 }
             };
+            // Bestehende Drag-and-Drop-Funktionalität beibehalten
             dragAndDropController.setupDragDetection(cell);
             return cell;
         });
@@ -85,6 +105,9 @@ public class InventoryController {
             }
         }
 
+        // Die lokale Kopie aktualisieren
+        this.currentAllowedItems = allowedItems;
+        
         itemTypeList.refresh();
         if (!itemTypeList.getItems().isEmpty() &&
                 itemTypeList.getSelectionModel().getSelectedItem() == null) {
