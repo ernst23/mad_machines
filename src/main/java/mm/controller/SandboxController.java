@@ -115,9 +115,9 @@ public class SandboxController extends SimulationController implements Inventory
 
         Body body = overlay.getBody();
 
-        float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+        float worldX = (float) (event.getX() / PIXELS_PER_METER);
         float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                PhysicsConfig.PIXELS_PER_METER);
+                PIXELS_PER_METER);
 
         // Prüfe, ob der Zielplatz frei ist
         ItemType type = PhysicsFactory.getItemType(body);
@@ -158,9 +158,9 @@ public class SandboxController extends SimulationController implements Inventory
             try {
                 double x = event.getX();
                 double y = event.getY();
-                float worldX = (float) (x / PhysicsConfig.PIXELS_PER_METER);
+                float worldX = (float) (x / PIXELS_PER_METER);
                 float worldY = (float) ((simulationCanvas.getHeight() - y) /
-                        PhysicsConfig.PIXELS_PER_METER);
+                        PIXELS_PER_METER);
                 String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
                 ItemType type = ItemType.valueOf(db.getString());
 
@@ -207,8 +207,10 @@ public class SandboxController extends SimulationController implements Inventory
             levelService = new LevelService();
             undoRedoController = new UndoRedoController();
             undoRedoController.setSimulationController(this);
+
             // Erstelle ein Level-Objekt für den Sandbox-Modus
             currentLevel = new Level("sandbox");
+
             // Setze es im UndoRedoController
             undoRedoController.setCurrentLevel(currentLevel);
             actions.add(new Action(null, "init"));
@@ -230,20 +232,23 @@ public class SandboxController extends SimulationController implements Inventory
             inventoryController = new InventoryController(itemTypeList, true);
             inventoryController.setOnAmountChangedListener(this);
 
-// Im Sandbox-Modus entweder alle ItemTypes oder leere Liste übergeben
-            if (currentLevel != null && currentLevel.getAllowedItems() != null && !currentLevel.getAllowedItems().isEmpty()) {
-                // Level geladen - verwende dessen allowedItems
-                inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
-            } else {
-                // Standardfall im Sandbox - alle Items mit Anzahl 10
-                inventoryController.initializeAllowedItemsList(new ArrayList<>());
+            // Standardfall im Sandbox - alle Items mit Anzahl 0
+            List<Item> defaultItems = new ArrayList<>();
+            for (ItemType type : ItemType.values()) {
+                Item item = new Item(type, 0);
+                item.setIsMutable(true);
+                defaultItems.add(item);
             }
 
+            // Setze die Items im Level und initialisiere das Inventar
+            currentLevel.setAllowedItems(defaultItems);
+            inventoryController.initializeAllowedItemsList(defaultItems);
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
         }
     }
+
 
     @Override
     public void onAmountChanged(ItemType type, int newAmount) {
@@ -406,17 +411,88 @@ public class SandboxController extends SimulationController implements Inventory
             toggleSimulation();
         }
 
+        // Wir speichern das aktuelle Level vor dem Reset
+        Level currentLoadedLevel = null;
+        List<Item> originalLevelItems = new ArrayList<>();
+        List<Item> originalAllowedItems = new ArrayList<>();
+
+        if (currentLevel != null) {
+            currentLoadedLevel = currentLevel;
+
+            // Tiefe Kopie der Level-Items erstellen (die fest platzierten)
+            if (currentLevel.getItems() != null) {
+                for (Item item : currentLevel.getItems()) {
+                    Item copy = new Item(
+                            item.getType(),
+                            item.getX(),
+                            item.getY(),
+                            item.getAngle(),
+                            item.getId()
+                    );
+                    if (item.getTargetId() != null) {
+                        copy.setTargetId(item.getTargetId());
+                    }
+                    copy.setIsMutable(false);
+                    originalLevelItems.add(copy);
+                }
+            }
+
+            // Tiefe Kopie der erlaubten Items erstellen (das Inventar)
+            if (currentLevel.getAllowedItems() != null) {
+                for (Item item : currentLevel.getAllowedItems()) {
+                    Item copy = new Item(item.getType(), item.getAmount());
+                    copy.setIsMutable(true);
+                    originalAllowedItems.add(copy);
+                }
+            }
+        }
+
+        // Standard-Reset über die Super-Methode
         super.resetSimulation();
         simulateButton.setText("Simulate");
 
-        if (itemTypeList != null) {
+        // Jetzt das Level mit den gespeicherten Daten wiederherstellen
+        if (currentLoadedLevel != null) {
+            // Level-Objekt wieder setzen
+            currentLevel = currentLoadedLevel;
+
+            // Die Items-Liste leeren und dann mit den Originalen neu füllen
+            currentLevel.getItems().clear();
+            for (Item item : originalLevelItems) {
+                currentLevel.addItem(item);
+
+                // Die physikalischen Objekte in der Simulation neu erstellen
+                createPhysicsItem(
+                        item.getX() * PhysicsConfig.PIXELS_PER_METER,
+                        simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER),
+                        item.getAngle(),
+                        item.getType(),
+                        item.getId(),
+                        false // Diese Items sind nicht veränderbar
+                );
+            }
+
+            // UndoRedoController aktualisieren
+            undoRedoController.setCurrentLevel(currentLevel);
+
+            // Inventar aktualisieren
+            if (!originalAllowedItems.isEmpty() && inventoryController != null) {
+                currentLevel.setAllowedItems(originalAllowedItems);
+                inventoryController.initializeAllowedItemsList(originalAllowedItems);
+            } else if (inventoryController != null) {
+                // Standardwerte für den Sandbox-Modus verwenden
+                inventoryController.initializeAllowedItemsList(new ArrayList<>());
+            }
+        } else if (itemTypeList != null) {
+            // Wenn kein Level existiert, initialisiere mit Standardwerten
             itemTypeList.getItems().clear();
             initializeItemTypes();
-        } else {
-            System.err.println("Warning: itemTypeList was null during reset");
         }
 
+        // Die Welt nach dem Wiederherstellen der Items rendern
+        renderWorld();
     }
+
 
     /**
      * Handles the placement of an item on the simulation canvas based on the user's input.
@@ -543,9 +619,32 @@ public class SandboxController extends SimulationController implements Inventory
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(levelName -> {
             try {
-                resetSimulation();
-                Level level = levelService.loadLevel(levelName);
-                for (Item item : level.getItems()) {
+                // Simulation zurücksetzen, ABER ohne die resetSimulation() zu verwenden
+                // damit wir nicht das Inventar verlieren
+                if (isSimulating) {
+                    toggleSimulation();
+                }
+
+                initializeWorld();
+                dragLayer.getChildren().clear();
+
+                // UndoRedo-System zurücksetzen
+                actions.clear();
+                actions.add(new Action(null, "init"));
+                undoRedoController.setActions(actions);
+                undoRedoController.setPointer(actions.size());
+
+                // Löschmodus zurücksetzen
+                view.setDeletionModeToggle(false);
+                if (dragDropManager != null) {
+                    dragDropManager.setDeletionMode(false);
+                }
+
+                // Aktuelles Level setzen
+                currentLevel = levelService.loadLevel(levelName);
+
+                // Zu erst die Physics-Items erzeugen
+                for (Item item : currentLevel.getItems()) {
                     createPhysicsItem(
                             item.getX() * PIXELS_PER_METER,
                             simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
@@ -555,11 +654,40 @@ public class SandboxController extends SimulationController implements Inventory
                             true
                     );
                 }
+
+                // Dann die erlaubten Items im Inventar anzeigen
+                if (currentLevel.getAllowedItems() != null && !currentLevel.getAllowedItems().isEmpty()) {
+                    // Tiefe Kopie erstellen und als editierbar markieren
+                    List<Item> editableAllowedItems = new ArrayList<>();
+                    for (Item item : currentLevel.getAllowedItems()) {
+                        Item copy = new Item(item.getType(), item.getAmount());
+                        copy.setIsMutable(true);
+                        editableAllowedItems.add(copy);
+                    }
+
+                    // Aktualisiere das Level-Objekt
+                    currentLevel.setAllowedItems(editableAllowedItems);
+
+                    // Initialisiere das Inventar
+                    inventoryController.initializeAllowedItemsList(editableAllowedItems);
+                } else {
+                    // Ansonsten Standardwerte für den Sandbox-Modus verwenden
+                    inventoryController.initializeAllowedItemsList(new ArrayList<>());
+                }
+
+                // UndoRedoController aktualisieren
+                undoRedoController.setCurrentLevel(currentLevel);
+
+                // Aktualisiere Button-Status und rendere die Welt
+                updateEditorButtons();
+                renderWorld();
+
             } catch (Exception e) {
                 System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
             }
         });
     }
+
 
     /**
      * Aktualisiert die erlaubte Anzahl eines bestimmten Itemtyps im Inventar.

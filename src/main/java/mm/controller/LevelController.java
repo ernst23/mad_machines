@@ -243,6 +243,7 @@ public class LevelController extends SimulationController {
 
                 event.setDropCompleted(true);
                 updateEditorButtons();
+                return;
 
             } catch (IllegalArgumentException e) {
                 System.err.println("Ungültiger ItemType: " + db.getString());
@@ -271,13 +272,8 @@ public class LevelController extends SimulationController {
             undoRedoController.setController(this);
             actions.add(new Action(null, "init"));
 
-            // Inventar-Controller mit nicht-editierbarer Anzahl erstellen
+            // Inventory-Controller für die Verwaltung der Item-Liste erstellen
             inventoryController = new InventoryController(itemTypeList, false);
-
-            if (currentLevel != null && currentLevel.getAllowedItems() != null) {
-                inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
-            }
-
 
             // Simulation und UI initialisieren
             initializeSimulation();

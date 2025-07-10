@@ -46,20 +46,48 @@ public class InventoryController {
     public void initializeAllowedItemsList(List<Item> allowedItems) {
         itemTypeList.getItems().clear();
 
-        if (editable && (allowedItems == null || allowedItems.isEmpty())) {
-            // Sandbox-Modus mit Standardwerten
-            this.currentAllowedItems = new ArrayList<>();
+        if (editable) {
+            if (allowedItems == null || allowedItems.isEmpty()) {
+                // Sandbox-Modus mit Standardwerten (alle ItemTypes mit Anzahl 0)
+                this.currentAllowedItems = new ArrayList<>();
 
-            for (ItemType type : ItemType.values()) {
-                itemTypeList.getItems().add(type);
+                for (ItemType type : ItemType.values()) {
+                    itemTypeList.getItems().add(type);
 
-                // Standard-Item mit 0 Stück erstellen
-                Item item = new Item(type, 0);
-                item.setIsMutable(true);
-                this.currentAllowedItems.add(item);
+                    // Standard-Item mit 0 Stück erstellen
+                    Item item = new Item(type, 0);
+                    item.setIsMutable(true);
+                    this.currentAllowedItems.add(item);
+                }
+            } else {
+                // Sandbox-Modus mit vordefinierten Items aus geladenem Level
+                this.currentAllowedItems = new ArrayList<>(allowedItems);
+
+                // Alle ItemTypes hinzufügen, auch solche, die nicht in allowedItems sind
+                for (ItemType type : ItemType.values()) {
+                    itemTypeList.getItems().add(type);
+
+                    // Prüfe, ob der Typ bereits in den allowedItems vorhanden ist
+                    boolean found = false;
+                    for (Item item : this.currentAllowedItems) {
+                        if (item.getType() == type) {
+                            // Item ist bereits vorhanden, stellen wir sicher, dass es editierbar ist
+                            item.setIsMutable(true);
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    // Wenn der Typ nicht gefunden wurde, füge ihn mit Anzahl 0 hinzu
+                    if (!found) {
+                        Item item = new Item(type, 0);
+                        item.setIsMutable(true);
+                        this.currentAllowedItems.add(item);
+                    }
+                }
             }
         } else {
-            // Level-Modus oder Sandbox mit vordefinierten Items
+            // Level-Modus - nur die vorgegebenen Items anzeigen
             this.currentAllowedItems = new ArrayList<>(allowedItems);
 
             for (Item item : allowedItems) {
