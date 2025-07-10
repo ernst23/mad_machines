@@ -16,7 +16,7 @@ import mm.service.NavigationService;
  * JavaFX-spezifische Implementierung der Sandbox-Ansicht.
  * Erweitert die JavaFXSimulationView und fügt Sandbox-spezifische UI-Elemente hinzu.
  */
-public class JavaFXSandboxView extends JavaFXSimulationView {
+public class JavaFXSandboxView extends JavaFXSimulationView implements InventoryView {
     @FXML
     private Button saveButton;
     @FXML
@@ -96,4 +96,18 @@ public class JavaFXSandboxView extends JavaFXSimulationView {
             sandboxController.handleDragDropped(event);
         }
     }
+
+    @Override
+    public void updateItemAmount(ItemType itemType, int amount) {
+        // Aktualisiere die Anzeige für das Item im itemTypeList
+        itemTypeList.refresh();
+    }
+
+    @Override
+    public void setAmountEditable(boolean editable) {
+        // Im Sandbox-Modus immer editierbar
+        // Hier könnten wir eine Flag setzen, die bei der Cell-Factory verwendet wird
+    }
+
+
 }

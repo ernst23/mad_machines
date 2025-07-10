@@ -19,6 +19,7 @@ import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,11 +41,9 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  * - Implements undo/redo functionality for editing actions.
  * - Provides an interface for navigation to other application screens.
  */
-public class SandboxController extends SimulationController {
-
+public class SandboxController extends SimulationController implements InventoryController.OnAmountChangedListener {
 
     private ListView<ItemType> itemTypeList; // the list of user-placeable items
-
     private NavigationService navigationService;
     private LevelService levelService;
     private InventoryController inventoryController;
@@ -227,16 +226,33 @@ public class SandboxController extends SimulationController {
             // Initialisiere die Editor-Steuerelemente
             initializeEditorControls();
 
-            // Initialisiere Inventar, wenn itemTypeList gesetzt ist
-            if (itemTypeList != null) {
-                inventoryController = new InventoryController(itemTypeList);
-                inventoryController.initializeItemTypes();
+            // Inventar-Controller mit editierbarer Anzahl erstellen
+            inventoryController = new InventoryController(itemTypeList, true);
+            inventoryController.setOnAmountChangedListener(this);
+
+// Im Sandbox-Modus entweder alle ItemTypes oder leere Liste übergeben
+            if (currentLevel != null && currentLevel.getAllowedItems() != null && !currentLevel.getAllowedItems().isEmpty()) {
+                // Level geladen - verwende dessen allowedItems
+                inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
             } else {
-                System.err.println("Warnung: itemTypeList wurde nicht gesetzt");
+                // Standardfall im Sandbox - alle Items mit Anzahl 10
+                inventoryController.initializeAllowedItemsList(new ArrayList<>());
             }
+
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void onAmountChanged(ItemType type, int newAmount) {
+        // Aktualisiere das Level-Objekt
+        for (Item allowedItem : currentLevel.getAllowedItems()) {
+            if (allowedItem.getType() == type) {
+                allowedItem.setAmount(newAmount);
+                break;
+            }
         }
     }
 

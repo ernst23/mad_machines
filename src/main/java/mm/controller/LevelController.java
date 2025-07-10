@@ -271,8 +271,13 @@ public class LevelController extends SimulationController {
             undoRedoController.setController(this);
             actions.add(new Action(null, "init"));
 
-            // Inventory-Controller für die Verwaltung der Item-Liste erstellen
-            inventoryController = new InventoryController(itemTypeList);
+            // Inventar-Controller mit nicht-editierbarer Anzahl erstellen
+            inventoryController = new InventoryController(itemTypeList, false);
+
+            if (currentLevel != null && currentLevel.getAllowedItems() != null) {
+                inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
+            }
+
 
             // Simulation und UI initialisieren
             initializeSimulation();

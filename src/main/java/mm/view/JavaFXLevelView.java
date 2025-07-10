@@ -10,7 +10,7 @@ import mm.service.NavigationService;
  * JavaFX-spezifische Implementierung der Level-Ansicht.
  * Erweitert die JavaFXSimulationView und fügt Level-spezifische UI-Elemente hinzu.
  */
-public class JavaFXLevelView extends JavaFXSimulationView {
+public class JavaFXLevelView extends JavaFXSimulationView implements InventoryView {
     @FXML
     private ListView<ItemType> itemTypeList;
 
@@ -55,4 +55,17 @@ public class JavaFXLevelView extends JavaFXSimulationView {
             levelController.loadLevel(levelName);
         }
     }
+
+    @Override
+    public void updateItemAmount(ItemType itemType, int amount) {
+        // Aktualisiere die Anzeige für das Item im itemTypeList
+        itemTypeList.refresh();
+    }
+
+    @Override
+    public void setAmountEditable(boolean editable) {
+        // Im Level-Modus immer nicht editierbar (obwohl die Methode aufgerufen wird)
+    }
+
+
 }

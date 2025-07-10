@@ -1,125 +1,144 @@
 package mm.controller;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import mm.model.Item;
 import mm.model.ItemType;
-import mm.service.TextureService;
+import mm.view.ItemTypeCellFactory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class InventoryController {
-
     private final ListView<ItemType> itemTypeList;
     private final DragAndDropController dragAndDropController;
-
     private List<Item> currentAllowedItems = new ArrayList<>();
+    private boolean editable;
+    private ItemTypeCellFactory cellFactory;
 
 
-    public InventoryController(ListView<ItemType> itemTypeList) {
+    public InventoryController(ListView<ItemType> itemTypeList, boolean editable) {
         this.itemTypeList = itemTypeList;
+        this.editable = editable;
         this.dragAndDropController = new DragAndDropController();
-    }
-
-    public void initializeItemTypes() {
-        itemTypeList.getItems().addAll(ItemType.values());
-        itemTypeList.getSelectionModel().selectFirst();
-        setupListCellFactory();
-    }
-
-    public void initializeAllowedItemsList(List<Item> allowedItems) {
-        this.currentAllowedItems = allowedItems;
-
-        ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
-        for (Item allowed : allowedItems) {
-            itemChoices.add(allowed.getType());
-        }
-
-        itemTypeList.setItems(itemChoices);
         setupListCellFactory();
     }
 
     private void setupListCellFactory() {
-        itemTypeList.setCellFactory(listView -> {
-            ListCell<ItemType> cell = new ListCell<ItemType>() {
-                @Override
-                protected void updateItem(ItemType itemType, boolean empty) {
-                    super.updateItem(itemType, empty);
+        ItemTypeCellFactory.AmountChangeListener amountChangeListener = (itemType, newAmount) -> {
+            updateAllowedItemAmount(itemType, newAmount, this.currentAllowedItems);
+        };
 
-                    if (empty || itemType == null) {
-                        setGraphic(null);
-                        setText(null);
-                        return;
-                    }
+        ItemTypeCellFactory.DragSetupHandler dragSetupHandler =
+                cell -> dragAndDropController.setupDragDetection(cell);
 
-                    // Finde die verbleibende Anzahl für diesen ItemType
-                    int remainingItems = 0;
-                    for (Item allowedItem : currentAllowedItems) {
-                        if (allowedItem.getType() == itemType) {
-                            remainingItems = allowedItem.getAmount();
-                            break;
-                        }
-                    }
-
-                    // Bestehende Bildanzeige-Logik beibehalten
-                    Image image = TextureService.getImageOrNull(itemType);
-                    if (image != null) {
-                        ImageView imageView = new ImageView(image);
-                        imageView.setFitWidth(50);
-                        imageView.setFitHeight(50);
-                        imageView.setPreserveRatio(true);
-                        setGraphic(imageView);
-
-                        // Anstelle von setText(null) zeigen wir jetzt die Anzahl an
-                        setText(" " + remainingItems);
-                    } else {
-                        setGraphic(null);
-                        // Den ItemType-Namen zusammen mit der Anzahl anzeigen
-                        setText(itemType.name() + " (" + remainingItems + ")");
-                    }
-                }
-            };
-            // Bestehende Drag-and-Drop-Funktionalität beibehalten
-            dragAndDropController.setupDragDetection(cell);
-            return cell;
-        });
+        cellFactory = new ItemTypeCellFactory(editable, amountChangeListener, dragSetupHandler);
+        itemTypeList.setCellFactory(cellFactory);
     }
 
-    public void updateAllowedItemAmount(ItemType type, int newAmount, List<Item> allowedItems) {
-        for (Item item : allowedItems) {
+
+    /**
+     * Initialisiert die Liste der erlaubten Items für das UI.
+     * Im Level-Modus werden nur die erlaubten Items angezeigt.
+     * Im Sandbox-Modus werden alle verfügbaren ItemTypes angezeigt.
+     *
+     * @param allowedItems Die Liste der erlaubten Items oder null für alle im Sandbox-Modus
+     */
+    public void initializeAllowedItemsList(List<Item> allowedItems) {
+        itemTypeList.getItems().clear();
+
+        if (editable && (allowedItems == null || allowedItems.isEmpty())) {
+            // Sandbox-Modus mit Standardwerten
+            this.currentAllowedItems = new ArrayList<>();
+
+            for (ItemType type : ItemType.values()) {
+                itemTypeList.getItems().add(type);
+
+                // Standard-Item mit 0 Stück erstellen
+                Item item = new Item(type, 0);
+                item.setIsMutable(true);
+                this.currentAllowedItems.add(item);
+            }
+        } else {
+            // Level-Modus oder Sandbox mit vordefinierten Items
+            this.currentAllowedItems = new ArrayList<>(allowedItems);
+
+            for (Item item : allowedItems) {
+                itemTypeList.getItems().add(item.getType());
+            }
+        }
+
+        // Wichtig: Die Anzahlen an die CellFactory übergeben
+        cellFactory.updateItemAmounts(this.currentAllowedItems);
+    }
+
+
+    void updateAllowedItemAmount(ItemType type, int newAmount, List<Item> allowedItems) {
+        // Aktualisiere das Item in der Liste
+        for (Item item : this.currentAllowedItems) {
             if (item.getType() == type) {
                 item.setAmount(newAmount);
-
-                if (newAmount == 0) {
-                    itemTypeList.getItems().remove(type);
-                } else if (!itemTypeList.getItems().contains(type)) {
-                    itemTypeList.getItems().add(type);
-                    itemTypeList.getSelectionModel().select(type);
-                }
                 break;
             }
         }
 
-        // Die lokale Kopie aktualisieren
-        this.currentAllowedItems = allowedItems;
-        
-        itemTypeList.refresh();
-        if (!itemTypeList.getItems().isEmpty() &&
-                itemTypeList.getSelectionModel().getSelectedItem() == null) {
-            itemTypeList.getSelectionModel().selectFirst();
+        // Aktualisiere die Anzeige in der CellFactory
+        cellFactory.setItemAmount(type, newAmount);
+
+        // Benachrichtige den Controller (falls nötig)
+        if (onAmountChangedListener != null) {
+            onAmountChangedListener.onAmountChanged(type, newAmount);
         }
+
+        // Aktualisiere die Anzeige
+        itemTypeList.refresh();
     }
 
+
+    // Callback-Interface und Setter
+    public interface OnAmountChangedListener {
+        void onAmountChanged(ItemType type, int newAmount);
+    }
+
+    private OnAmountChangedListener onAmountChangedListener;
+
+    public void setOnAmountChangedListener(OnAmountChangedListener listener) {
+        this.onAmountChangedListener = listener;
+    }
+
+    // Methode zum expliziten Aktualisieren der Anzahl eines Items
+    public void updateItemAmountDisplay(ItemType type, int amount) {
+        cellFactory.setItemAmount(type, amount);
+        itemTypeList.refresh();
+    }
+
+
+    /**
+     * Gibt den aktuell in der ListView ausgewählten ItemType zurück.
+     *
+     * @return Der aktuell ausgewählte ItemType oder null, wenn nichts ausgewählt ist
+     */
     public ItemType getSelectedItemType() {
         return itemTypeList.getSelectionModel().getSelectedItem();
     }
 
-    public void clear() {
-        itemTypeList.getItems().clear();
+    public interface OnSelectionChangedListener {
+        void onSelectionChanged(ItemType itemType);
     }
+
+    private OnSelectionChangedListener selectionChangedListener;
+
+    public void setOnSelectionChangedListener(OnSelectionChangedListener listener) {
+        this.selectionChangedListener = listener;
+
+        // Listener für die ListView einrichten
+        itemTypeList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                    if (selectionChangedListener != null) {
+                        selectionChangedListener.onSelectionChanged(newValue);
+                    }
+                }
+        );
+    }
+
+
 }
