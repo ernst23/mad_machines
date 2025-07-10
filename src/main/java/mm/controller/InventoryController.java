@@ -168,5 +168,13 @@ public class InventoryController {
         );
     }
 
+    /**
+     * Gibt die aktuelle Liste der erlaubten Items zurück.
+     *
+     * @return Die Liste der aktuellen erlaubten Items
+     */
+    public List<Item> getCurrentAllowedItems() {
+        return this.currentAllowedItems;
+    }
 
 }

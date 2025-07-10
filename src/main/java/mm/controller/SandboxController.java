@@ -18,12 +18,14 @@ import mm.service.*;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
+import org.jbox2d.dynamics.World;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
+
 
 /**
  * A controller responsible for managing the sandbox mode of the simulation application.
@@ -566,12 +568,84 @@ public class SandboxController extends SimulationController implements Inventory
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(name -> {
             try {
-                levelService.saveLevel(name, simulationModel.getWorld());
+                // Aktuelles Level vorbereiten
+                if (currentLevel == null) {
+                    currentLevel = new Level(name);
+                } else {
+                    currentLevel.setLevelName(name);
+                }
+
+                // Aktueller Zustand der Welt: Alle platzierten Items sammeln
+                World world = simulationModel.getWorld();
+                List<Item> currentItems = new ArrayList<>();
+
+                // Durch alle Körper in der Welt iterieren und Items erstellen
+                Body body = world.getBodyList();
+                while (body != null) {
+                    Object userData = body.getUserData();
+                    if (userData instanceof String) {
+                        String id = (String) userData;
+                        ItemType type = PhysicsFactory.getItemType(body);
+
+                        if (type != null) {
+                            Vec2 position = body.getPosition();
+                            float angle = body.getAngle();
+
+                            Item item = new Item(type, position.x, position.y, angle, id);
+                            item.setIsMutable(false); // Alle gespeicherten Items sind nicht editierbar
+
+                            // Falls es sich um eine WIN_ZONE handelt, targetID setzen
+                            if (type == ItemType.WIN_ZONE) {
+                                // Hier die targetID setzen, falls vorhanden
+                                // Diese muss über den Controller oder ein anderes Objekt verfügbar sein
+                            }
+
+                            currentItems.add(item);
+                        }
+                    }
+                    body = body.getNext();
+                }
+
+                // Items im Level aktualisieren
+                currentLevel.setItems(currentItems);
+
+                // Aktuelle allowedItems aus dem Inventar holen
+                if (inventoryController != null) {
+                    // Debug: Zeige alle Items im Inventar
+                    System.out.println("Items im Inventar vor dem Filtern:");
+                    for (Item item : inventoryController.getCurrentAllowedItems()) {
+                        System.out.println("- " + item.getType() + ": " + item.getAmount());
+                    }
+
+                    // Nur Items mit Anzahl > 0 speichern
+                    List<Item> currentAllowedItems = new ArrayList<>();
+                    for (Item item : inventoryController.getCurrentAllowedItems()) {
+                        if (item.getAmount() > 0) {
+                            Item copy = new Item(item.getType(), item.getAmount());
+                            copy.setIsMutable(true);
+                            currentAllowedItems.add(copy);
+                        }
+                    }
+
+                    // Debug: Zeige die Items, die tatsächlich gespeichert werden
+                    System.out.println("Items, die gespeichert werden:");
+                    for (Item item : currentAllowedItems) {
+                        System.out.println("- " + item.getType() + ": " + item.getAmount());
+                    }
+
+                    currentLevel.setAllowedItems(currentAllowedItems);
+                }
+
+
+                // Level speichern
+                levelService.saveLevel(currentLevel);
+
             } catch (Exception e) {
                 System.err.println("Fehler beim Speichern: " + e.getMessage());
             }
         });
     }
+
 
     /**
      * Displays a dialog window for loading a specific level. The method retrieves

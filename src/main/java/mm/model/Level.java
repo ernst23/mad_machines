@@ -16,9 +16,16 @@ import java.util.List;
 public class Level {
     @JsonProperty("levelName")
     private String levelName;
+
+    @JsonProperty("levelDescription")
     private String levelDescription = "";
+
+    @JsonProperty("levelId")
     private int levelId;
+
+    @JsonProperty("allowedItems")
     private List<Item> allowedItems = new ArrayList<>(); // User platzierbare Items
+
     @JsonProperty("items") // fest platzierte Items
     private List<Item> levelItems = new ArrayList<>();
 

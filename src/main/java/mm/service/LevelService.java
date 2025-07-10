@@ -13,6 +13,7 @@ import org.jbox2d.dynamics.World;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -189,5 +190,44 @@ public class LevelService {
 
         return levelNames;
     }
+
+    public void saveLevel(Level level) throws IOException {
+        if (level == null) {
+            throw new IllegalArgumentException("Level darf nicht null sein");
+        }
+
+        // Stelle sicher, dass ein Name gesetzt ist
+        if (level.getLevelName() == null || level.getLevelName().isEmpty()) {
+            throw new IllegalArgumentException("Level muss einen Namen haben");
+        }
+
+        // Speicherverzeichnis erstellen, falls es nicht existiert
+        File levelDir = new File(LEVEL_FOLDER);
+        if (!levelDir.exists()) {
+            boolean result = levelDir.mkdirs();
+            if (!result) {
+                throw new IOException("Level-Ordner konnte nicht erstellt werden: " + levelDir.getAbsolutePath());
+            }
+            System.out.println("Level-Ordner erstellt: " + levelDir.getAbsolutePath());
+        }
+
+        // Konfiguriere den ObjectMapper, um das Level als JSON zu speichern
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+        mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
+
+        // Speichere die Datei
+        File outputFile = new File(LEVEL_FOLDER + "/" + level.getLevelName() + ".json");
+        mapper.writeValue(outputFile, level);
+
+        // Überprüfe das Ergebnis
+        if (outputFile.exists() && outputFile.length() > 0) {
+            System.out.println("Level erfolgreich gespeichert unter " + outputFile.getAbsolutePath());
+            System.out.println("Dateigröße: " + outputFile.length() + " Bytes");
+        } else {
+            throw new IOException("Datei wurde nicht erstellt oder ist leer");
+        }
+    }
+
+
 }
 
