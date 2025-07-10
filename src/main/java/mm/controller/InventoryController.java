@@ -1,27 +1,27 @@
 package mm.controller;
 
-import javafx.scene.control.ListView;
 import mm.model.Item;
 import mm.model.ItemType;
+import mm.view.InventoryView;
 import mm.view.ItemTypeCellFactory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class InventoryController {
-    private final ListView<ItemType> itemTypeList;
+    private final InventoryView inventoryView;
     private final DragAndDropController dragAndDropController;
     private List<Item> currentAllowedItems = new ArrayList<>();
     private boolean editable;
     private ItemTypeCellFactory cellFactory;
 
-
-    public InventoryController(ListView<ItemType> itemTypeList, boolean editable) {
-        this.itemTypeList = itemTypeList;
+    public InventoryController(InventoryView inventoryView, boolean editable) {
+        this.inventoryView = inventoryView;
         this.editable = editable;
         this.dragAndDropController = new DragAndDropController();
         setupListCellFactory();
     }
+
 
     private void setupListCellFactory() {
         ItemTypeCellFactory.AmountChangeListener amountChangeListener = (itemType, newAmount) -> {
@@ -32,7 +32,7 @@ public class InventoryController {
                 cell -> dragAndDropController.setupDragDetection(cell);
 
         cellFactory = new ItemTypeCellFactory(editable, amountChangeListener, dragSetupHandler);
-        itemTypeList.setCellFactory(cellFactory);
+        inventoryView.setCellFactory(cellFactory);
     }
 
 
@@ -44,7 +44,7 @@ public class InventoryController {
      * @param allowedItems Die Liste der erlaubten Items oder null für alle im Sandbox-Modus
      */
     public void initializeAllowedItemsList(List<Item> allowedItems) {
-        itemTypeList.getItems().clear();
+        inventoryView.clearItems();
 
         if (editable) {
             if (allowedItems == null || allowedItems.isEmpty()) {
@@ -52,7 +52,7 @@ public class InventoryController {
                 this.currentAllowedItems = new ArrayList<>();
 
                 for (ItemType type : ItemType.values()) {
-                    itemTypeList.getItems().add(type);
+                    inventoryView.addItem(type);
 
                     // Standard-Item mit 0 Stück erstellen
                     Item item = new Item(type, 0);
@@ -65,7 +65,7 @@ public class InventoryController {
 
                 // Alle ItemTypes hinzufügen, auch solche, die nicht in allowedItems sind
                 for (ItemType type : ItemType.values()) {
-                    itemTypeList.getItems().add(type);
+                    inventoryView.addItem(type);
 
                     // Prüfe, ob der Typ bereits in den allowedItems vorhanden ist
                     boolean found = false;
@@ -91,7 +91,7 @@ public class InventoryController {
             this.currentAllowedItems = new ArrayList<>(allowedItems);
 
             for (Item item : allowedItems) {
-                itemTypeList.getItems().add(item.getType());
+                inventoryView.addItem(item.getType());
             }
         }
 
@@ -117,8 +117,8 @@ public class InventoryController {
             onAmountChangedListener.onAmountChanged(type, newAmount);
         }
 
-        // Aktualisiere die Anzeige
-        itemTypeList.refresh();
+        // Aktualisiere die Anzeige über das View-Interface
+        inventoryView.refreshDisplay();
     }
 
 
@@ -136,7 +136,7 @@ public class InventoryController {
     // Methode zum expliziten Aktualisieren der Anzahl eines Items
     public void updateItemAmountDisplay(ItemType type, int amount) {
         cellFactory.setItemAmount(type, amount);
-        itemTypeList.refresh();
+        inventoryView.refreshDisplay();
     }
 
 
@@ -146,8 +146,9 @@ public class InventoryController {
      * @return Der aktuell ausgewählte ItemType oder null, wenn nichts ausgewählt ist
      */
     public ItemType getSelectedItemType() {
-        return itemTypeList.getSelectionModel().getSelectedItem();
+        return inventoryView.getSelectedItemType();
     }
+
 
     public interface OnSelectionChangedListener {
         void onSelectionChanged(ItemType itemType);
@@ -157,16 +158,9 @@ public class InventoryController {
 
     public void setOnSelectionChangedListener(OnSelectionChangedListener listener) {
         this.selectionChangedListener = listener;
-
-        // Listener für die ListView einrichten
-        itemTypeList.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, newValue) -> {
-                    if (selectionChangedListener != null) {
-                        selectionChangedListener.onSelectionChanged(newValue);
-                    }
-                }
-        );
+        inventoryView.setOnSelectionChangedListener(listener);
     }
+
 
     /**
      * Gibt die aktuelle Liste der erlaubten Items zurück.

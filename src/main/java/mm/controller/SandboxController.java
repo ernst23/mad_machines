@@ -15,6 +15,7 @@ import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
 import mm.service.*;
+import mm.view.InventoryView;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -131,13 +132,13 @@ public class SandboxController extends SimulationController implements Inventory
 
         // Erstelle Item mit alter Position für itemBefore
         Vec2 oldPos = body.getPosition();
-        Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+        Item itemBefore = new Item(type, oldPos.x, oldPos.y, (float) Math.toDegrees(body.getAngle()), body.getUserData().toString());
 
         // Setze neue Position über das Model
-        simulationModel.moveBody(body, worldX, worldY, body.getAngle());
+        simulationModel.moveBody(body, worldX, worldY, (float) Math.toDegrees(body.getAngle()));
 
         // Erstelle Item mit neuer Position
-        Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+        Item itemAfter = new Item(type, worldX, worldY, (float) Math.toDegrees(body.getAngle()), body.getUserData().toString());
 
         // Füge Action hinzu
         Action action = new Action(itemAfter, itemBefore, "move");
@@ -232,7 +233,7 @@ public class SandboxController extends SimulationController implements Inventory
             initializeEditorControls();
 
             // Inventar-Controller mit editierbarer Anzahl erstellen
-            inventoryController = new InventoryController(itemTypeList, true);
+            inventoryController = new InventoryController((InventoryView) view, true);
             inventoryController.setOnAmountChangedListener(this);
 
             // Standardfall im Sandbox - alle Items mit Anzahl 0
@@ -624,7 +625,7 @@ public class SandboxController extends SimulationController implements Inventory
 
                         if (type != null) {
                             Vec2 position = body.getPosition();
-                            float angle = body.getAngle();
+                            float angle = (float) Math.toDegrees(body.getAngle());
 
                             Item item = new Item(type, position.x, position.y, angle, id);
                             item.setIsMutable(false); // Alle gespeicherten Items sind nicht editierbar
@@ -921,7 +922,7 @@ public class SandboxController extends SimulationController implements Inventory
             // Wenn ein Typ erkannt wurde und es sich nicht um eine WIN_ZONE oder NO_PLACE_ZONE handelt
             if (type != null && id != null) {
                 Vec2 position = body.getPosition();
-                float angle = body.getAngle();
+                float angle = (float) Math.toDegrees(body.getAngle());
                 Item item = new Item(type, position.x, position.y, angle, id);
 
                 if (type == ItemType.WIN_ZONE) {
@@ -1001,7 +1002,7 @@ public class SandboxController extends SimulationController implements Inventory
                 Body body = findBodyById(winZoneId);
                 if (body != null) {
                     Vec2 position = body.getPosition();
-                    float angle = body.getAngle();
+                    float angle = (float) Math.toDegrees(body.getAngle());
 
                     Item item = new Item(ItemType.WIN_ZONE, position.x, position.y, angle, winZoneId);
                     item.setTargetId(targetId);

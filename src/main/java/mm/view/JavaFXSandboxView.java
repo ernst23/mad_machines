@@ -8,6 +8,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import mm.controller.InventoryController;
 import mm.controller.SandboxController;
 import mm.model.ItemType;
 import mm.service.NavigationService;
@@ -62,11 +63,11 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         sandboxController.setDragLayer(dragLayer);
         sandboxController.setSaveButton(saveButton);
         sandboxController.setLoadButton(loadButton);
-        sandboxController.setItemTypeList(itemTypeList);
         sandboxController.setSetTargetButton(setTargetButton);
 
         // Controller initialisieren
         sandboxController.initialize();
+
     }
 
     /**
@@ -120,6 +121,42 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
     public void setAmountEditable(boolean editable) {
         // Im Sandbox-Modus immer editierbar
         // Hier könnten wir eine Flag setzen, die bei der Cell-Factory verwendet wird
+    }
+
+    @Override
+    public void clearItems() {
+        itemTypeList.getItems().clear();
+    }
+
+    @Override
+    public void addItem(ItemType itemType) {
+        itemTypeList.getItems().add(itemType);
+    }
+
+    @Override
+    public void setCellFactory(ItemTypeCellFactory cellFactory) {
+        itemTypeList.setCellFactory(cellFactory);
+    }
+
+    @Override
+    public void refreshDisplay() {
+        itemTypeList.refresh();
+    }
+
+    @Override
+    public ItemType getSelectedItemType() {
+        return itemTypeList.getSelectionModel().getSelectedItem();
+    }
+
+    @Override
+    public void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener) {
+        itemTypeList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                    if (listener != null) {
+                        listener.onSelectionChanged(newValue);
+                    }
+                }
+        );
     }
 
 

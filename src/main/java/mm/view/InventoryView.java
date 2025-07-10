@@ -1,5 +1,6 @@
 package mm.view;
 
+import mm.controller.InventoryController;
 import mm.model.ItemType;
 
 /**
@@ -22,4 +23,18 @@ public interface InventoryView {
      * @param editable Ob die Bearbeitung der Anzahl erlaubt ist
      */
     void setAmountEditable(boolean editable);
+
+    void clearItems();
+
+    void addItem(ItemType itemType);
+
+    void setCellFactory(ItemTypeCellFactory cellFactory);
+
+    void refreshDisplay();
+
+    ItemType getSelectedItemType();
+
+    void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener);
+
+
 }

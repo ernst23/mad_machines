@@ -2,6 +2,7 @@ package mm.view;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
+import mm.controller.InventoryController;
 import mm.controller.LevelController;
 import mm.model.ItemType;
 import mm.service.NavigationService;
@@ -26,9 +27,6 @@ public class JavaFXLevelView extends JavaFXSimulationView implements InventoryVi
         // Setze den Controller und die View zuerst
         setController(levelController);
         levelController.setView(this);
-
-        // Übergebe die spezifischen UI-Elemente an den Controller
-        levelController.setItemTypeList(itemTypeList);
 
         // Controller initialisieren
         levelController.initialize();
@@ -65,6 +63,42 @@ public class JavaFXLevelView extends JavaFXSimulationView implements InventoryVi
     @Override
     public void setAmountEditable(boolean editable) {
         // Im Level-Modus immer nicht editierbar (obwohl die Methode aufgerufen wird)
+    }
+
+    @Override
+    public void clearItems() {
+        itemTypeList.getItems().clear();
+    }
+
+    @Override
+    public void addItem(ItemType itemType) {
+        itemTypeList.getItems().add(itemType);
+    }
+
+    @Override
+    public void setCellFactory(ItemTypeCellFactory cellFactory) {
+        itemTypeList.setCellFactory(cellFactory);
+    }
+
+    @Override
+    public void refreshDisplay() {
+        itemTypeList.refresh();
+    }
+
+    @Override
+    public ItemType getSelectedItemType() {
+        return itemTypeList.getSelectionModel().getSelectedItem();
+    }
+
+    @Override
+    public void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener) {
+        itemTypeList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                    if (listener != null) {
+                        listener.onSelectionChanged(newValue);
+                    }
+                }
+        );
     }
 
 

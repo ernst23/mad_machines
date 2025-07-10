@@ -1,7 +1,6 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
@@ -17,6 +16,7 @@ import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
 import mm.service.PhysicsFactory;
+import mm.view.InventoryView;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -264,26 +264,28 @@ public class LevelController extends SimulationController {
      * <p>
      * Exceptions that occur during initialization are caught and logged to the console.
      */
-    @FXML
     public void initialize() {
         try {
-            // SimulationModel wird in initializeSimulation erstellt
+            // Services initialisieren
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
-            undoRedoController = new UndoRedoController();
+
+            // InventoryController mit der View (this implementiert InventoryView) initialisieren
+            inventoryController = new InventoryController((InventoryView) view, false);
+
+
+            // Setup der anderen Komponenten
+            undoRedoController.setSimulationController(this);
             undoRedoController.setController(this);
-            actions.add(new Action(null, "init"));
 
-            // Inventory-Controller für die Verwaltung der Item-Liste erstellen
-            inventoryController = new InventoryController(itemTypeList, false);
-
-            // Simulation und UI initialisieren
+            // Rest der Initialisierung...
             initializeSimulation();
             initializeEditorControls();
             setupSimulationTimer();
 
         } catch (Exception e) {
-            System.err.println("Fehler in initialize(): " + e.getMessage());
+            System.err.println("Fehler bei der Initialisierung: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
