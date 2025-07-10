@@ -52,14 +52,13 @@ public class PhysicsRenderer {
         // Versuche Bild zu zeichnen
         Image img = TextureService.getImageOrNull(type);
         if (img != null) {
-            double width = img.getWidth();
-            double height = img.getHeight();
+            double width;
+            double height;
 
             //Größe der Items ermitteln
             List<Float> size = PhysicsConfig.getItemSize(type);
             width = size.get(0);
             height = size.get(1);
-
 
             if (type == ItemType.BUCKET) {
                 // Zeichne das Bild zentriert mit 12 Pixel offset auf der Y-Achse
@@ -68,7 +67,6 @@ public class PhysicsRenderer {
                 // Zeichne das Bild zentriert
                 gc.drawImage(img, -width / 2, -height / 2, width, height);
             }
-
 
         } else {
             // Kein Bild vorhanden – fallback auf bestehende Zeichenmethoden

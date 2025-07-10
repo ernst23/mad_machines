@@ -24,7 +24,7 @@ class ItemTest {
      * - Verifies that basic properties like `type`, `x`, `y`, `angle`, and `id` match perfectly.
      */
     @Test
-    void testCloneCreatesExactCopy() {
+    void testCloneItemCreatesExactCopy() {
         Item original = new Item(ItemType.PLANK, 10.5f, 20.5f, 45.0, "item1");
         original.setAmount(5);
         original.setMutable(false);
@@ -32,7 +32,7 @@ class ItemTest {
         original.setWidth(5.0f);
         original.setHeight(10.0f);
 
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         assertNotNull(cloned);
         assertEquals(original.getType(), cloned.getType(), "Type should match");
@@ -62,11 +62,11 @@ class ItemTest {
      * the cloned instance, verifying that the objects are independent.
      */
     @Test
-    void testCloneDoesNotShareReferences() {
+    void testCloneItemDoesNotShareReferences() {
         Item original = new Item(ItemType.BALLOON, 15.0f, 25.0f, 90.0, "item2");
         original.setMutable(true);
 
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         // Modify original and ensure the cloned instance remains unchanged
         original.setMutable(false);
@@ -83,9 +83,9 @@ class ItemTest {
      * property is reset to null in the cloned instance.
      */
     @Test
-    void testCloneResetsTargetId() {
+    void testCloneItemResetsTargetId() {
         Item original = new Item(ItemType.TENNIS_BALL, 5.0f, 10.0f, 0.0, "item5", "targetXYZ");
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         assertNotNull(original.getTargetId());
         assertNull(cloned.getTargetId());
@@ -97,9 +97,9 @@ class ItemTest {
      * but resets `amount` to 0, regardless of the original's value.
      */
     @Test
-    void testCloneWithAmountConstructor() {
+    void testCloneItemWithAmountConstructor() {
         Item original = new Item(ItemType.LOG, 10);
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         assertEquals(original.getType(), cloned.getType(), "Type should be copied correctly");
         assertEquals(0, cloned.getAmount(), "Amount should be reset to 0 in the clone");
@@ -116,12 +116,12 @@ class ItemTest {
      * Additionally, verifies that cloned instances do not copy `width` and `height` properties.
      */
     @Test
-    void testCloneWithNullValues() {
+    void testCloneItemWithNullValues() {
         Item original = new Item(ItemType.TENNIS_BALL, 2.0f, 3.0f, 60.0, "item6");
         original.setWidth(10.0f);
         original.setHeight(20.0f);
 
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         assertNull(cloned.getWidth(), "Width should not be copied in the clone");
         assertNull(cloned.getHeight(), "Height should not be copied in the clone");
@@ -135,11 +135,11 @@ class ItemTest {
      * include mutability, type, position (x, y), angle, and ID.
      */
     @Test
-    void testCloneHandlesDefaultValues() {
+    void testCloneItemHandlesDefaultValues() {
         Item original = new Item(); // Default constructor
         original.setMutable(true);
 
-        Item cloned = original.clone();
+        Item cloned = original.cloneItem();
 
         assertNotNull(cloned);
         assertEquals(original.isMutable(), cloned.isMutable());

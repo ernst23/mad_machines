@@ -21,7 +21,7 @@ public interface SimulationModel {
     /**
      * Führt einen Simulationsschritt mit den angegebenen Parametern durch.
      *
-     * @param timeStep die Zeitschrittgröße für die Simulation
+     * @param timeStep           die Zeitschrittgröße für die Simulation
      * @param velocityIterations Anzahl der Geschwindigkeitsiterationen
      * @param positionIterations Anzahl der Positionsiterationen
      */
@@ -30,11 +30,11 @@ public interface SimulationModel {
     /**
      * Erstellt einen physikalischen Körper an der angegebenen Position und mit den angegebenen Eigenschaften.
      *
-     * @param x die x-Koordinate der Position in der Welt
-     * @param y die y-Koordinate der Position in der Welt
-     * @param angle der Drehwinkel des Körpers in Radiant
-     * @param type der Typ des zu erstellenden Körpers
-     * @param itemId die eindeutige ID des Körpers
+     * @param x         die x-Koordinate der Position in der Welt
+     * @param y         die y-Koordinate der Position in der Welt
+     * @param angle     der Drehwinkel des Körpers in Radiant
+     * @param type      der Typ des zu erstellenden Körpers
+     * @param itemId    die eindeutige ID des Körpers
      * @param isMutable gibt an, ob der Körper veränderbar ist
      * @return der erstellte physikalische Körper
      */
@@ -43,20 +43,19 @@ public interface SimulationModel {
     /**
      * Erstellt einen Boden in der Simulation mit den angegebenen Dimensionen.
      *
-     * @param x die x-Koordinate der Position
-     * @param y die y-Koordinate der Position
-     * @param width die Breite des Bodens
+     * @param x      die x-Koordinate der Position
+     * @param y      die y-Koordinate der Position
+     * @param width  die Breite des Bodens
      * @param height die Höhe des Bodens
-     * @return der erstellte Bodenkörper
      */
-    Body createGround(float x, float y, float width, float height);
+    void createGround(float x, float y, float width, float height);
 
     /**
      * Bewegt einen Körper zu einer neuen Position und aktualisiert seinen Winkel.
      *
-     * @param body der zu bewegende Körper
-     * @param x die neue x-Koordinate
-     * @param y die neue y-Koordinate
+     * @param body  der zu bewegende Körper
+     * @param x     die neue x-Koordinate
+     * @param y     die neue y-Koordinate
      * @param angle der neue Winkel in Radiant
      */
     void moveBody(Body body, float x, float y, double angle);
@@ -85,11 +84,11 @@ public interface SimulationModel {
     /**
      * Prüft, ob an der angegebenen Position genügend Platz für ein neues Objekt ist.
      *
-     * @param x die x-Koordinate der Position
-     * @param y die y-Koordinate der Position
-     * @param type der Typ des zu platzierenden Objekts
+     * @param x           die x-Koordinate der Position
+     * @param y           die y-Koordinate der Position
+     * @param type        der Typ des zu platzierenden Objekts
      * @param excludeBody ein Körper, der bei der Prüfung ignoriert werden soll (kann null sein)
      * @return true, wenn der Platz frei ist, sonst false
      */
-    boolean isSpaceFree(float x, float y, ItemType type, Body excludeBody);
+    boolean isSpaceUsedByOtherObject(float x, float y, ItemType type, Body excludeBody);
 }

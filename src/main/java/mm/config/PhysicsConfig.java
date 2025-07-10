@@ -14,14 +14,13 @@ public final class PhysicsConfig {
 
     /**
      * Retrieves the size dimensions (width and height) of a specified item type.
-     *
      * The size is calculated based on the physical characteristics of the item
      * type and is converted to pixel units using the game's configuration settings.
      *
      * @param type the {@code ItemType} for which the size is to be determined
      * @return a {@code List<Float>} containing the width and height of the item, in pixels
      */
-    public static List<Float> getItemSize(ItemType type){
+    public static List<Float> getItemSize(ItemType type) {
         float width = 0;
         float height = 0;
 
@@ -34,7 +33,7 @@ public final class PhysicsConfig {
                 width = height = LOG_RADIUS * 2 * PIXELS_PER_METER;
                 break;
             case SOCCER_BALL:
-                width = height =SOCCER_BALL_RADIUS * 2 * PIXELS_PER_METER;
+                width = height = SOCCER_BALL_RADIUS * 2 * PIXELS_PER_METER;
                 break;
             case BOWLING_BALL:
                 width = height = BOWLING_BALL_RADIUS * 2 * PIXELS_PER_METER;
@@ -119,10 +118,6 @@ public final class PhysicsConfig {
      * The constant LOG_RADIUS.
      */
     public static final float LOG_RADIUS = 0.2f;
-    /**
-     * The constant BALL_RADIUS.
-     */
-    public static final float BALL_RADIUS = 0.3f;
     /**
      * The constant BOX_SIZE.
      */

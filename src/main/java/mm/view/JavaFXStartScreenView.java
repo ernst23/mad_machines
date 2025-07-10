@@ -11,6 +11,8 @@ import mm.model.LevelProgress;
 import mm.service.NavigationService;
 import mm.service.PathService;
 
+import java.util.Objects;
+
 
 /**
  * The JavaFXStartScreenView class is responsible for handling the user interaction and initial setup
@@ -111,7 +113,7 @@ public class JavaFXStartScreenView {
             themeButton.setStyle("-fx-text-fill: white;");
         }
         String backgroundPath = pathService.getAssetPath("StartScreenBackground.png");
-        Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
+        Image newImage = new Image(Objects.requireNonNull(getClass().getResourceAsStream(backgroundPath)));
         backgroundImage.setImage(newImage);
     }
 

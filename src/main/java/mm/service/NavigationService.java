@@ -47,6 +47,7 @@ public class NavigationService {
         // 1. Scene laden
         Scene startScene = FXMLViewFactory.createStartScreen();
         // 2. Scene setzen
+        assert primaryStage != null;
         primaryStage.setScene(startScene);
         // 3. Erstes Show aufrufen (danach kannst du in Application.sizeToScene() und Min–Sizes setzen)
         primaryStage.show();
@@ -65,6 +66,7 @@ public class NavigationService {
      * central menu, providing navigation to other features or views within the program.
      */
     public void showMenu() {
+        assert primaryStage != null;
         primaryStage.setScene(FXMLViewFactory.createMenu());
     }
 
@@ -81,6 +83,7 @@ public class NavigationService {
      * or modify custom levels.
      */
     public void showLevelEditor() {
+        assert primaryStage != null;
         primaryStage.setScene(FXMLViewFactory.createLevelEditor());
     }
 
@@ -94,6 +97,7 @@ public class NavigationService {
      */
     public void showLevel(String levelName) {
         LevelService levelService = new LevelService();
+        assert primaryStage != null;
         primaryStage.setScene(FXMLViewFactory.createLevel(levelName));
         Level level = levelService.loadLevel(levelName);
         if (!level.getLevelDescription().isEmpty()) {

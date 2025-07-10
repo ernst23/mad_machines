@@ -24,7 +24,7 @@ public class PhysicsFactory {
      * @param world the world
      */
     public PhysicsFactory(World world) {
-        this.world = world;
+        PhysicsFactory.world = world;
     }
 
     /**
@@ -71,10 +71,8 @@ public class PhysicsFactory {
                 body = createBucket(bodyDef);
                 break;
             case WIN_ZONE:
-                body = createZone(bodyDef, true);
-                break;
             case NO_PLACE_ZONE:
-                body = createZone(bodyDef, false);
+                body = createZone(bodyDef);
                 break;
             default:
                 throw new IllegalArgumentException("Unbekannter ItemType: " + type);
@@ -383,11 +381,10 @@ public class PhysicsFactory {
      * rectangular shape and is configured as a sensor, allowing it to detect interactions without
      * causing physical collisions. The zone can optionally represent a win area.
      *
-     * @param bodyDef   the BodyDef object specifying the initial properties of the zone, such as its type and position
-     * @param isWinZone a boolean indicating if the zone represents a win zone (true) or a regular zone (false)
+     * @param bodyDef the BodyDef object specifying the initial properties of the zone, such as its type and position
      * @return the created Body object representing the zone
      */
-    private Body createZone(BodyDef bodyDef, boolean isWinZone) {
+    private Body createZone(BodyDef bodyDef) {
         bodyDef.type = BodyType.STATIC;
         Body body = world.createBody(bodyDef);
 

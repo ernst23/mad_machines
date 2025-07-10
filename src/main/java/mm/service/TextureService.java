@@ -1,7 +1,7 @@
 package mm.service;
+
 import javafx.scene.image.Image;
 import mm.model.ItemType;
-import mm.service.PathService;
 
 import java.io.InputStream;
 

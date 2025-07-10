@@ -1,17 +1,14 @@
 package mm.model;
 
-import mm.model.ItemType;
-
-
 /**
  * Represents an action that can be performed on an item within a game level.
  * An action can involve interacting with an item in various ways, such as
  * placing, removing, rotating, or moving it.
  */
 public class Action {
-    private Item item;
+    private final Item item;
     private Item itemBefore;
-    private String actionType;
+    private final String actionType;
     private ItemType itemType;
     private Integer previousAmount;
     private Integer newAmount;

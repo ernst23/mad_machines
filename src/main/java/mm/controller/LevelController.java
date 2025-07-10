@@ -124,7 +124,6 @@ public class LevelController extends SimulationController {
      *
      * @param overlay Das TransparentOverlay, das abgelegt wurde
      * @param event   Das DragEvent mit den Daten der Drop-Operation
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
@@ -138,7 +137,7 @@ public class LevelController extends SimulationController {
                 PhysicsConfig.PIXELS_PER_METER);
 
         ItemType type = PhysicsFactory.getItemType(body);
-        if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
+        if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) {
             System.out.println("Hier ist kein Platz für dieses Objekt.");
             return;
         }
@@ -168,15 +167,12 @@ public class LevelController extends SimulationController {
             renderWorld(); // Aktualisiere die Anzeige sofort
             return;
         }
-
-        return;
     }
 
     /**
      * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
      *
      * @param event Das DragEvent mit den Daten des abgelegten Items
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
@@ -212,7 +208,7 @@ public class LevelController extends SimulationController {
                 );
 
                 // Prüfe, ob der Platz frei ist
-                if (!simulationModel.isSpaceFree(physicsPos.x, physicsPos.y, type, null)) {
+                if (simulationModel.isSpaceUsedByOtherObject(physicsPos.x, physicsPos.y, type, null)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
                     return;
                 }
@@ -247,7 +243,6 @@ public class LevelController extends SimulationController {
 
                 event.setDropCompleted(true);
                 updateEditorButtons();
-                return;
 
             } catch (IllegalArgumentException e) {
                 System.err.println("Ungültiger ItemType: " + db.getString());
@@ -659,7 +654,7 @@ public class LevelController extends SimulationController {
             );
 
             // Prüfe, ob der Platz frei ist
-            if (!simulationModel.isSpaceFree(physicsPos.x, physicsPos.y, selectedType, null)) {
+            if (simulationModel.isSpaceUsedByOtherObject(physicsPos.x, physicsPos.y, selectedType, null)) {
                 System.out.println("Hier ist kein Platz für dieses Objekt.");
                 return;
             }

@@ -42,6 +42,5 @@ public enum ItemType {
     /**
      * Win zone item type.
      */
-    WIN_ZONE;       // defined objects must land in this zone to win the level
-
+    WIN_ZONE  // defined objects must land in this zone to win the level
 }

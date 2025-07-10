@@ -28,8 +28,7 @@ import java.util.Map;
  */
 public class WinConditionChecker {
 
-    private NavigationService navigationService;
-    private GameAlertView alertView;
+    private final GameAlertView alertView;
 
     /**
      * Represents the possible results of a simulation in a game or system.
@@ -244,7 +243,6 @@ public class WinConditionChecker {
      *                          managing navigation between different application views
      */
     public void setNavigationService(NavigationService navigationService) {
-        this.navigationService = navigationService;
         this.alertView.setNavigationService(navigationService);
     }
 

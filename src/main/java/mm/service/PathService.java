@@ -8,7 +8,8 @@ public class PathService {
     private static PathService instance;
     private int currentTexturePackNumber = 1;
 
-    private PathService() {}
+    private PathService() {
+    }
 
     /**
      * Provides the singleton instance of the PathService class.
@@ -34,7 +35,6 @@ public class PathService {
 
     /**
      * Switches the current texture pack to the next available texture pack.
-     *
      * This method toggles between two predefined texture packs by incrementing
      * the current texture pack number and wrapping it around between 1 and 2.
      * After calling this method, the texture pack number will alternate

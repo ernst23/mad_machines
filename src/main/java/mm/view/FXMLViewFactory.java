@@ -7,6 +7,7 @@ import mm.service.NavigationService;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * The FXMLViewFactory class is responsible for creating and managing JavaFX scenes
@@ -41,7 +42,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load start screen", e);
@@ -62,7 +63,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load menu", e);
@@ -83,7 +84,7 @@ public class FXMLViewFactory {
             view.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load level editor", e);
@@ -110,7 +111,7 @@ public class FXMLViewFactory {
             view.loadLevel(levelName);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
 
         } catch (FileNotFoundException e) {

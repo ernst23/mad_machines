@@ -44,8 +44,8 @@ public class SimulationModelImpl implements SimulationModel {
      * {@inheritDoc}
      */
     @Override
-    public Body createGround(float x, float y, float width, float height) {
-        return physicsFactory.createGround(x, y, width, height);
+    public void createGround(float x, float y, float width, float height) {
+        physicsFactory.createGround(x, y, width, height);
     }
 
     /**
@@ -104,7 +104,7 @@ public class SimulationModelImpl implements SimulationModel {
      * {@inheritDoc}
      */
     @Override
-    public boolean isSpaceFree(float x, float y, ItemType type, Body excludeBody) {
-        return PhysicsFactory.isSpaceFree(x, y, type, excludeBody);
+    public boolean isSpaceUsedByOtherObject(float x, float y, ItemType type, Body excludeBody) {
+        return !PhysicsFactory.isSpaceFree(x, y, type, excludeBody);
     }
 }

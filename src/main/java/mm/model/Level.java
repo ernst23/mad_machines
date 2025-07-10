@@ -7,11 +7,12 @@ import mm.service.LevelDeserializer;
 import java.util.ArrayList;
 import java.util.List;
 
-@JsonDeserialize(using = LevelDeserializer.class)
-
 /**
- * Represents a game level, which is a collection of items and their placement on the game board.
+ * The Level class represents a game level, containing properties like the level's name,
+ * unique identifier, description, and lists of placed items and allowed items.
+ * This class also provides methods to manage and manipulate these properties.
  */
+@JsonDeserialize(using = LevelDeserializer.class)
 public class Level {
     @JsonProperty("levelName")
     private String levelName;
@@ -148,20 +149,19 @@ public class Level {
      * Entfernt ein Item aus der Liste der Level-Items.
      *
      * @param item Das zu entfernende Item
-     * @return true, wenn das Item entfernt wurde, false wenn das Item nicht gefunden wurde
      */
-    public boolean removeItem(Item item) {
+    public void removeItem(Item item) {
         if (levelItems == null) {
-            return false;
+            return;
         }
 
         // Entferne Items mit der gleichen ID
         if (item.getId() != null) {
-            return levelItems.removeIf(i -> item.getId().equals(i.getId()));
+            levelItems.removeIf(i -> item.getId().equals(i.getId()));
         }
 
         // Wenn keine ID vorhanden ist, versuche anhand der Position zu entfernen
-        return levelItems.removeIf(i ->
+        levelItems.removeIf(i ->
                 i.getType() == item.getType() &&
                         i.getX() == item.getX() &&
                         i.getY() == item.getY() &&

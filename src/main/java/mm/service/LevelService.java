@@ -139,7 +139,11 @@ public class LevelService {
             // Speichere die Datei
             File levelDir = new File(LEVEL_FOLDER);
             if (!levelDir.exists()) {
-                levelDir.mkdirs();
+                boolean result = levelDir.mkdirs();
+                if (!result) {
+                    throw new RuntimeException("Level-Ordner konnte nicht erstellt werden: " + levelDir.getAbsolutePath());
+                }
+                System.out.println("Level-Ordner erstellt: " + levelDir.getAbsolutePath());
             }
 
             File outputFile = new File(LEVEL_FOLDER + "/" + levelName + ".json");
@@ -158,7 +162,6 @@ public class LevelService {
 
         } catch (Exception e) {
             System.err.println("Detailed error while saving level: " + e.getMessage());
-            e.printStackTrace();
             throw new RuntimeException("Fehler beim Speichern des Levels: " + levelName, e);
         }
     }

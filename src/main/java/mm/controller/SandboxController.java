@@ -109,7 +109,6 @@ public class SandboxController extends SimulationController {
      *
      * @param overlay Das TransparentOverlay, das abgelegt wurde
      * @param event   Das DragEvent mit den Daten der Drop-Operation
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
@@ -123,7 +122,7 @@ public class SandboxController extends SimulationController {
 
         // Prüfe, ob der Zielplatz frei ist
         ItemType type = PhysicsFactory.getItemType(body);
-        if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
+        if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) {
             System.out.println("Hier ist kein Platz für dieses Objekt.");
             return;
         }
@@ -150,7 +149,6 @@ public class SandboxController extends SimulationController {
      * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
      *
      * @param event Das DragEvent mit den Daten des abgelegten Items
-     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
@@ -168,7 +166,7 @@ public class SandboxController extends SimulationController {
                 ItemType type = ItemType.valueOf(db.getString());
 
                 // Prüfe ob Platz frei ist für neues Item
-                if (!simulationModel.isSpaceFree(worldX, worldY, type, null)) {
+                if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, null)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
                     return;
                 }
@@ -430,7 +428,7 @@ public class SandboxController extends SimulationController {
             );
 
             // Prüfe, ob der Platz frei ist über das Model
-            if (!simulationModel.isSpaceFree(phys.x, phys.y, type, null)) {
+            if (simulationModel.isSpaceUsedByOtherObject(phys.x, phys.y, type, null)) {
                 System.out.println("Hier ist kein Platz für dieses Objekt.");
                 return;
             }

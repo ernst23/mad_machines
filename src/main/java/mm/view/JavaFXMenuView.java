@@ -21,6 +21,7 @@ import mm.service.NavigationService;
 import mm.service.PathService;
 
 import java.io.File;
+import java.util.Objects;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 import static mm.config.PhysicsConfig.getItemSize;
@@ -93,25 +94,21 @@ public class JavaFXMenuView {
         nameLabel.setFont(new Font("Roboto", 24));
         editorPane.setStyle("-fx-background-color: lightblue; -fx-border-color: darkblue; -fx-border-width: 4px;");
         editorPane.setCenter(nameLabel);
-        editorPane.setOnMouseClicked(e -> {
-            navigationService.showLevelEditor();
-        });
+        editorPane.setOnMouseClicked(e -> navigationService.showLevelEditor());
         tilePane.getChildren().add(editorPane);
 
         LevelService levelService = new LevelService();
 
         // Den "u" cheat zum freischalten aller Levels auch hier ermöglichen
-        Platform.runLater(() -> {
-            tilePane.getScene().setOnKeyPressed(e -> {
-                if (e.getCode() == KeyCode.U) {
-                    LevelProgress.getInstance().unlockAllLevels();
-                    System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
-                    // Seite neu laden durch Neuaufbau der Level-Buttons
-                    tilePane.getChildren().clear();
-                    initialize();
-                }
-            });
-        });
+        Platform.runLater(() -> tilePane.getScene().setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.U) {
+                LevelProgress.getInstance().unlockAllLevels();
+                System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
+                // Seite neu laden durch Neuaufbau der Level-Buttons
+                tilePane.getChildren().clear();
+                initialize();
+            }
+        }));
 
 
         //Level Button basierend auf den vorhandenen .json Dateien aus dem Level Ordner laden
@@ -295,8 +292,6 @@ public class JavaFXMenuView {
                 case LOG:
                 case BOWLING_BALL:
                     double itemRadius = getItemSize(item.getType()).get(0) / 2 * SCALE;
-                    double xPos2 = item.getX() * CELL_WIDTH;
-                    double yPos2 = PREVIEW_HEIGHT - (item.getY() * CELL_HEIGHT) - (itemRadius * 2);
 
                     Circle circle = new Circle(itemRadius);
                     circle.setCenterX(centerX);
@@ -347,7 +342,7 @@ public class JavaFXMenuView {
      */
     private void updateTheme() {
         String backgroundPath = pathService.getAssetPath("MenuBackground.png");
-        Image newImage = new Image(getClass().getResourceAsStream(backgroundPath));
+        Image newImage = new Image(Objects.requireNonNull(getClass().getResourceAsStream(backgroundPath)));
         backgroundImage.setImage(newImage);
 
         if (pathService.getCurrentPackNumber() == 1) {
