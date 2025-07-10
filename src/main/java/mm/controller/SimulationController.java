@@ -1,21 +1,19 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
-import javafx.util.Duration;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.*;
 import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
+import mm.view.SimulationView;
 import mm.view.renderer.GridRenderer;
 import mm.view.renderer.PhysicsRenderer;
 import mm.view.renderer.TransparentOverlay;
@@ -35,22 +33,8 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  * for subclasses to define specific behaviors.
  */
 public abstract class SimulationController {
-    @FXML
-    protected Canvas simulationCanvas;
-    @FXML
-    protected Pane dragLayer;
-    @FXML
-    protected Button simulateButton;
-    @FXML
-    protected Button resetButton;
-    @FXML
-    protected Button backButton;
-    @FXML
-    protected Button undoButton;
-    @FXML
-    protected Button redoButton;
-    @FXML
-    protected ToggleButton deletionModeToggle;
+    // View-Schnittstelle statt direkter FXML-Elemente
+    protected SimulationView view;
 
     protected SimulationModel simulationModel;
     protected boolean isSimulating = false;
@@ -60,6 +44,23 @@ public abstract class SimulationController {
     protected UndoRedoController undoRedoController = new UndoRedoController();
     protected DragDropManager dragDropManager;
     protected List<Action> actions = new ArrayList<>();
+
+    // Geschützte Instanzvariablen für Tests
+    protected Canvas simulationCanvas;
+    protected Pane dragLayer;
+    protected Button simulateButton;
+
+    /**
+     * Setzt die View für den Controller.
+     *
+     * @param view Die zu verwendende View-Implementierung
+     */
+    public void setView(SimulationView view) {
+        this.view = view;
+        // Speichere Referenzen für einfachen Zugriff
+        this.simulationCanvas = view.getSimulationCanvas();
+        this.dragLayer = view.getDragLayer();
+    }
 
     private long lastUpdateTime = 0;
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
@@ -105,9 +106,16 @@ public abstract class SimulationController {
      * Richtet die Canvas-Größe und die Größe der Drag-Layer ein.
      */
     private void setupCanvas() {
-        simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
-        simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
+        if (simulationCanvas == null || dragLayer == null) {
+            System.err.println("WARNUNG: Canvas oder Drag-Layer sind null in setupCanvas()");
+            return;
+        }
+        // Verwende View-Interface statt direkter Referenzen
+        Canvas canvas = view.getSimulationCanvas();
+        canvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
+        canvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
 
+        Pane dragLayer = view.getDragLayer();
         dragLayer.setMaxSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
         dragLayer.setPrefSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
     }
@@ -116,6 +124,10 @@ public abstract class SimulationController {
      * Richtet die Event-Handler für Mausklicks und Drag&Drop-Operationen ein.
      */
     private void setupEventHandlers() {
+        if (dragLayer == null || simulationCanvas == null) {
+            System.err.println("WARNUNG: dragLayer oder simulationCanvas sind null in setupEventHandlers()");
+            return;
+        }
         dragLayer.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             handleCanvasClick(event);
             event.consume();
@@ -212,60 +224,12 @@ public abstract class SimulationController {
      * with the simulation and ensuring that the UI responds dynamically to user actions and simulation states.
      */
     protected void initializeEditorControls() {
-        // Simulation starten/pausieren
-        simulateButton.setOnAction(e -> {
-            toggleSimulation();
-            simulateButton.setText(isSimulating ? "Pause" : "Simulate");
-            // Buttons sperren, während simuliert wird
-            undoButton.setDisable(isSimulating);
-            redoButton.setDisable(isSimulating);
-            deletionModeToggle.setDisable(isSimulating);
-        });
+        // Die Initialisierung der Steuerelemente erfolgt jetzt über die View-Schnittstelle
+        // und wird vom konkreten View (z.B. JavaFXSimulationView) implementiert
 
-        // Reset → Simulation + UI komplett zurücksetzen
-        resetButton.setOnAction(e -> {
-            resetSimulation();
-            simulateButton.setText("Simulate");
-            updateEditorButtons();
-        });
-
-        // Zurück zur Menü-Ansicht
-        backButton.setOnAction(e -> {
-            if (isSimulating) {
-                stopSimulation();
-            }
-            onBack();
-        });
-
-        // Undo / Redo am Anfang deaktivieren
-        undoButton.setDisable(true);
-        redoButton.setDisable(true);
-        deletionModeToggle.setSelected(false);
-        deletionModeToggle.setDisable(true);
-
-        // Undo / Redo mit kurzem Flash
-        undoButton.setOnAction(e -> {
-            undo();
-            flashButton(undoButton);
-            updateEditorButtons();
-        });
-        redoButton.setOnAction(e -> {
-            redo();
-            flashButton(redoButton);
-            updateEditorButtons();
-        });
-
-        // Delete-Toggle rot/weiß stylen
-        deletionModeToggle.selectedProperty().addListener((obs, oldV, newV) -> {
-            if (newV) {
-                deletionModeToggle.setStyle("-fx-background-color:#ff6b6b; -fx-text-fill:white;");
-            } else {
-                deletionModeToggle.setStyle("-fx-background-color:white; -fx-text-fill:black;");
-            }
-        });
-
-        // Canvas-Click an unsere abstrakte Hook-Methode weiterleiten
-        simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
+        // Undo / Redo am Anfang deaktivieren (über die View)
+        view.updateUndoRedoButtons(false, false);
+        view.setDeletionModeToggle(false);
 
         // Initial-State für Undo/Redo
         updateEditorButtons();
@@ -278,15 +242,8 @@ public abstract class SimulationController {
      *
      * @param btn the button that will flash for visual feedback
      */
-    private void flashButton(Button btn) {
-        String orig = btn.getStyle();
-        btn.setStyle(orig + ";-fx-background-color:lightgray;");
-        new PauseTransition(Duration.millis(150))
-                .playFromStart();
-        PauseTransition pt = new PauseTransition(Duration.millis(200));
-        pt.setOnFinished(ev -> btn.setStyle(orig));
-        pt.play();
-    }
+    // Wenn ein Button-Flash benötigt wird, sollte dies in der View-Implementierung geschehen
+    // Wir entfernen die direkten Button-Manipulationen hier und werden sie später in die View-Implementierung verschieben
 
     // → Hooks, die die Subklassen implementieren müssen:
 
@@ -295,14 +252,24 @@ public abstract class SimulationController {
      *
      * @return true if an undo operation is possible, false otherwise
      */
-    protected abstract boolean canUndo();
+    /**
+     * Gibt zurück, ob eine Undo-Operation möglich ist.
+     *
+     * @return true, wenn eine Undo-Operation möglich ist, sonst false
+     */
+    public abstract boolean canUndo();
 
     /**
      * Determines whether a redo operation can be performed.
      *
      * @return true if a redo operation is possible, false otherwise
      */
-    protected abstract boolean canRedo();
+    /**
+     * Gibt zurück, ob eine Redo-Operation möglich ist.
+     *
+     * @return true, wenn eine Redo-Operation möglich ist, sonst false
+     */
+    public abstract boolean canRedo();
 
     /**
      * Undoes the last performed action in the simulation editor.
@@ -310,18 +277,30 @@ public abstract class SimulationController {
      * This method is responsible for reversing the effects of the most recent user
      * interaction or system change that has been tracked by the undo/redo functionality.
      */
-    protected abstract void undo();
+    public abstract void undo();
 
     /**
      * Redoes the last undone action in the simulation editor.
      */
-    protected abstract void redo();
+    public abstract void redo();
 
     /**
      * Handles the operation to be performed when the user invokes the "back" action
      * in the simulation controller.
      */
-    protected abstract void onBack();
+    public abstract void onBack();
+
+    /**
+     * Schaltet den Löschmodus ein oder aus.
+     */
+    public void toggleDeletionMode() {
+        if (dragDropManager != null) {
+            boolean newDeletionMode = !dragDropManager.isDeletionMode();
+            dragDropManager.setDeletionMode(newDeletionMode);
+            view.setDeletionModeToggle(newDeletionMode);
+            updateEditorButtons();
+        }
+    }
 
     /**
      * Initializes the physical world and its associated components for the simulation.
@@ -580,16 +559,15 @@ public abstract class SimulationController {
      * If the simulation is currently running, it stops the game loop and re-enables
      * these UI components.
      */
-    protected void toggleSimulation() {
+    public void toggleSimulation() {
         isSimulating = !isSimulating;
         if (isSimulating) {
             gameLoop.start();
         } else {
             gameLoop.stop();
         }
-        undoButton.setDisable(isSimulating);
-        redoButton.setDisable(isSimulating);
-        deletionModeToggle.setDisable(isSimulating);
+        // UI-Elemente über die View-Schnittstelle aktualisieren
+        view.setControlsEnabled(!isSimulating);
     }
 
     /**
@@ -714,7 +692,7 @@ public abstract class SimulationController {
      * 6. Disables and unselects the deletion mode toggle button.
      * 7. Re-renders the world for a fresh visual state.
      */
-    protected void resetSimulation() {
+    public void resetSimulation() {
         stopSimulation();
         initializeWorld();
         dragLayer.getChildren().clear();
@@ -727,8 +705,12 @@ public abstract class SimulationController {
 
         // 3) Button-States und Löschmodus zurücksetzen
         updateEditorButtons();
-        deletionModeToggle.setSelected(false);
-        deletionModeToggle.setDisable(true);
+        view.setDeletionModeToggle(false);
+
+        // 4) DragDropManager zurücksetzen
+        if (dragDropManager != null) {
+            dragDropManager.setDeletionMode(false);
+        }
 
         renderWorld();
     }
@@ -760,7 +742,7 @@ public abstract class SimulationController {
         if (e.getButton() == MouseButton.SECONDARY) {
             onRotate(e);
             System.out.println("Rechte Maustaste wurde geklickt. Rotiere.");
-        } else if (e.getButton() == MouseButton.PRIMARY && deletionModeToggle.isSelected()) {
+        } else if (e.getButton() == MouseButton.PRIMARY && dragDropManager != null && dragDropManager.isDeletionMode()) {
             onDelete(e);
             System.out.println("Linke Maustaste wurde geklickt und Löschmodus ist aktiv. Lösche.");
         } else if (e.getButton() == MouseButton.PRIMARY) {
@@ -777,7 +759,7 @@ public abstract class SimulationController {
      *          details about the event such as the mouse position,
      *          button clicked, and other context information
      */
-    protected abstract void onPlace(MouseEvent e);
+    public abstract void onPlace(MouseEvent e);
 
     /**
      * Handles the deletion of a physics body when a mouse event occurs.
@@ -787,7 +769,7 @@ public abstract class SimulationController {
      * @param e the MouseEvent that triggered the deletion action. Contains information about
      *          the mouse pointer location and action.
      */
-    protected void onDelete(MouseEvent e) {
+    public void onDelete(MouseEvent e) {
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
@@ -853,10 +835,12 @@ public abstract class SimulationController {
      * - The deletion mode toggle is disabled unless at least one undo action is possible.
      */
     void updateEditorButtons() {
-        undoButton.setDisable(!undoRedoController.canUndo());
-        redoButton.setDisable(!undoRedoController.canRedo());
-        // Löschmodus nur aktiv, wenn mindestens undo möglich ist
-        deletionModeToggle.setDisable(!canUndo());
+        // UI-Updates über das View-Interface statt direkter Referenzen
+        if (view == null) {
+            System.err.println("WARNUNG: view ist null in updateEditorButtons()");
+            return;
+        }
+        view.updateEditorButtonsState(undoRedoController.canUndo(), undoRedoController.canRedo(), canUndo());
     }
 
     /**

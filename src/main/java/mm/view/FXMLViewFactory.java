@@ -3,9 +3,7 @@ package mm.view;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import mm.controller.LevelController;
 import mm.controller.MenuViewController;
-import mm.controller.SandboxController;
 import mm.controller.StartScreenController;
 import mm.service.NavigationService;
 
@@ -83,8 +81,8 @@ public class FXMLViewFactory {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Sandbox.fxml"));
             Parent root = loader.load();
 
-            SandboxController controller = loader.getController();
-            controller.setNavigationService(navigationService);
+            JavaFXSandboxView view = loader.getController();
+            view.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
             scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
@@ -96,7 +94,7 @@ public class FXMLViewFactory {
 
     /**
      * Creates a new scene for the specified level.
-     *
+     * <p>
      * This method loads the level's FXML file, initializes the level's controller, sets the navigation service,
      * and applies the stylesheet to the created scene.
      *
@@ -109,9 +107,9 @@ public class FXMLViewFactory {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
             Parent root = loader.load();
 
-            LevelController controller = loader.getController();
-            controller.setNavigationService(navigationService);
-            controller.loadLevel(levelName);
+            JavaFXLevelView view = loader.getController();
+            view.setNavigationService(navigationService);
+            view.loadLevel(levelName);
 
             Scene scene = new Scene(root);
             scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());

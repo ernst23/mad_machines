@@ -1,6 +1,6 @@
 package mm.controller;
 
-import javafx.fxml.FXML;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -8,6 +8,7 @@ import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
 import mm.model.Item;
@@ -45,17 +46,20 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  */
 public class SandboxController extends SimulationController {
 
-    @FXML
     private Button saveButton;
-    @FXML
     private Button loadButton;
-    @FXML
     private ListView<ItemType> itemTypeList; // the list of user-placeable items
+    private Button resetButton;
+    private Button backButton;
+    private Button undoButton;
+    private Button redoButton;
+    private ToggleButton deletionModeToggle;
 
     private NavigationService navigationService;
     private LevelService levelService;
     private InventoryController inventoryController;
     private DragAndDropController dragAndDropController;
+    private Level currentLevel;
 
     /**
      * Determines if an undo action can be performed.
@@ -63,7 +67,7 @@ public class SandboxController extends SimulationController {
      * @return true if an undo action is possible, false otherwise.
      */
     @Override
-    protected boolean canUndo() {
+    public boolean canUndo() {
         return undoRedoController.canUndo();
     }
 
@@ -73,7 +77,7 @@ public class SandboxController extends SimulationController {
      * @return true if a redo action is possible, false otherwise.
      */
     @Override
-    protected boolean canRedo() {
+    public boolean canRedo() {
         return undoRedoController.canRedo();
     }
 
@@ -84,7 +88,7 @@ public class SandboxController extends SimulationController {
      * state tracked by the controller.
      */
     @Override
-    protected void undo() {
+    public void undo() {
         undoRedoController.undo();
     }
 
@@ -95,7 +99,7 @@ public class SandboxController extends SimulationController {
      * the current state tracked within the controller.
      */
     @Override
-    protected void redo() {
+    public void redo() {
         undoRedoController.redo();
     }
 
@@ -106,7 +110,7 @@ public class SandboxController extends SimulationController {
      * the navigation request to the {@code navigationService} to display the menu.
      */
     @Override
-    protected void onBack() {
+    public void onBack() {
         navigationService.showMenu();
     }
 
@@ -182,7 +186,22 @@ public class SandboxController extends SimulationController {
 
                 createPhysicsItem(x, y, 0, type, id, true);
                 Item placed = new Item(type, worldX, worldY, 0, id);
-                undoRedoController.addAction(new Action(placed, "place"));
+                // Bestimme verfügbare Anzahl und aktualisiere das Inventar
+                for (Item allowed : currentLevel.getAllowedItems()) {
+                    if (allowed.getType() == type && allowed.getAmount() > 0) {
+                        int currentAmount = allowed.getAmount();
+                        updateAllowedItemAmount(type, currentAmount - 1);
+                        // Action mit Amount-Informationen erstellen
+                        undoRedoController.addAction(new Action(
+                                placed,
+                                "place",
+                                type,
+                                currentAmount,
+                                currentAmount - 1
+                        ));
+                        break;
+                    }
+                }
                 updateEditorButtons();
                 return true;
             } catch (IllegalArgumentException e) {
@@ -195,31 +214,78 @@ public class SandboxController extends SimulationController {
     }
 
     /**
-     * Initializes the controller and its associated components.
-     * <p>
-     * This method is invoked automatically after the FXML elements of the controller
-     * have been loaded by the JavaFX framework. It ensures that the necessary services
-     * and components are properly set up and prepared for use.
+     * Initialisiert den Controller und seine Komponenten.
+     * Diese Methode wird von der View aufgerufen, nachdem alle UI-Elemente gesetzt wurden.
      */
-    @FXML
-    private void initialize() {
+    public void initialize() {
         try {
             levelService = new LevelService();
             undoRedoController = new UndoRedoController();
             undoRedoController.setSimulationController(this);
+            // Erstelle ein Level-Objekt für den Sandbox-Modus
+            currentLevel = new Level("sandbox");
+            // Setze es im UndoRedoController
+            undoRedoController.setCurrentLevel(currentLevel);
             actions.add(new Action(null, "init"));
             dragAndDropController = new DragAndDropController();
 
-            initializeSimulation(); // Erstellt simulationModel und dragDropManager
+            // Prüfen, ob alle benötigten UI-Elemente gesetzt wurden
+            if (simulationCanvas == null || dragLayer == null || simulateButton == null) {
+                System.err.println("Warnung: Nicht alle UI-Elemente wurden korrekt gesetzt!");
+                return;
+            }
+
+            // Erstellt simulationModel und dragDropManager
+            initializeSimulation();
+
+            // Initialisiere die Editor-Steuerelemente
             initializeEditorControls();
 
-            inventoryController = new InventoryController(itemTypeList);
-            inventoryController.initializeItemTypes();
+            // Initialisiere Inventar, wenn itemTypeList gesetzt ist
+            if (itemTypeList != null) {
+                inventoryController = new InventoryController(itemTypeList);
+                inventoryController.initializeItemTypes();
+            } else {
+                System.err.println("Warnung: itemTypeList wurde nicht gesetzt");
+            }
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Setter für den saveButton.
+     *
+     * @param saveButton Der saveButton aus der View
+     */
+    public void setSaveButton(Button saveButton) {
+        this.saveButton = saveButton;
+        if (saveButton != null) {
+            saveButton.setOnAction(event -> saveLevelDialog());
+        }
+    }
+
+    /**
+     * Setter für den loadButton.
+     *
+     * @param loadButton Der loadButton aus der View
+     */
+    public void setLoadButton(Button loadButton) {
+        this.loadButton = loadButton;
+        if (loadButton != null) {
+            loadButton.setOnAction(event -> showLevelLoadDialog());
+        }
+    }
+
+    /**
+     * Setter für die itemTypeList.
+     *
+     * @param itemTypeList Die itemTypeList aus der View
+     */
+    public void setItemTypeList(ListView<ItemType> itemTypeList) {
+        this.itemTypeList = itemTypeList;
     }
 
     /**
@@ -233,8 +299,7 @@ public class SandboxController extends SimulationController {
     @Override
     protected void initializeEditorControls() {
         super.initializeEditorControls();
-        saveButton.setOnAction(event -> saveLevelDialog());
-        loadButton.setOnAction(event -> showLevelLoadDialog());
+        // Event-Handler werden jetzt in den Setter-Methoden gesetzt
     }
 
     /**
@@ -337,7 +402,7 @@ public class SandboxController extends SimulationController {
      * user interactions.
      */
     @Override
-    protected void resetSimulation() {
+    public void resetSimulation() {
         if (isSimulating) {
             toggleSimulation();
         }
@@ -388,7 +453,23 @@ public class SandboxController extends SimulationController {
             String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
             createPhysicsItem(e.getX(), e.getY(), 0, type, id, true);
             Item placed = new Item(type, phys.x, phys.y, 0, id);
-            undoRedoController.addAction(new Action(placed, "place"));
+
+            // Bestimme verfügbare Anzahl und aktualisiere das Inventar
+            for (Item allowed : currentLevel.getAllowedItems()) {
+                if (allowed.getType() == type && allowed.getAmount() > 0) {
+                    int currentAmount = allowed.getAmount();
+                    updateAllowedItemAmount(type, currentAmount - 1);
+                    // Action mit Amount-Informationen erstellen
+                    undoRedoController.addAction(new Action(
+                            placed,
+                            "place",
+                            type,
+                            currentAmount,
+                            currentAmount - 1
+                    ));
+                    break;
+                }
+            }
             updateEditorButtons();
         }
     }
@@ -486,6 +567,18 @@ public class SandboxController extends SimulationController {
      *
      * @param navigationService the navigation service to set
      */
+    /**
+     * Aktualisiert die erlaubte Anzahl eines bestimmten Itemtyps im Inventar.
+     *
+     * @param type      der zu aktualisierende Itemtyp
+     * @param newAmount die neue erlaubte Anzahl für den angegebenen Itemtyp
+     */
+    public void updateAllowedItemAmount(ItemType type, int newAmount) {
+        if (inventoryController != null) {
+            inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
+        }
+    }
+
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }
@@ -524,5 +617,68 @@ public class SandboxController extends SimulationController {
     // Setter für den Button (damit Tests nicht auf das private Feld zugreifen müssen)
     public void setSimulateButton(Button simulateButton) {
         this.simulateButton = simulateButton;
+    }
+
+    /**
+     * Setzt den Canvas für die Simulation.
+     *
+     * @param canvas Der zu verwendende Canvas
+     */
+    public void setSimulationCanvas(Canvas canvas) {
+        this.simulationCanvas = canvas;
+    }
+
+    /**
+     * Setzt die Drag-Layer-Pane.
+     *
+     * @param dragLayer Die zu verwendende Drag-Layer-Pane
+     */
+    public void setDragLayer(Pane dragLayer) {
+        this.dragLayer = dragLayer;
+    }
+
+    /**
+     * Setzt den Reset-Button.
+     *
+     * @param resetButton Der zu verwendende Reset-Button
+     */
+    public void setResetButton(Button resetButton) {
+        this.resetButton = resetButton;
+    }
+
+    /**
+     * Setzt den Back-Button.
+     *
+     * @param backButton Der zu verwendende Back-Button
+     */
+    public void setBackButton(Button backButton) {
+        this.backButton = backButton;
+    }
+
+    /**
+     * Setzt den Undo-Button.
+     *
+     * @param undoButton Der zu verwendende Undo-Button
+     */
+    public void setUndoButton(Button undoButton) {
+        this.undoButton = undoButton;
+    }
+
+    /**
+     * Setzt den Redo-Button.
+     *
+     * @param redoButton Der zu verwendende Redo-Button
+     */
+    public void setRedoButton(Button redoButton) {
+        this.redoButton = redoButton;
+    }
+
+    /**
+     * Setzt den Deletion-Mode-Toggle.
+     *
+     * @param deletionModeToggle Der zu verwendende Deletion-Mode-Toggle
+     */
+    public void setDeletionModeToggle(ToggleButton deletionModeToggle) {
+        this.deletionModeToggle = deletionModeToggle;
     }
 }

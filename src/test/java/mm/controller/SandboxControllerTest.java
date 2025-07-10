@@ -1,5 +1,58 @@
 package mm.controller;
+package mm.controller;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Testet den SandboxController mit einer Mock-View.
+ * Demonstriert, wie Controller ohne JavaFX-Abhängigkeiten getestet werden können.
+ */
+public class SandboxControllerTest {
+    private SandboxController controller;
+    private MockSimulationView mockView;
+
+    @BeforeEach
+    void setUp() {
+        controller = new SandboxController();
+        mockView = new MockSimulationView();
+        controller.setView(mockView);
+
+        // Die Controller-Initialisierung erfolgt normalerweise in der View
+        // Hier müssen wir sie manuell aufrufen, aber ohne UI-Elemente
+    }
+
+    @Test
+    void testToggleSimulationStartsSimulation() {
+        // Anfangszustand prüfen
+        assertFalse(controller.isSimulating());
+
+        // Simulation starten
+        controller.toggleSimulation();
+
+        // Zustand nach dem Starten prüfen
+        assertTrue(controller.isSimulating(), "isSimulating sollte nach dem Start true sein");
+        assertEquals("Pause", mockView.getSimulationButtonText(), "Button-Text sollte 'Pause' sein");
+        assertFalse(mockView.isControlsEnabled(), "Controls sollten deaktiviert sein");
+    }
+
+    @Test
+    void testToggleSimulationStopsSimulation() {
+        // Simulation starten
+        controller.toggleSimulation();
+        assertTrue(controller.isSimulating());
+
+        // Simulation stoppen
+        controller.toggleSimulation();
+
+        // Zustand nach dem Stoppen prüfen
+        assertFalse(controller.isSimulating(), "isSimulating sollte nach dem Stopp false sein");
+        assertEquals("Simulate", mockView.getSimulationButtonText(), "Button-Text sollte 'Simulate' sein");
+        assertTrue(mockView.isControlsEnabled(), "Controls sollten aktiviert sein");
+    }
+}
 import javafx.scene.control.Button;
 import mm.TestBase;
 import mm.service.NavigationService;
