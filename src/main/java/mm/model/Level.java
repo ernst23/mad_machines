@@ -142,4 +142,29 @@ public class Level {
     public void setLevelDescription(String levelDescription) {
         this.levelDescription = levelDescription;
     }
+
+    /**
+     * Entfernt ein Item aus der Liste der Level-Items.
+     *
+     * @param item Das zu entfernende Item
+     * @return true, wenn das Item entfernt wurde, false wenn das Item nicht gefunden wurde
+     */
+    public boolean removeItem(Item item) {
+        if (levelItems == null) {
+            return false;
+        }
+
+        // Entferne Items mit der gleichen ID
+        if (item.getId() != null) {
+            return levelItems.removeIf(i -> item.getId().equals(i.getId()));
+        }
+
+        // Wenn keine ID vorhanden ist, versuche anhand der Position zu entfernen
+        return levelItems.removeIf(i -> 
+            i.getType() == item.getType() && 
+            i.getX() == item.getX() && 
+            i.getY() == item.getY() && 
+            i.getAngle() == item.getAngle()
+        );
+    }
 }

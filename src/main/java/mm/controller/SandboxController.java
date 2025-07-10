@@ -609,6 +609,15 @@ public class SandboxController extends SimulationController {
     }
 
     /**
+     * Gibt den InventoryController zurück.
+     *
+     * @return Der InventoryController dieser Sandbox
+     */
+    public InventoryController getInventoryController() {
+        return inventoryController;
+    }
+
+    /**
      * Sets the simulateButton field with the provided Button instance.
      * This allows tests or other components to set the button without directly accessing the private field.
      *

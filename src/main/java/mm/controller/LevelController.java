@@ -87,8 +87,12 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void undo() {
-        undoRedoController.undo();
+        if (undoRedoController.canUndo()) {
+            undoRedoController.undo();
+            updateUIAfterUndoRedo();
+        }
     }
+
 
     /**
      * Performs a redo operation by delegating the action to the underlying
@@ -98,8 +102,12 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void redo() {
-        undoRedoController.redo();
+        if (undoRedoController.canRedo()) {
+            undoRedoController.redo();
+            updateUIAfterUndoRedo();
+        }
     }
+
 
     /**
      * Handles the back navigation action in the LevelController. This method is
@@ -177,36 +185,75 @@ public class LevelController extends SimulationController {
         Dragboard db = event.getDragboard();
         if (db.hasString()) {
             try {
+                // Parse ItemType aus dem String
                 ItemType type = ItemType.valueOf(db.getString());
-                List<Float> dims = PhysicsConfig.getItemSize(type);
-                float width = dims.get(0);
-                float height = dims.get(1);
 
-                // Prüfen ob noch Items dieses Typs verfügbar sind
+                // Prüfen, ob genügend Items im Inventar vorhanden sind
+                int currentAmount = 0;
+                // Bestimme verfügbare Anzahl
                 for (Item allowed : currentLevel.getAllowedItems()) {
-                    if (allowed.getType() == type && allowed.getAmount() > 0) {
-                        // Position für das neue Item
-                        double x = event.getX();
-                        double y = event.getY();
-                        float worldX = (float) (x / PhysicsConfig.PIXELS_PER_METER);
-                        float worldY = (float) ((simulationCanvas.getHeight() - y) / PhysicsConfig.PIXELS_PER_METER);
-
-                        if (!isInNoPlaceZone(x, y, width, height)) {
-                            String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-                            createUserPlacedItem(x, y, 0, type, itemId);
-                            Item placed = new Item(type, worldX, worldY, 0, itemId);
-                            undoRedoController.addAction(new Action(placed, "place"));
-                            updateEditorButtons();
-                            return true;
+                    if (allowed.getType() == type) {
+                        currentAmount = allowed.getAmount();
+                        if (currentAmount <= 0) {
+                            System.out.println("Keine Items dieses Typs mehr verfügbar.");
+                            return false;
                         }
+                        break;
                     }
                 }
+
+                // Koordinaten berechnen
+                double canvasX = event.getX();
+                double canvasY = event.getY();
+
+                // In Physik-Koordinaten umrechnen
+                Vec2 physicsPos = CoordinateConverter.screenToPhysicsCoordinates(
+                        canvasX, canvasY, simulationCanvas.getHeight()
+                );
+
+                // Prüfe, ob der Platz frei ist
+                if (!simulationModel.isSpaceFree(physicsPos.x, physicsPos.y, type, null)) {
+                    System.out.println("Hier ist kein Platz für dieses Objekt.");
+                    return false;
+                }
+
+                // Eindeutige ID generieren
+                String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+
+                // Item erstellen und zur Simulation hinzufügen
+                createPhysicsItem(canvasX, canvasY, 0, type, itemId, true);
+
+
+                // Item für Level erstellen
+                Item placed = new Item(type, physicsPos.x, physicsPos.y, 0, itemId);
+
+                // Menge im Inventar reduzieren
+                int newAmount = currentAmount - 1;
+
+                // Inventar aktualisieren
+                updateAllowedItemAmount(type, newAmount);
+
+                // Action mit den Mengeninformationen erstellen
+                Action action = new Action(
+                        placed,
+                        "place",
+                        type,
+                        currentAmount,  // vorherige Menge merken
+                        newAmount       // neue Menge merken
+                );
+
+                // Aktion zum UndoRedoController hinzufügen
+                undoRedoController.addAction(action);
+
+                event.setDropCompleted(true);
+                updateEditorButtons();
+                return true;
+
             } catch (IllegalArgumentException e) {
                 System.err.println("Ungültiger ItemType: " + db.getString());
             }
         }
 
-        updateEditorButtons();
         return false;
     }
 
@@ -755,6 +802,29 @@ public class LevelController extends SimulationController {
             winConditionChecker.setNavigationService(navigationService);
         }
 
+    }
+
+    /**
+     * Aktualisiert die UI nach einer Undo- oder Redo-Operation.
+     * Diese Methode sollte von UndoRedoController aufgerufen werden,
+     * um die UI zu aktualisieren, ohne direkten Zugriff auf UI-Elemente zu haben.
+     */
+    public void updateUIAfterUndoRedo() {
+        // Aktualisiere die Anzeige der Items
+        renderWorld();
+
+        // Aktualisiere die Schaltflächen in der UI
+        updateEditorButtons();
+
+        // Aktualisiere die Ansicht für den Löschmodus
+        if (view != null) {
+            view.setDeletionModeToggle(false);
+        }
+
+        // Aktualisiere den DragDropManager
+        if (dragDropManager != null) {
+            dragDropManager.setDeletionMode(false);
+        }
     }
 
 

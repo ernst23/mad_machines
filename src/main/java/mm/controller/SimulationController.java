@@ -146,10 +146,15 @@ public abstract class SimulationController {
      * Initialisiert den Undo/Redo-Controller mit der aktuellen Aktionsliste.
      */
     private void setupUndoRedo() {
+        // Setze den SimulationController im UndoRedoController
+        undoRedoController.setSimulationController(this);
+        // Setze den übergeordneten Controller (entweder this oder ein anderer Controller)
+        undoRedoController.setController(this);
         undoRedoController.setActions(actions);
         undoRedoController.setPointer(actions.size());
         updateEditorButtons();
     }
+
 
     /**
      * Verarbeitet Drag-Over-Events für Drag&Drop-Operationen.
@@ -463,6 +468,12 @@ public abstract class SimulationController {
                 updateOverlayPosition(overlay, overlay.getBody());
             }
         });
+
+        // Aktualisiere die UI-Komponenten, die von der Simulation abhängen
+        if (view != null) {
+            updateEditorButtons();
+        }
+
     }
 
     /**
@@ -840,7 +851,7 @@ public abstract class SimulationController {
             System.err.println("WARNUNG: view ist null in updateEditorButtons()");
             return;
         }
-        view.updateEditorButtonsState(undoRedoController.canUndo(), undoRedoController.canRedo(), canUndo());
+        view.updateEditorButtonsState(undoRedoController.canUndo(), undoRedoController.canRedo(), dragDropManager != null && dragDropManager.isDeletionMode());
     }
 
     /**
