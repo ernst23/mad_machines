@@ -1,16 +1,15 @@
 package mm.controller;
 
 import javafx.application.Platform;
-import javafx.scene.control.Alert;
 import javafx.util.Pair;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
-import mm.model.LevelProgress;
 import mm.model.physics.PhysicsFactory;
 import mm.service.NavigationService;
+import mm.view.GameAlertView;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
@@ -30,6 +29,7 @@ import java.util.Map;
 public class WinConditionChecker {
 
     private NavigationService navigationService;
+    private GameAlertView alertView;
 
     /**
      * Represents the possible results of a simulation in a game or system.
@@ -54,6 +54,7 @@ public class WinConditionChecker {
      * such as timeouts.
      */
     public WinConditionChecker() {
+        this.alertView = new GameAlertView();
     }
 
     /**
@@ -221,72 +222,18 @@ public class WinConditionChecker {
         WinCheckResult result = checkWinStatus(world, currentLevel, isTimeout);
 
         Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
             switch (result.getResult()) {
                 case WIN:
-                    handleWinCondition(alert, currentLevel);
+                    alertView.showWinDialog(currentLevel);
                     break;
                 case TIMEOUT:
-                    handleTimeoutCondition(alert);
+                    alertView.showTimeoutDialog();
                     break;
                 case FAILED:
-                    handleFailedCondition(alert);
+                    alertView.showFailureDialog();
                     break;
             }
         });
-    }
-
-    /**
-     * Handles the win condition for the current level.
-     * Displays a congratulatory alert, unlocks the next level, and navigates to the menu
-     * upon closing the alert if the navigation service is available.
-     *
-     * @param alert        the {@code Alert} object to display the congratulatory message
-     * @param currentLevel the {@code Level} object representing the active game level
-     */
-    private void handleWinCondition(Alert alert, Level currentLevel) {
-        alert.setTitle("Level geschafft!");
-        alert.setHeaderText("Glückwunsch!");
-        alert.setContentText("Du hast das Level erfolgreich abgeschlossen!");
-        LevelProgress.getInstance().unlockNextLevel(currentLevel.getLevelId());
-        alert.setOnHidden(event -> {
-            if (navigationService != null) {
-                navigationService.showMenu();
-            }
-        });
-
-
-        alert.showAndWait();
-
-    }
-
-    /**
-     * Handles the timeout condition by displaying an alert message to the user.
-     * The alert informs the user that the time has expired in the current game attempt
-     * and encourages trying again.
-     *
-     * @param alert the {@code Alert} object used to show the timeout message
-     */
-    private void handleTimeoutCondition(Alert alert) {
-        alert.setTitle("Zeit abgelaufen");
-        alert.setHeaderText("Leider nicht geschafft");
-        alert.setContentText("Die Zeit ist abgelaufen. Versuche es noch einmal!");
-        alert.showAndWait();
-    }
-
-    /**
-     * Handles the failure condition by displaying an alert message to the user.
-     * The alert informs the user that the attempt to achieve the goal has failed
-     * and encourages the user to try again.
-     *
-     * @param alert the {@code Alert} object used to display the failure message
-     */
-    private void handleFailedCondition(Alert alert) {
-        alert.setTitle("Nicht geschafft");
-        alert.setHeaderText("Leider nicht gewonnen");
-        alert.setContentText("Versuch es noch einmal!");
-        alert.showAndWait();
     }
 
     /**
@@ -298,6 +245,7 @@ public class WinConditionChecker {
      */
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
+        this.alertView.setNavigationService(navigationService);
     }
 
 
