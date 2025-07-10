@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
-import mm.model.physics.PhysicsFactory;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 
@@ -38,10 +37,10 @@ public class LevelService {
 
     /**
      * Constructs a new LevelService instance.
-     *
+     * <p>
      * This constructor initializes the Jackson {@code ObjectMapper} with custom configurations
      * to handle JSON serialization and deserialization. The following configurations are applied:
-     *
+     * <p>
      * - {@code FAIL_ON_UNKNOWN_PROPERTIES}: Disabled to allow deserialization of objects even when unknown properties are encountered in JSON.
      * - {@code FIELD} visibility: Configures the visibility rules to include all fields during serialization and deserialization.
      * - {@code INDENT_OUTPUT}: Enables pretty printing of JSON output for improved readability.
@@ -87,7 +86,7 @@ public class LevelService {
      * world, such as items and their positions, and converts this data into JSON format for storage.
      *
      * @param levelName the name of the level to be saved
-     * @param world the physics world object containing level data, including items and their states
+     * @param world     the physics world object containing level data, including items and their states
      * @throws RuntimeException if an error occurs during the save process or if the file cannot be created
      */
     public void saveLevel(String levelName, World world) {
@@ -170,7 +169,7 @@ public class LevelService {
      * without the .json extension into a list.
      *
      * @return a list of strings representing the names of available levels, or an empty list
-     *         if no levels are found or if the folder is invalid.
+     * if no levels are found or if the folder is invalid.
      */
     public List<String> getAvailableLevels() {
         List<String> levelNames = new ArrayList<>();

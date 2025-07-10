@@ -2,7 +2,7 @@ package mm.model;
 
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
-import mm.model.physics.PhysicsFactory;
+import mm.service.PhysicsFactory;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;

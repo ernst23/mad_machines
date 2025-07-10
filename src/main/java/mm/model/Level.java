@@ -2,6 +2,7 @@ package mm.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import mm.service.LevelDeserializer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -160,11 +161,11 @@ public class Level {
         }
 
         // Wenn keine ID vorhanden ist, versuche anhand der Position zu entfernen
-        return levelItems.removeIf(i -> 
-            i.getType() == item.getType() && 
-            i.getX() == item.getX() && 
-            i.getY() == item.getY() && 
-            i.getAngle() == item.getAngle()
+        return levelItems.removeIf(i ->
+                i.getType() == item.getType() &&
+                        i.getX() == item.getX() &&
+                        i.getY() == item.getY() &&
+                        i.getAngle() == item.getAngle()
         );
     }
 }

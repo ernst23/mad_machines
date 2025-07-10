@@ -3,6 +3,7 @@ package mm.model;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mm.TestBase;
+import mm.service.LevelDeserializer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

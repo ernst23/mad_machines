@@ -1,9 +1,12 @@
-package mm.model;
+package mm.service;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.JsonNode;
+import mm.model.Item;
+import mm.model.ItemType;
+import mm.model.Level;
 
 import java.io.IOException;
 import java.util.ArrayList;

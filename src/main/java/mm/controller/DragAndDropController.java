@@ -9,7 +9,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
-import mm.model.physics.PhysicsFactory;
+import mm.service.PhysicsFactory;
 import mm.service.TextureService;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;

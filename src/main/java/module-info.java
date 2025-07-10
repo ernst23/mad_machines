@@ -31,4 +31,5 @@ module mm {
     opens mm.view to javafx.fxml;
     opens mm.app to javafx.graphics, javafx.fxml;
     opens mm;
+    opens mm.service to com.fasterxml.jackson.databind;
 }
