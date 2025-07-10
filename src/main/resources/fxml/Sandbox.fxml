@@ -14,9 +14,7 @@
                   prefHeight="500"
                   mouseTransparent="false"
                   pickOnBounds="false"
-                  style="-fx-background-color: transparent;"
-                  onDragOver="#handleDragOver"
-                  onDragDropped="#handleDragDropped"/>
+                  style="-fx-background-color: transparent;"/>
         </StackPane>
     </center>
 

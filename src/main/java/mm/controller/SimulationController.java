@@ -6,15 +6,14 @@ import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.util.Duration;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
-import mm.model.Action;
-import mm.model.Item;
-import mm.model.ItemType;
+import mm.model.*;
 import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.view.renderer.GridRenderer;
@@ -22,7 +21,6 @@ import mm.view.renderer.PhysicsRenderer;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
-import org.jbox2d.dynamics.World;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,14 +52,13 @@ public abstract class SimulationController {
     @FXML
     protected ToggleButton deletionModeToggle;
 
-    protected World world;
+    protected SimulationModel simulationModel;
     protected boolean isSimulating = false;
     protected AnimationTimer gameLoop;
     protected PhysicsRenderer physicsRenderer;
-    protected PhysicsFactory physicsFactory;
     protected GridRenderer gridRenderer;
     protected UndoRedoController undoRedoController = new UndoRedoController();
-    private DragAndDropController dragAndDropController;
+    protected DragDropManager dragDropManager;
     protected List<Action> actions = new ArrayList<>();
 
     private long lastUpdateTime = 0;
@@ -87,16 +84,38 @@ public abstract class SimulationController {
      * interaction and/or physical simulation updates.
      */
     protected void initializeSimulation() {
-
         // Setze Canvas-Größe
+        setupCanvas();
+
+        // Event-Handler für Drag&Drop und Klick-Events einrichten
+        setupEventHandlers();
+
+        // Undo/Redo-Controller initialisieren
+        setupUndoRedo();
+
+        // Physikalische Welt initialisieren
+        initializeWorld();
+        setupPhysicsSimulationLoop();
+
+        // Initial zeichnen
+        renderWorld();
+    }
+
+    /**
+     * Richtet die Canvas-Größe und die Größe der Drag-Layer ein.
+     */
+    private void setupCanvas() {
         simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
         simulationCanvas.setHeight(PhysicsConfig.CANVAS_HEIGHT);
 
-        // Setze die Größe der dragLayer
         dragLayer.setMaxSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
         dragLayer.setPrefSize(PhysicsConfig.CANVAS_WIDTH, PhysicsConfig.CANVAS_HEIGHT);
+    }
 
-
+    /**
+     * Richtet die Event-Handler für Mausklicks und Drag&Drop-Operationen ein.
+     */
+    private void setupEventHandlers() {
         dragLayer.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             handleCanvasClick(event);
             event.consume();
@@ -105,15 +124,71 @@ public abstract class SimulationController {
         simulationCanvas.setOnMouseClicked(this::handleCanvasClick);
         dragLayer.setOnMouseClicked(this::handleCanvasClick);
 
+        simulationCanvas.setOnDragOver(this::handleDragOver);
+        simulationCanvas.setOnDragDropped(this::handleDragDropped);
+        dragLayer.setOnDragOver(this::handleDragOver);
+        dragLayer.setOnDragDropped(this::handleDragDropped);
+    }
+
+    /**
+     * Initialisiert den Undo/Redo-Controller mit der aktuellen Aktionsliste.
+     */
+    private void setupUndoRedo() {
         undoRedoController.setActions(actions);
         undoRedoController.setPointer(actions.size());
         updateEditorButtons();
+    }
 
-        initializeWorld();
-        setupPhysicsSimulationLoop();
+    /**
+     * Verarbeitet Drag-Over-Events für Drag&Drop-Operationen.
+     *
+     * @param event Das DragEvent, das verarbeitet werden soll
+     */
+    @FXML
+    public void handleDragOver(DragEvent event) {
+        if (dragDropManager != null) {
+            dragDropManager.handleDragOver(event);
+        }
+    }
 
-        // Initial zeichnen
-        renderWorld();
+    /**
+     * Verarbeitet Drop-Events für Drag&Drop-Operationen.
+     *
+     * @param event Das DragEvent, das verarbeitet werden soll
+     */
+    @FXML
+    public void handleDragDropped(DragEvent event) {
+        if (dragDropManager != null) {
+            dragDropManager.handleDragDropped(event);
+        }
+    }
+
+    /**
+     * Verarbeitet das Ablegen eines Objekts während einer Drag&Drop-Operation.
+     * Diese Methode wird von den Subklassen implementiert, um spezifisches Verhalten zu definieren.
+     *
+     * @param overlay Das TransparentOverlay, das abgelegt wurde
+     * @param event   Das zugehörige DragEvent
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
+     */
+    public abstract boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event);
+
+    /**
+     * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
+     * Diese Methode wird von den Subklassen implementiert, um spezifisches Verhalten zu definieren.
+     *
+     * @param event Das DragEvent mit den Daten des abgelegten Items
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
+     */
+    public abstract boolean handleInventoryDrop(DragEvent event);
+
+    /**
+     * Gibt zurück, ob die Simulation derzeit läuft.
+     *
+     * @return true, wenn die Simulation aktiv ist, sonst false
+     */
+    public boolean isSimulating() {
+        return isSimulating;
     }
 
     /**
@@ -266,14 +341,18 @@ public abstract class SimulationController {
      * ensuring that it is ready for further interaction, simulation, or rendering tasks.
      */
     protected void initializeWorld() {
-        world = new World(PhysicsConfig.GRAVITY);
+        // Erstelle das SimulationModel
+        simulationModel = new SimulationModelImpl();
+        simulationModel.initializeWorld(PhysicsConfig.GRAVITY);
 
         // Renderer initialisieren
         gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
-        physicsFactory = new PhysicsFactory(world);
-        dragAndDropController = new DragAndDropController();
 
+        // DragDropManager initialisieren
+        dragDropManager = new DragDropManager(simulationModel, this);
+
+        // Boden erstellen
         createGround();
     }
 
@@ -338,36 +417,14 @@ public abstract class SimulationController {
      * managed within the physics system.
      */
     private void updateBalloons() {
-        Body body = world.getBodyList();
+        Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
-            applyBalloonForceIfNeeded(body);
+            // Explizit prüfen, ob es sich um einen Ballon handelt, bevor die Kraft angewendet wird
+            if (PhysicsFactory.getItemType(body) == ItemType.BALLOON) {
+                simulationModel.applyBalloonForce(body);
+            }
             body = body.getNext();
         }
-    }
-
-    /**
-     * Applies an upward force to the given body if its type is identified as a balloon.
-     * The magnitude of the force is calculated based on the body's mass.
-     *
-     * @param body the physical body to which the balloon force may be applied
-     */
-    private void applyBalloonForceIfNeeded(Body body) {
-        ItemType type = PhysicsFactory.getItemType(body);
-        if (type != ItemType.BALLOON) return;
-
-        float mass = body.getMass();
-        float upForce = calculateBalloonForce(mass);
-        body.applyForceToCenter(new Vec2(0, upForce));
-    }
-
-    /**
-     * Calculates the lifting force exerted by a balloon based on its mass.
-     *
-     * @param mass the mass of the balloon in kilograms
-     * @return the calculated lifting force as a float
-     */
-    private float calculateBalloonForce(float mass) {
-        return mass * Math.abs(world.getGravity().y) * GameConfig.BALLOON_FORCE_MULTIPLIER;
     }
 
     /**
@@ -377,7 +434,7 @@ public abstract class SimulationController {
      * It is intended to be called in a fixed update loop to maintain stable physics behavior.
      */
     private void updatePhysics() {
-        world.step(
+        simulationModel.stepWorld(
                 PhysicsConfig.PHYSICS_STEP,
                 PhysicsConfig.VELOCITY_ITERATIONS,
                 PhysicsConfig.POSITION_ITERATIONS
@@ -392,7 +449,7 @@ public abstract class SimulationController {
      */
     protected void createGround() {
         float groundWidth = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
-        physicsFactory.createGround(
+        simulationModel.createGround(
                 groundWidth / 2,
                 PhysicsConfig.GROUND_Y_POSITION,
                 groundWidth,
@@ -415,7 +472,7 @@ public abstract class SimulationController {
     protected void renderWorld() {
         gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
 
-        Body body = world.getBodyList();
+        Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
             physicsRenderer.render(body);
             body = body.getNext();
@@ -427,7 +484,6 @@ public abstract class SimulationController {
                 updateOverlayPosition(overlay, overlay.getBody());
             }
         });
-
     }
 
     /**
@@ -448,7 +504,7 @@ public abstract class SimulationController {
                 simulationCanvas.getHeight()
         );
 
-        Body body = physicsFactory.createBody(
+        Body body = simulationModel.createBody(
                 physicsPos.x,
                 physicsPos.y,
                 angle,
@@ -471,8 +527,7 @@ public abstract class SimulationController {
      * @param isMutable Specifies whether the physics item can be modified after creation.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
-
-        Body body = physicsFactory.createBody(
+        Body body = simulationModel.createBody(
                 x,
                 y,
                 angle,
@@ -481,7 +536,6 @@ public abstract class SimulationController {
                 isMutable
         );
         createBodyWithOverlay(body);
-
         renderWorld();
     }
 
@@ -500,21 +554,14 @@ public abstract class SimulationController {
 
         System.out.println("Ursprüngliche Koordinaten: x=" + x + ", y=" + y + " und Vec: " + worldPoint.x + ", " + worldPoint.y + " in Pixeln");
 
-        // Alle Bodies in der Welt ausgeben
-        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
-            Vec2 pos = body.getPosition();
-            System.out.println("Body Position: x=" + pos.x + ", y=" + pos.y);
-        }
-
-
         // Finden Sie den Body an dieser Position
         Body selectedBody = findBodyAtPoint(worldPoint);
+
         //Position und Angle des alten Items auslesen
         float xBefore = itemBefore.getX();
         float yBefore = itemBefore.getY();
         Vec2 worldPointBefore = new Vec2(xBefore, yBefore);
         System.out.println("Ursprüngliche Koordinaten (Before): x=" + xBefore + ", y=" + yBefore + " und Vec: " + worldPointBefore.x + ", " + worldPointBefore.y + " in Pixeln");
-
 
         if (selectedBody == null) {
             System.out.println("Kein Body an Position gefunden!");
@@ -522,9 +569,7 @@ public abstract class SimulationController {
         }
 
         double angle = itemBefore.getAngle();
-        selectedBody.setTransform(worldPointBefore, (float) angle);
-        selectedBody.setLinearVelocity(new Vec2(0, 0));
-        selectedBody.setAngularVelocity(0);
+        simulationModel.moveBody(selectedBody, worldPointBefore.x, worldPointBefore.y, angle);
         renderWorld();
     }
 
@@ -554,7 +599,7 @@ public abstract class SimulationController {
      * @return {@code true} if all visible bodies are at rest; {@code false} otherwise.
      */
     protected boolean isWorldAtRest() {
-        Body body = world.getBodyList();
+        Body body = simulationModel.getWorld().getBodyList();
         float canvasWidthInMeters = (float) simulationCanvas.getWidth() / PIXELS_PER_METER;
         float canvasHeightInMeters = (float) simulationCanvas.getHeight() / PIXELS_PER_METER;
 
@@ -591,7 +636,7 @@ public abstract class SimulationController {
      * {@code false} otherwise
      */
     protected boolean isInNoPlaceZone(double x, double y, float width, float height) {
-        Body body = world.getBodyList();
+        Body body = simulationModel.getWorld().getBodyList();
 
         while (body != null) {
             ItemType type = PhysicsFactory.getItemType(body);
@@ -759,7 +804,6 @@ public abstract class SimulationController {
         removePhysicsItem(p.x, p.y);
 
         updateEditorButtons();
-        //deletionModeToggle.setSelected(false);
     }
 
     /**
@@ -784,7 +828,9 @@ public abstract class SimulationController {
                 PhysicsFactory.getItemType(b),
                 pos.x, pos.y, oldA, b.getUserData().toString()
         );
-        b.setTransform(pos, newA);
+
+        simulationModel.moveBody(b, pos.x, pos.y, newA);
+
         Item after = new Item(
                 PhysicsFactory.getItemType(b),
                 pos.x, pos.y, newA, b.getUserData().toString()
@@ -842,9 +888,8 @@ public abstract class SimulationController {
                 return false;
             });
 
-            physicsFactory.destroyBody(selectedBody);
+            simulationModel.removeBody(selectedBody);
         }
-
 
         renderWorld();
     }
@@ -858,7 +903,7 @@ public abstract class SimulationController {
      * @return the first body found at the specified point, or null if no body is found
      */
     protected Body findBodyAtPoint(Vec2 worldPoint) {
-        for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+        for (Body body = simulationModel.getWorld().getBodyList(); body != null; body = body.getNext()) {
             if (body.getFixtureList().testPoint(worldPoint)) {
                 return body;
             }
@@ -881,7 +926,7 @@ public abstract class SimulationController {
 
         TransparentOverlay overlay = new TransparentOverlay(body, width, height);
         overlay.setController(this);
-        dragAndDropController.makeDraggable(overlay, body);
+        dragDropManager.makeDraggable(overlay, body);
         dragLayer.getChildren().add(overlay);
 
         // Position aktualisieren
@@ -904,7 +949,6 @@ public abstract class SimulationController {
         // Berechne die relative Position innerhalb der StackPane
         double relativeX = screenX - overlay.getPrefWidth() / 2.0;
         double relativeY = screenY - overlay.getPrefHeight() / 2.0;
-
 
         // Zentriere das Overlay
         overlay.setTranslateX(relativeX);

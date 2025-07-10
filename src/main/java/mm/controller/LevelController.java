@@ -2,9 +2,11 @@ package mm.controller;
 
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.ListView;
-import javafx.scene.input.*;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
 import mm.config.PhysicsConfig;
@@ -37,14 +39,10 @@ public class LevelController extends SimulationController {
     @FXML
     private Pane dragLayer;
 
-
     private InventoryController inventoryController;
-
-
     private LevelService levelService;
     private NavigationService navigationService;
     private WinConditionChecker winConditionChecker;
-    private DragAndDropController dragAndDropController;
 
     private String currentLevelName;
     private Level currentLevel;
@@ -55,7 +53,6 @@ public class LevelController extends SimulationController {
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
     private List<Item> savedMutableItems = null;
-
 
     /**
      * Determines whether an undo action can be performed.
@@ -110,113 +107,102 @@ public class LevelController extends SimulationController {
     }
 
     /**
-     * Handles the drag over event within the application, enabling the drag-and-drop
-     * functionality. This method accepts the drag operation and consumes the event
-     * to prevent further propagation.
+     * Verarbeitet das Ablegen eines Objekts während einer Drag&Drop-Operation.
      *
-     * @param event the DragEvent object containing details about the drag gesture
-     *              currently occurring within the associated UI component.
+     * @param overlay Das TransparentOverlay, das abgelegt wurde
+     * @param event   Das DragEvent mit den Daten der Drop-Operation
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    @FXML
-    private void handleDragOver(DragEvent event) {
-        event.acceptTransferModes(TransferMode.MOVE);
-        event.consume();
+    @Override
+    public boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
+        if (isSimulating) return false;
+
+        Body body = overlay.getBody();
+
+        // Prüfe ob Zielposition frei ist
+        float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+        float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                PhysicsConfig.PIXELS_PER_METER);
+
+        ItemType type = PhysicsFactory.getItemType(body);
+        if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
+            System.out.println("Hier ist kein Platz für dieses Objekt.");
+            return false;
+        }
+
+        // Dimensionen prüfen
+        List<Float> dims = PhysicsConfig.getItemSize(type);
+        float width = dims.get(0);
+        float height = dims.get(1);
+
+        // Erstelle Item mit alter Position für itemBefore
+        Vec2 oldPos = body.getPosition();
+        String itemId = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
+        Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), itemId);
+
+        if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
+            // Setze neue Position über das Model
+            simulationModel.moveBody(body, worldX, worldY, body.getAngle());
+
+            // Erstelle Item mit neuer Position
+            Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+
+            // Füge Action hinzu
+            Action action = new Action(itemAfter, itemBefore, "move");
+            undoRedoController.addAction(action);
+
+            event.setDropCompleted(true);
+            renderWorld(); // Aktualisiere die Anzeige sofort
+            return true;
+        }
+
+        return false;
     }
 
     /**
-     * Handles the drag-and-drop operation upon completion of a drag gesture. This method
-     * processes the drop event, updates the position of the dragged object in the simulation
-     * if it is valid, and records the state changes for undo/redo functionality. The method
-     * ensures the object is not placed within restricted zones and updates the display.
+     * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
      *
-     * @param event the DragEvent object representing the drop action, containing details
-     *              about the source of the drag gesture and the target drop location.
+     * @param event Das DragEvent mit den Daten des abgelegten Items
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    @FXML
-    private void handleDragDropped(DragEvent event) {
-        if (!isSimulating) {
-            Node source = (Node) event.getGestureSource();
-            if (source instanceof TransparentOverlay) {
-                TransparentOverlay overlay = (TransparentOverlay) source;
-                Body body = overlay.getBody();
+    @Override
+    public boolean handleInventoryDrop(DragEvent event) {
+        if (isSimulating) return false;
 
-                // Prüfe ob Zielposition frei ist
-                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                        PhysicsConfig.PIXELS_PER_METER);
-
-                ItemType type = PhysicsFactory.getItemType(body);
-                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
-                    System.out.println("Hier ist kein Platz für dieses Objekt.");
-                    return;
-                }
-
-                // Dimensionen prüfen
+        Dragboard db = event.getDragboard();
+        if (db.hasString()) {
+            try {
+                ItemType type = ItemType.valueOf(db.getString());
                 List<Float> dims = PhysicsConfig.getItemSize(type);
                 float width = dims.get(0);
                 float height = dims.get(1);
 
-                // Erstelle Item mit alter Position für itemBefore
-                Vec2 oldPos = body.getPosition();
-                String itemId = ((PhysicsFactory.ItemInfo) body.getUserData()).getId();
-                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), itemId);
+                // Prüfen ob noch Items dieses Typs verfügbar sind
+                for (Item allowed : currentLevel.getAllowedItems()) {
+                    if (allowed.getType() == type && allowed.getAmount() > 0) {
+                        // Position für das neue Item
+                        double x = event.getX();
+                        double y = event.getY();
+                        float worldX = (float) (x / PhysicsConfig.PIXELS_PER_METER);
+                        float worldY = (float) ((simulationCanvas.getHeight() - y) / PhysicsConfig.PIXELS_PER_METER);
 
-                if (!isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
-                    // Setze neue Position
-                    body.setTransform(new Vec2(worldX, worldY), body.getAngle());
-                    body.setLinearVelocity(new Vec2(0, 0));
-                    body.setAngularVelocity(0);
-
-                    // Erstelle Item mit neuer Position
-                    Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
-
-                    // Füge Action hinzu
-                    Action action = new Action(itemAfter, itemBefore, "move");
-                    undoRedoController.addAction(action);
-
-                    event.setDropCompleted(true);
-                    renderWorld(); // Aktualisiere die Anzeige sofort
-                } else {
-                    // Handling für neue Items aus dem Invebtar
-
-                    Dragboard db = event.getDragboard();
-                    boolean success = false;
-
-                    if (db.hasString()) {
-                        try {
-                            type = ItemType.valueOf(db.getString());
-
-                            // Prüfen ob noch Items dieses Typs verfügbar sind
-                            for (Item allowed : currentLevel.getAllowedItems()) {
-                                if (allowed.getType() == type && allowed.getAmount() > 0) {
-                                    // Position für das neue Item
-                                    double x = event.getX();
-                                    double y = event.getY();
-                                    worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                                    worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
-                                    String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-
-                                    if (!isInNoPlaceZone(x, y, width, height)) {
-                                        itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
-                                        createUserPlacedItem(x, y, 0, type, itemId);
-                                        Item placed = new Item(type, worldX, worldY, 0, id);
-                                        undoRedoController.addAction(new Action(placed, "place"));
-                                        success = true;
-                                    }
-                                    break;
-                                }
-                            }
-                        } catch (IllegalArgumentException e) {
-                            System.err.println("Ungültiger ItemType: " + db.getString());
+                        if (!isInNoPlaceZone(x, y, width, height)) {
+                            String itemId = "dynamic_" + System.currentTimeMillis() + "_" + Math.random();
+                            createUserPlacedItem(x, y, 0, type, itemId);
+                            Item placed = new Item(type, worldX, worldY, 0, itemId);
+                            undoRedoController.addAction(new Action(placed, "place"));
+                            updateEditorButtons();
+                            return true;
                         }
-
                     }
-                    updateEditorButtons();
-
-                    event.consume();
                 }
+            } catch (IllegalArgumentException e) {
+                System.err.println("Ungültiger ItemType: " + db.getString());
             }
         }
+
+        updateEditorButtons();
+        return false;
     }
 
 
@@ -233,23 +219,20 @@ public class LevelController extends SimulationController {
     @FXML
     private void initialize() {
         try {
-            // ... andere Initialisierungen ...
-
-            inventoryController = new InventoryController(itemTypeList);
-
-            // ... Rest der initialize() Methode ...
+            // SimulationModel wird in initializeSimulation erstellt
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
             undoRedoController = new UndoRedoController();
-            undoRedoController.setController(this);  // Setze this als Controller
+            undoRedoController.setController(this);
             actions.add(new Action(null, "init"));
-            dragAndDropController = new DragAndDropController();
 
+            // Inventory-Controller für die Verwaltung der Item-Liste erstellen
+            inventoryController = new InventoryController(itemTypeList);
+
+            // Simulation und UI initialisieren
             initializeSimulation();
             initializeEditorControls();
             setupSimulationTimer();
-            simulationCanvas.setOnDragOver(this::handleDragOver);
-            simulationCanvas.setOnDragDropped(this::handleDragDropped);
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());
@@ -284,29 +267,14 @@ public class LevelController extends SimulationController {
         }
     }
 
-
     /**
-     * Initializes the allowed items list for the current level by populating an ObservableList
-     * with the item types allowed in the level. The method sets up the associated ListView
-     * with item-specific visuals and additional information (e.g., amount) displayed next to
-     * each item.
-     * <p>
-     * Key actions performed:
-     * 1. Collects all allowed item types from the current level.
-     * 2. Populates an ObservableList with the collected item types.
-     * 3. Sets the ObservableList as the data source for the ListView.
-     * 4. Configures a custom ListCell factory for the ListView to:
-     * - Display an image associated with the item type (if available).
-     * - Show the amount of each item next to its visual representation.
-     * - Handle cases where no image is available by displaying the item type name and its amount.
-     * <p>
-     * This method assumes that each item allowed in the level has a valid item type, and optionally
-     * an image representation retrievable via a texture service.
+     * Initializes the allowed items list for the current level by delegating to the inventoryController.
+     * The controller populates the ListView with the item types allowed in the level,
+     * including visuals and available amounts.
      */
     private void initializeAllowedItemsList() {
         inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
     }
-
 
     /**
      * Updates the allowed amount of a specific item type and manages the UI components
@@ -319,23 +287,12 @@ public class LevelController extends SimulationController {
         inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
     }
 
-
     /**
      * Creates the predefined items for the current level and places them within the simulation environment.
      * This method retrieves all items defined in the current level's configuration and instantiates them
      * with their specified properties such as position, angle, type, and ID.
      * <p>
-     * If no current level is loaded, the method exits without performing any action.
-     * <p>
-     * The item placement follows these rules:
-     * - The X-coordinate is determined by multiplying the item's X position by a constant pixel-to-meter ratio.
-     * - The Y-coordinate is calculated by converting the item's Y position into screen coordinates
-     * based on the canvas height and the pixel-to-meter ratio.
-     * - Items are marked as non-modifiable within the simulation, ensuring they cannot be altered by the user.
-     * <p>
-     * This method interacts with the physics simulation by leveraging the createPhysicsItem method to
-     * add the items into the environment. Each item is initialized with its specific properties, including
-     * type and unique identifier.
+     * Items are placed at their specified positions and marked as non-modifiable within the simulation.
      */
     private void createLevelItems() {
         if (currentLevel == null) return;
@@ -347,7 +304,7 @@ public class LevelController extends SimulationController {
                     item.getAngle(),
                     item.getType(),
                     item.getId(),
-                    false // LeveItems sind nicht modifizierbar
+                    false // LevelItems sind nicht modifizierbar
             );
         }
     }
@@ -544,9 +501,19 @@ public class LevelController extends SimulationController {
     protected void toggleSimulation() {
         isSimulating = !isSimulating;
         if (isSimulating) {
+            // Simulation starten
+            simulationStartTime = System.currentTimeMillis();
+            restStartTime = null;
+            simulateButton.setText("Pause");
+            gameLoop.start();
+            timerAnimation.start();
+            undoButton.setDisable(true);
+            redoButton.setDisable(true);
+            deletionModeToggle.setDisable(true);
+
             // erstmal alle veränderbaren Items wegspeichern
             savedMutableItems = new ArrayList<>();
-            for (Body body = world.getBodyList(); body != null; body = body.getNext()) {
+            for (Body body = simulationModel.getWorld().getBodyList(); body != null; body = body.getNext()) {
                 if (PhysicsFactory.isMutable(body)) {
                     Vec2 pos = body.getPosition();
                     ItemType type = PhysicsFactory.getItemType(body);
@@ -613,7 +580,7 @@ public class LevelController extends SimulationController {
         }
 
         if (e.getButton() == MouseButton.PRIMARY) {
-            ItemType selectedType = itemTypeList.getSelectionModel().getSelectedItem();
+            ItemType selectedType = inventoryController.getSelectedItemType();
             if (selectedType == null) {
                 System.out.println("Kein Objekttyp ausgewählt.");
                 return;
@@ -641,11 +608,10 @@ public class LevelController extends SimulationController {
             );
 
             // Prüfe, ob der Platz frei ist
-            if (!PhysicsFactory.isSpaceFree(physicsPos.x, physicsPos.y, selectedType, null)) {
+            if (!simulationModel.isSpaceFree(physicsPos.x, physicsPos.y, selectedType, null)) {
                 System.out.println("Hier ist kein Platz für dieses Objekt.");
                 return;
             }
-
 
             List<Float> dims = PhysicsConfig.getItemSize(selectedType);
             float width = dims.get(0);
@@ -659,7 +625,6 @@ public class LevelController extends SimulationController {
             createPhysicsItem(e.getX(), e.getY(), 0, selectedType, itemId, true);
 
             physicsPos = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
-
 
             Item placed = new Item(selectedType, physicsPos.x, physicsPos.y, 0, itemId);
             currentLevel.addItem(placed);
@@ -766,7 +731,7 @@ public class LevelController extends SimulationController {
      * @param isTimeout indicates whether the check is being performed due to a timeout
      */
     private void checkWinCondition(boolean isTimeout) {
-        winConditionChecker.checkAndHandleWinCondition(world, currentLevel, isTimeout);
+        winConditionChecker.checkAndHandleWinCondition(simulationModel.getWorld(), currentLevel, isTimeout);
         resetSimulation();  // Nach dem Alert zurücksetzen
     }
 

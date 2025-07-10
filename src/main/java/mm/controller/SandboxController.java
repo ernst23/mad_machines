@@ -1,11 +1,13 @@
 package mm.controller;
 
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.*;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import mm.config.PhysicsConfig;
 import mm.model.Action;
 import mm.model.Item;
@@ -52,9 +54,8 @@ public class SandboxController extends SimulationController {
 
     private NavigationService navigationService;
     private LevelService levelService;
-    private DragAndDropController dragAndDropController;
-
     private InventoryController inventoryController;
+    private DragAndDropController dragAndDropController;
 
     /**
      * Determines if an undo action can be performed.
@@ -110,97 +111,87 @@ public class SandboxController extends SimulationController {
     }
 
     /**
-     * Handles the drag over event to allow items to be dragged over a specific target.
-     * The method accepts the transfer mode and consumes the event to signal that the
-     * drag operation is valid and can proceed.
+     * Verarbeitet das Ablegen eines Objekts während einer Drag&Drop-Operation.
      *
-     * @param event the drag event that is being processed
+     * @param overlay Das TransparentOverlay, das abgelegt wurde
+     * @param event   Das DragEvent mit den Daten der Drop-Operation
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    @FXML
-    private void handleDragOver(DragEvent event) {
-        event.acceptTransferModes(TransferMode.MOVE);
-        event.consume();
+    @Override
+    public boolean handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
+        if (isSimulating) return false;
+
+        Body body = overlay.getBody();
+
+        float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+        float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+                PhysicsConfig.PIXELS_PER_METER);
+
+        // Prüfe, ob der Zielplatz frei ist
+        ItemType type = PhysicsFactory.getItemType(body);
+        if (!simulationModel.isSpaceFree(worldX, worldY, type, body)) {
+            System.out.println("Hier ist kein Platz für dieses Objekt.");
+            return false;
+        }
+
+        // Erstelle Item mit alter Position für itemBefore
+        Vec2 oldPos = body.getPosition();
+        Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
+
+        // Setze neue Position über das Model
+        simulationModel.moveBody(body, worldX, worldY, body.getAngle());
+
+        // Erstelle Item mit neuer Position
+        Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+
+        // Füge Action hinzu
+        Action action = new Action(itemAfter, itemBefore, "move");
+        undoRedoController.addAction(action);
+
+        event.setDropCompleted(true);
+        renderWorld(); // Aktualisiere die Anzeige sofort
+        return true;
     }
 
     /**
-     * Handles the drag-and-drop event when an item is dropped onto the simulation canvas.
-     * This method processes the drop event, updates the position of the item's
-     * underlying physical body, and records the move action for undo/redo functionality.
+     * Verarbeitet das Ablegen eines Inventar-Items während einer Drag&Drop-Operation.
      *
-     * @param event the drag event that contains information about the location and source
-     *              of the dropped item
+     * @param event Das DragEvent mit den Daten des abgelegten Items
+     * @return true, wenn das Ablegen erfolgreich verarbeitet wurde
      */
-    @FXML
-    private void handleDragDropped(DragEvent event) {
-        if (!isSimulating) {
-            Node source = (Node) event.getGestureSource();
-            if (source instanceof TransparentOverlay) {
-                TransparentOverlay overlay = (TransparentOverlay) source;
-                Body body = overlay.getBody();
+    @Override
+    public boolean handleInventoryDrop(DragEvent event) {
+        if (isSimulating) return false;
 
-                float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
+        Dragboard db = event.getDragboard();
+        if (db.hasString()) {
+            try {
+                double x = event.getX();
+                double y = event.getY();
+                float worldX = (float) (x / PhysicsConfig.PIXELS_PER_METER);
+                float worldY = (float) ((simulationCanvas.getHeight() - y) /
                         PhysicsConfig.PIXELS_PER_METER);
+                String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
+                ItemType type = ItemType.valueOf(db.getString());
 
-                // Prüfe, ob der Zielplatz frei ist
-                ItemType type = PhysicsFactory.getItemType(body);
-                if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, body)) {
+                // Prüfe ob Platz frei ist für neues Item
+                if (!simulationModel.isSpaceFree(worldX, worldY, type, null)) {
                     System.out.println("Hier ist kein Platz für dieses Objekt.");
-                    return;
+                    return false;
                 }
 
-                // Erstelle Item mit alter Position für itemBefore
-                Vec2 oldPos = body.getPosition();
-                Item itemBefore = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
-
-                // Setze neue Position
-                worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                        PhysicsConfig.PIXELS_PER_METER);
-
-                body.setTransform(new Vec2(worldX, worldY), body.getAngle());
-                body.setLinearVelocity(new Vec2(0, 0));
-                body.setAngularVelocity(0);
-
-                // Erstelle Item mit neuer Position
-                Item itemAfter = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
-
-                // Füge Action hinzu
-                Action action = new Action(itemAfter, itemBefore, "move");
-                undoRedoController.addAction(action);
-
-                event.setDropCompleted(true);
-                renderWorld(); // Aktualisiere die Anzeige sofort
+                createPhysicsItem(x, y, 0, type, id, true);
+                Item placed = new Item(type, worldX, worldY, 0, id);
+                undoRedoController.addAction(new Action(placed, "place"));
+                updateEditorButtons();
+                return true;
+            } catch (IllegalArgumentException e) {
+                System.err.println("Ungültiger ItemType: " + db.getString());
             }
-            Dragboard db = event.getDragboard();
-            boolean success = false;
-            if (db.hasString()) {
-                try {
-                    double x = event.getX();
-                    double y = event.getY();
-                    float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-                    float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                            PhysicsConfig.PIXELS_PER_METER);
-                    String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-                    ItemType type = ItemType.valueOf(db.getString());
-
-                    // Prüfe ob Platz frei ist für neues Item
-                    if (!PhysicsFactory.isSpaceFree(worldX, worldY, type, null)) {
-                        System.out.println("Hier ist kein Platz für dieses Objekt.");
-                        return;
-                    }
-
-                    createPhysicsItem(x, y, 0, type, id, true);
-                    Item placed = new Item(type, worldX, worldY, 0, id);
-                    undoRedoController.addAction(new Action(placed, "place"));
-                    success = true;
-                } catch (IllegalArgumentException e) {
-                    System.err.println("Ungültiger ItemType: " + db.getString());
-                }
-            }
-            updateEditorButtons();
-            event.consume();
         }
+
+        updateEditorButtons();
+        return false;
     }
 
     /**
@@ -208,11 +199,7 @@ public class SandboxController extends SimulationController {
      * <p>
      * This method is invoked automatically after the FXML elements of the controller
      * have been loaded by the JavaFX framework. It ensures that the necessary services
-     * and components are properly set up and prepared for use. The initialization
-     * logic includes the following:
-     * <p>
-     * - Instantiation and configuration of the {@code LevelService} and {@code UndoRedoController}.
-     * - Setting up the undo/redo mechanism
+     * and components are properly set up and prepared for use.
      */
     @FXML
     private void initialize() {
@@ -223,7 +210,7 @@ public class SandboxController extends SimulationController {
             actions.add(new Action(null, "init"));
             dragAndDropController = new DragAndDropController();
 
-            initializeSimulation();
+            initializeSimulation(); // Erstellt simulationModel und dragDropManager
             initializeEditorControls();
 
             inventoryController = new InventoryController(itemTypeList);
@@ -242,13 +229,6 @@ public class SandboxController extends SimulationController {
      * the editor. It extends the functionality provided by the base class's
      * {@code initializeEditorControls()} method, ensuring that Save and Load
      * button actions are properly set up.
-     * <p>
-     * The setup includes:
-     * - Assigning a handler to the "Save" button to invoke the level save dialog.
-     * - Assigning a handler to the "Load" button to display the level load dialog.
-     * <p>
-     * This ensures that users can efficiently save the current editor state or
-     * load an existing level within the sandbox editor environment.
      */
     @Override
     protected void initializeEditorControls() {
@@ -388,18 +368,19 @@ public class SandboxController extends SimulationController {
         if (isSimulating) return;
 
         if (e.getButton() == MouseButton.PRIMARY) {
-            ItemType type = itemTypeList.getSelectionModel().getSelectedItem();
+            ItemType type = inventoryController.getSelectedItemType();
             if (type == null) {
                 System.out.println("Kein Objekttyp ausgewählt.");
                 return;
             }
-            // Physik-Koords
+
+            // Physik-Koordinaten berechnen
             Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(
                     e.getX(), e.getY(), simulationCanvas.getHeight()
             );
 
-            // Prüfe, ob der Platz frei ist
-            if (!PhysicsFactory.isSpaceFree(phys.x, phys.y, type)) {
+            // Prüfe, ob der Platz frei ist über das Model
+            if (!simulationModel.isSpaceFree(phys.x, phys.y, type, null)) {
                 System.out.println("Hier ist kein Platz für dieses Objekt.");
                 return;
             }
@@ -419,20 +400,6 @@ public class SandboxController extends SimulationController {
      * Once a valid name is provided and confirmed, it attempts to save the level using the
      * {@code LevelService}. If an error occurs during the saving process, an error message is
      * printed to the standard error stream.
-     * <p>
-     * The dialog includes the following:
-     * - A title: "Level speichern" (Save Level).
-     * - A header prompting the user: "Geben Sie einen Namen für das Level ein" (Enter a name for the level).
-     * - A content text: "Level-Name:" (Level name).
-     * <p>
-     * Common flow:
-     * 1. Displays the dialog and waits for user input.
-     * 2. If the user confirms, the provided name is passed to the {@code saveLevel} method
-     * along with the current world state.
-     * 3. Errors that occur during the save operation are caught and logged.
-     * <p>
-     * The saved level data typically includes necessary details for restoring the current state
-     * of the sandbox.
      */
     private void saveLevelDialog() {
         TextInputDialog dialog = new TextInputDialog();
@@ -443,8 +410,7 @@ public class SandboxController extends SimulationController {
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(name -> {
             try {
-
-                levelService.saveLevel(name, world);
+                levelService.saveLevel(name, simulationModel.getWorld());
             } catch (Exception e) {
                 System.err.println("Fehler beim Speichern: " + e.getMessage());
             }
@@ -457,29 +423,6 @@ public class SandboxController extends SimulationController {
      * The user is prompted to select one of the level names from the dialog to load.
      * If a level is selected, the corresponding level is loaded, and its items are rendered
      * in the simulation.
-     * <p>
-     * Behavior:
-     * - If no levels are available, an appropriate message is printed to the console and the dialog does not appear.
-     * - The dialog allows the user to select a level and confirm the choice or cancel the operation.
-     * - Upon confirming a selection, the level's data is loaded and rendered in the simulation view.
-     * - In case of any errors during level loading, an error message is logged to the console.
-     * <p>
-     * Steps:
-     * - Initializes a new instance of LevelService to fetch a fresh list of levels.
-     * - Creates and configures a dialog with available levels shown in a ListView.
-     * - Attaches functionality to process the selected level when the user confirms their choice.
-     * - Clears the current simulation and loads the selected level content, rendering items accordingly.
-     * <p>
-     * Dependencies:
-     * - LevelService for accessing the levels.
-     * - Dialog and ListView components for user interaction.
-     * - PIXELS_PER_METER constant for rendering calculations.
-     * <p>
-     * Exceptions:
-     * - Handles and logs exceptions that may occur during the level loading process.
-     * <p>
-     * Preconditions:
-     * - The method assumes the simulation canvas and related components are properly initialized.
      */
     private void showLevelLoadDialog() {
         levelService = new LevelService(); // Neue Instanz für frische Liste

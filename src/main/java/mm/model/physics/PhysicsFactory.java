@@ -292,15 +292,12 @@ public class PhysicsFactory {
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.shape = shape;
-        fixtureDef.density = 0.2f;         // Sehr leicht
+        fixtureDef.density = 0.1f;         // Noch leichter gemacht
         fixtureDef.friction = 0.3f;
         fixtureDef.restitution = 0.1f;
         body.createFixture(fixtureDef);
 
-        // Konstante Aufwärtskraft
-        float mass = body.getMass();
-        float upForce = (mass * Math.abs(world.getGravity().y) * 1.5f);  // Überkompensiere Gravitation
-        body.applyForceToCenter(new Vec2(0, upForce));
+        // Keine einmalige Kraftanwendung hier - stattdessen wird die Kraft in jedem Simulationsschritt durch applyBalloonForce angewendet
 
         return body;
     }
