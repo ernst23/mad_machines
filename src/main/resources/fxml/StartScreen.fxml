@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 <AnchorPane fx:id="rootPane" prefHeight="600" prefWidth="900" xmlns="http://javafx.com/javafx/17.0.12"
-            xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.controller.StartScreenController">
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.view.JavaFXStartScreenView">
 
     <ImageView fx:id="backgroundImage" fitHeight="600" fitWidth="900">
         <Image url="@../assets/TexturePack1/StartScreenBackground.png"/>
@@ -19,10 +19,11 @@
         </font>
     </Button>
 
-    <Button fx:id="themeButton" layoutX="714.0" layoutY="24.0" prefHeight="50" prefWidth="178.0" styleClass="game-button" text="TexturePack1" textFill="WHITE">
-    <font>
-        <Font name="Poppins ExtraBold" size="21.0" />
-    </font>
+    <Button fx:id="themeButton" layoutX="714.0" layoutY="24.0" prefHeight="50" prefWidth="178.0"
+            styleClass="game-button" text="TexturePack1" textFill="WHITE">
+        <font>
+            <Font name="Poppins ExtraBold" size="21.0"/>
+        </font>
     </Button>
 
 

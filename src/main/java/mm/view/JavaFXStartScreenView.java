@@ -1,4 +1,4 @@
-package mm.controller;
+package mm.view;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -13,11 +13,11 @@ import mm.service.PathService;
 
 
 /**
- * The StartScreenController class is responsible for handling the user interaction and initial setup
+ * The JavaFXStartScreenView class is responsible for handling the user interaction and initial setup
  * for the start screen of the application. It manages navigation between screens and theme updates.
  * This class is linked with the corresponding FXML start screen layout.
  */
-public class StartScreenController {
+public class JavaFXStartScreenView {
     @FXML
     private Button playButton;
     @FXML
@@ -42,19 +42,19 @@ public class StartScreenController {
     /**
      * Initializes the start screen controller and configures the user interface elements and their behavior.
      * This method is automatically invoked by the JavaFX framework after the FXML elements have been loaded.
-     *
+     * <p>
      * Key Responsibilities:
      * - Sets up the `playButton` to navigate to the menu screen when clicked.
      * - Configures the `themeButton` to cycle through available themes and updates the UI when clicked.
      * - Initializes the theme button's text and style based on the current texture pack.
      * - Adds a key listener to the root pane for unlocking all levels when the "U" key is pressed.
-     *
+     * <p>
      * Key Behaviors:
      * - The `playButton` uses `navigationService.showMenu()` to navigate to the menu screen.
      * - The `themeButton` uses `pathService.switchToNextPack()` and `updateTheme()` to change the theme.
      * - The initial theme-related text and style of the `themeButton` are set during initialization.
      * - A cheat action is enabled through a key listener, allowing all levels to be unlocked when the "U" key is pressed.
-     *
+     * <p>
      * Notes:
      * - Ensures focus is set on the root pane after initialization to handle key press events.
      * - The key listener for the cheat feature logs debug messages when activated.
@@ -89,20 +89,20 @@ public class StartScreenController {
 
     /**
      * Updates the visual theme of the start screen based on the current texture pack number.
-     *
+     * <p>
      * This method modifies the appearance of UI components, such as the theme button's
      * text color, and updates the start screen's background image.
-     *
+     * <p>
      * Behavior:
      * - Changes the `themeButton` text color to grey if the current pack number is 1,
-     *   otherwise sets it to white.
+     * otherwise sets it to white.
      * - Retrieves the file path for the background image based on the current texture
-     *   pack using the `pathService` and updates the `backgroundImage` accordingly.
-     *
+     * pack using the `pathService` and updates the `backgroundImage` accordingly.
+     * <p>
      * Dependencies:
      * - Relies on `pathService` to determine the current texture pack number and asset paths.
      * - Depends on valid `themeButton` and `backgroundImage` components being available
-     *   and initialized.
+     * and initialized.
      */
     private void updateTheme() {
         if (pathService.getCurrentPackNumber() == 1) {

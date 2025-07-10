@@ -1,4 +1,4 @@
-package mm.controller;
+package mm.view;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -26,11 +26,11 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 import static mm.config.PhysicsConfig.getItemSize;
 
 /**
- * The {@code MenuViewController} class is responsible for managing the display and interactivity
+ * The {@code JavaFXMenuView} class is responsible for managing the display and interactivity
  * of the main menu view in the application. It serves as the controller for the menu interface,
  * handling initialization, user interactions, and navigation to different sections of the application.
  */
-public class MenuViewController {
+public class JavaFXMenuView {
     @FXML
     private Button exitBtn;
 

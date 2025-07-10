@@ -3,8 +3,6 @@ package mm.view;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import mm.controller.MenuViewController;
-import mm.controller.StartScreenController;
 import mm.service.NavigationService;
 
 import java.io.FileNotFoundException;
@@ -39,7 +37,7 @@ public class FXMLViewFactory {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/StartScreen.fxml"));
             Parent root = loader.load();
 
-            StartScreenController controller = loader.getController();
+            JavaFXStartScreenView controller = loader.getController();
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
@@ -60,7 +58,7 @@ public class FXMLViewFactory {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Menu.fxml"));
             Parent root = loader.load();
 
-            MenuViewController controller = loader.getController();
+            JavaFXMenuView controller = loader.getController();
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
