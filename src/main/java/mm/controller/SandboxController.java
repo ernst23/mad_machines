@@ -48,11 +48,13 @@ public class SandboxController extends SimulationController {
     @FXML
     private Button loadButton;
     @FXML
-    ListView<ItemType> itemTypeList; // the list of user-placeable items
+    private ListView<ItemType> itemTypeList; // the list of user-placeable items
 
     private NavigationService navigationService;
     private LevelService levelService;
     private DragAndDropController dragAndDropController;
+
+    private InventoryController inventoryController;
 
     /**
      * Determines if an undo action can be performed.
@@ -224,7 +226,8 @@ public class SandboxController extends SimulationController {
             initializeSimulation();
             initializeEditorControls();
 
-            initializeItemTypes();
+            inventoryController = new InventoryController(itemTypeList);
+            inventoryController.initializeItemTypes();
 
         } catch (Exception e) {
             System.err.println("Fehler in initialize(): " + e.getMessage());

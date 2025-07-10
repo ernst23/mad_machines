@@ -1,14 +1,9 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.*;
 import javafx.scene.layout.Pane;
 import mm.config.GameConfig;
@@ -21,7 +16,6 @@ import mm.model.physics.PhysicsFactory;
 import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.NavigationService;
-import mm.service.TextureService;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -42,6 +36,9 @@ public class LevelController extends SimulationController {
     private ListView<ItemType> itemTypeList;
     @FXML
     private Pane dragLayer;
+
+
+    private InventoryController inventoryController;
 
 
     private LevelService levelService;
@@ -236,6 +233,11 @@ public class LevelController extends SimulationController {
     @FXML
     private void initialize() {
         try {
+            // ... andere Initialisierungen ...
+
+            inventoryController = new InventoryController(itemTypeList);
+
+            // ... Rest der initialize() Methode ...
             levelService = new LevelService();
             winConditionChecker = new WinConditionChecker();
             undoRedoController = new UndoRedoController();
@@ -302,54 +304,7 @@ public class LevelController extends SimulationController {
      * an image representation retrievable via a texture service.
      */
     private void initializeAllowedItemsList() {
-        ObservableList<ItemType> itemChoices = FXCollections.observableArrayList();
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            itemChoices.add(allowed.getType());
-        }
-
-        itemTypeList.setItems(itemChoices);
-
-        itemTypeList.setCellFactory(listView -> {
-            ListCell<ItemType> cell = new ListCell<ItemType>() {
-
-                @Override
-                protected void updateItem(ItemType itemType, boolean empty) {
-                    super.updateItem(itemType, empty);
-
-                    if (empty || itemType == null) {
-                        setGraphic(null);
-                        setText(null);
-                    } else {
-                        Image image = TextureService.getImageOrNull(itemType);
-                        if (image != null) {
-                            ImageView imageView = new ImageView(image);
-                            imageView.setFitWidth(50);
-                            imageView.setFitHeight(50);
-                            imageView.setPreserveRatio(true);
-                            setGraphic(imageView);
-
-                            // Zeige Amount neben dem Bild an
-                            for (Item allowedItem : currentLevel.getAllowedItems()) {
-                                if (allowedItem.getType() == itemType) {
-                                    setText(" " + allowedItem.getAmount());
-                                    break;
-                                }
-                            }
-                        } else {
-                            setGraphic(null);
-                            for (Item allowedItem : currentLevel.getAllowedItems()) {
-                                if (allowedItem.getType() == itemType) {
-                                    setText(itemType.name() + " " + allowedItem.getAmount());
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            };
-            dragAndDropController.setupDragDetection(cell);
-            return cell;
-        });
+        inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
     }
 
 
@@ -361,26 +316,7 @@ public class LevelController extends SimulationController {
      * @param newAmount the new allowed amount to be set for the specified item type
      */
     public void updateAllowedItemAmount(ItemType type, int newAmount) {
-        for (Item item : currentLevel.getAllowedItems()) {
-            if (item.getType() == type) {
-                // Setze direkt den neuen Amount aus der Action
-                item.setAmount(newAmount);
-
-                // Aktualisiere die ListView basierend auf dem neuen Amount
-                if (newAmount == 0) {
-                    itemTypeList.getItems().remove(type);
-                } else if (!itemTypeList.getItems().contains(type)) {
-                    itemTypeList.getItems().add(type);
-                    itemTypeList.getSelectionModel().select(type);
-                }
-                break;
-            }
-        }
-        // Aktualisiere die Anzeige
-        itemTypeList.refresh();
-        if (!itemTypeList.getItems().isEmpty() && itemTypeList.getSelectionModel().getSelectedItem() == null) {
-            itemTypeList.getSelectionModel().selectFirst();
-        }
+        inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
     }
 
 
