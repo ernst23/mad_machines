@@ -150,8 +150,11 @@ public abstract class SimulationController {
         undoRedoController.setSimulationController(this);
         // Setze den übergeordneten Controller (entweder this oder ein anderer Controller)
         undoRedoController.setController(this);
+        actions.clear();
+        actions.add(new Action(null, "init"));
         undoRedoController.setActions(actions);
         undoRedoController.setPointer(actions.size());
+
         updateEditorButtons();
     }
 
