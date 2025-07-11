@@ -426,17 +426,26 @@ public class PhysicsFactory {
     /**
      * The ItemInfo class encapsulates the properties of an item in the game world.
      * It provides details such as the item's type, its unique identifier,
-     * and whether the item is mutable.
+     * whether the item is mutable, and optionally a target ID for WIN_ZONE items.
      */
     public static class ItemInfo {
         private final ItemType type;
         private final String id;
         private final boolean isMutable;
+        private final String targetId; // Für WIN_ZONE
 
         public ItemInfo(ItemType type, String id, boolean isMutable) {
             this.type = type;
             this.id = id;
             this.isMutable = isMutable;
+            this.targetId = null;
+        }
+
+        public ItemInfo(ItemType type, String id, boolean isMutable, String targetId) {
+            this.type = type;
+            this.id = id;
+            this.isMutable = isMutable;
+            this.targetId = targetId;
         }
 
         public ItemType getType() {
@@ -450,7 +459,12 @@ public class PhysicsFactory {
         public boolean isMutable() {
             return isMutable;
         }
+
+        public String getTargetId() {
+            return targetId;
+        }
     }
+
 
     /**
      * Hilfsmethode zum Abrufen des ItemType aus dem UserData eines Body-Objekts.

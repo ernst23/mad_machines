@@ -1,17 +1,25 @@
 package mm.view;
 
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.control.*;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
+import javafx.util.StringConverter;
 import mm.controller.InventoryController;
 import mm.controller.SandboxController;
+import mm.model.Item;
 import mm.model.ItemType;
 import mm.service.NavigationService;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * JavaFX-spezifische Implementierung der Sandbox-Ansicht.
@@ -61,14 +69,16 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         sandboxController.setSimulateButton(simulateButton);
         sandboxController.setSimulationCanvas(simulationCanvas);
         sandboxController.setDragLayer(dragLayer);
-        sandboxController.setSaveButton(saveButton);
-        sandboxController.setLoadButton(loadButton);
-        sandboxController.setSetTargetButton(setTargetButton);
+
+        // Event-Handler für Buttons setzen
+        saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
+        loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
+        setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
 
         // Controller initialisieren
         sandboxController.initialize();
-
     }
+
 
     /**
      * Setzt den NavigationService für diese View.
@@ -81,12 +91,164 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         }
     }
 
-    @FXML
-    private void handleSetTargetButtonClicked() {
-        // Diese Methode wird durch die FXML-Bindung aufgerufen
-        if (sandboxController != null) {
-            sandboxController.showTargetSelectionDialog();
+    public void showSaveLevelDialog(Consumer<String> callback) {
+        TextInputDialog dialog = new TextInputDialog("level_name");
+        dialog.setTitle("Level speichern");
+        dialog.setHeaderText("Geben Sie einen Namen für das Level ein:");
+        dialog.setContentText("Level-Name:");
+
+        Optional<String> result = dialog.showAndWait();
+        if (result.isPresent() && !result.get().trim().isEmpty()) {
+            callback.accept(result.get().trim());
         }
+    }
+
+    public void showLoadLevelDialog(List<String> availableLevels, Consumer<String> callback) {
+        if (availableLevels.isEmpty()) {
+            showErrorMessage("Keine Level zum Laden verfügbar.");
+            return;
+        }
+
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(availableLevels.get(0), availableLevels);
+        dialog.setTitle("Level laden");
+        dialog.setHeaderText("Wählen Sie ein Level zum Laden:");
+        dialog.setContentText("Level:");
+
+        Optional<String> result = dialog.showAndWait();
+        if (result.isPresent()) {
+            callback.accept(result.get());
+        }
+    }
+
+    public void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> callback) {
+        if (winZones.isEmpty()) {
+            showErrorMessage("Keine WIN_ZONEs gefunden. Platzieren Sie zuerst eine WIN_ZONE.");
+            return;
+        }
+
+        if (potentialTargets.isEmpty()) {
+            showErrorMessage("Keine möglichen Ziele gefunden. Platzieren Sie zuerst Objekte, die als Ziel dienen können.");
+            return;
+        }
+
+        // Erstelle einen benutzerdefinierten Dialog
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("WIN_ZONE Target setzen");
+        dialog.setHeaderText("Wählen Sie eine WIN_ZONE und ein Zielobjekt aus:");
+
+        // Erstelle das Layout
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(20, 150, 10, 10));
+
+        // ComboBox für WIN_ZONEs
+        ComboBox<Item> winZoneComboBox = new ComboBox<>();
+        winZoneComboBox.getItems().addAll(winZones);
+        winZoneComboBox.setConverter(new StringConverter<Item>() {
+
+            public String toString(Item item) {
+                if (item == null) return "";
+                return String.format("WIN_ZONE (%.1f, %.1f) - ID: %s",
+                        item.getX(), item.getY(),
+                        item.getId() != null ? item.getId() : "unbekannt");
+            }
+
+
+            public Item fromString(String string) {
+                return null;
+            }
+        });
+        winZoneComboBox.getSelectionModel().selectFirst();
+
+        // ComboBox für Zielobjekte
+        ComboBox<Item> targetComboBox = new ComboBox<>();
+        targetComboBox.getItems().addAll(potentialTargets);
+        targetComboBox.setConverter(new StringConverter<Item>() {
+
+            public String toString(Item item) {
+                if (item == null) return "";
+                return String.format("%s (%.1f, %.1f) - ID: %s",
+                        item.getType().toString(), item.getX(), item.getY(),
+                        item.getId() != null ? item.getId() : "unbekannt");
+            }
+
+
+            public Item fromString(String string) {
+                return null;
+            }
+        });
+        targetComboBox.getSelectionModel().selectFirst();
+
+        // Labels und Controls zum Grid hinzufügen
+        grid.add(new Label("WIN_ZONE:"), 0, 0);
+        grid.add(winZoneComboBox, 1, 0);
+        grid.add(new Label("Zielobjekt:"), 0, 1);
+        grid.add(targetComboBox, 1, 1);
+
+        // Info-Label
+        Label infoLabel = new Label("Es ist gewonnen, wenn das Objekt am Ende der Simulation in der Ziel-WIN_ZONE liegt. .");
+        infoLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: gray;");
+        grid.add(infoLabel, 0, 2, 2, 1);
+
+        dialog.getDialogPane().setContent(grid);
+
+        // Buttons
+        ButtonType okButton = new ButtonType("Setzen", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(okButton, cancelButton);
+
+        // Validierung
+        Node okButtonNode = dialog.getDialogPane().lookupButton(okButton);
+        okButtonNode.setDisable(true);
+
+        // Enable/Disable OK button basierend auf Auswahl
+        Runnable validation = () -> {
+            boolean hasWinZone = winZoneComboBox.getSelectionModel().getSelectedItem() != null;
+            boolean hasTarget = targetComboBox.getSelectionModel().getSelectedItem() != null;
+            okButtonNode.setDisable(!(hasWinZone && hasTarget));
+        };
+
+        winZoneComboBox.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> validation.run());
+        targetComboBox.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> validation.run());
+
+        // Initial validation
+        validation.run();
+
+        // Dialog anzeigen und Ergebnis verarbeiten
+        Optional<ButtonType> result = dialog.showAndWait();
+        if (result.isPresent() && result.get() == okButton) {
+            Item selectedWinZone = winZoneComboBox.getSelectionModel().getSelectedItem();
+            Item selectedTarget = targetComboBox.getSelectionModel().getSelectedItem();
+
+            if (selectedWinZone != null && selectedTarget != null) {
+                String winZoneId = selectedWinZone.getId();
+                String targetId = selectedTarget.getId();
+
+                // Bestätigungsnachricht
+                Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
+                confirmation.setTitle("Target gesetzt");
+                confirmation.setHeaderText("WIN_ZONE Target erfolgreich gesetzt!");
+                confirmation.setContentText(String.format(
+                        "WIN_ZONE %s ist jetzt mit %s %s verknüpft.",
+                        winZoneId != null ? winZoneId : "unbekannt",
+                        selectedTarget.getType().toString(),
+                        targetId != null ? targetId : "unbekannt"
+                ));
+                confirmation.showAndWait();
+
+                // Callback aufrufen
+                callback.accept(winZoneId, targetId);
+            }
+        }
+    }
+
+    public void showErrorMessage(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
 
@@ -159,5 +321,12 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         );
     }
 
+    public void showSuccessMessage(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Erfolgreich");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
 
 }

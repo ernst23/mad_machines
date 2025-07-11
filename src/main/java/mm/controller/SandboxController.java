@@ -1,7 +1,10 @@
 package mm.controller;
 
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.DragEvent;
@@ -16,6 +19,7 @@ import mm.model.ItemType;
 import mm.model.Level;
 import mm.service.*;
 import mm.view.InventoryView;
+import mm.view.JavaFXSandboxView;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
@@ -23,7 +27,6 @@ import org.jbox2d.dynamics.World;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 import static mm.service.PhysicsFactory.getItemType;
@@ -53,6 +56,7 @@ public class SandboxController extends SimulationController implements Inventory
     private InventoryController inventoryController;
     private DragAndDropController dragAndDropController;
     private Level currentLevel;
+    protected JavaFXSandboxView view;
 
     /**
      * Determines if an undo action can be performed.
@@ -106,6 +110,7 @@ public class SandboxController extends SimulationController implements Inventory
     public void onBack() {
         navigationService.showMenu();
     }
+
 
     /**
      * Verarbeitet das Ablegen eines Objekts während einer Drag&Drop-Operation.
@@ -180,7 +185,7 @@ public class SandboxController extends SimulationController implements Inventory
                 for (Item allowed : currentLevel.getAllowedItems()) {
                     if (allowed.getType() == type && allowed.getAmount() > 0) {
                         int currentAmount = allowed.getAmount();
-                        updateAllowedItemAmount(type, currentAmount - 1);
+                        // updateAllowedItemAmount(type, currentAmount - 1);
                         // Action mit Amount-Informationen erstellen
                         undoRedoController.addAction(new Action(
                                 placed,
@@ -228,6 +233,8 @@ public class SandboxController extends SimulationController implements Inventory
 
             // Erstellt simulationModel und dragDropManager
             initializeSimulation();
+            super.initializeWorld();
+
 
             // Initialisiere die Editor-Steuerelemente
             initializeEditorControls();
@@ -265,27 +272,6 @@ public class SandboxController extends SimulationController implements Inventory
         }
     }
 
-    /**
-     * Setter für den saveButton.
-     *
-     * @param saveButton Der saveButton aus der View
-     */
-    public void setSaveButton(Button saveButton) {
-        if (saveButton != null) {
-            saveButton.setOnAction(event -> saveLevelDialog());
-        }
-    }
-
-    /**
-     * Setter für den loadButton.
-     *
-     * @param loadButton Der loadButton aus der View
-     */
-    public void setLoadButton(Button loadButton) {
-        if (loadButton != null) {
-            loadButton.setOnAction(event -> showLevelLoadDialog());
-        }
-    }
 
     /**
      * Setter für die itemTypeList.
@@ -453,6 +439,7 @@ public class SandboxController extends SimulationController implements Inventory
 
         // Standard-Reset über die Super-Methode
         super.resetSimulation();
+        super.initializeWorld();
         simulateButton.setText("Simulate");
 
         // Jetzt das Level mit den gespeicherten Daten wiederherstellen
@@ -538,7 +525,7 @@ public class SandboxController extends SimulationController implements Inventory
             for (Item allowed : currentLevel.getAllowedItems()) {
                 if (allowed.getType() == type && allowed.getAmount() > 0) {
                     int currentAmount = allowed.getAmount();
-                    updateAllowedItemAmount(type, currentAmount - 1);
+                    // updateAllowedItemAmount(type, currentAmount - 1);
                     // Action mit Amount-Informationen erstellen
                     undoRedoController.addAction(new Action(
                             placed,
@@ -577,218 +564,6 @@ public class SandboxController extends SimulationController implements Inventory
 
 
         updateEditorButtons();
-    }
-
-
-    /**
-     * Displays a dialog prompting the user to input a name for saving the current level.
-     * <p>
-     * This method opens a {@code TextInputDialog} where the user can enter the desired level name.
-     * Once a valid name is provided and confirmed, it attempts to save the level using the
-     * {@code LevelService}. If an error occurs during the saving process, an error message is
-     * printed to the standard error stream.
-     */
-    private void saveLevelDialog() {
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Level speichern");
-        dialog.setHeaderText("Geben Sie einen Namen für das Level ein");
-        dialog.setContentText("Level-Name:");
-
-        Optional<String> result = dialog.showAndWait();
-        result.ifPresent(name -> {
-            try {
-                // Aktuelles Level vorbereiten
-                if (currentLevel == null) {
-                    currentLevel = new Level(name);
-                } else {
-                    currentLevel.setLevelName(name);
-                }
-
-                // Aktueller Zustand der Welt: Alle platzierten Items sammeln
-                World world = simulationModel.getWorld();
-                List<Item> currentItems = new ArrayList<>();
-
-                // Durch alle Körper in der Welt iterieren und Items erstellen
-                Body body = world.getBodyList();
-                while (body != null) {
-                    Object userData = body.getUserData();
-                    if (userData != null) {
-                        String id = "";
-                        String targetId = null;
-
-                        // User-Data ist immer ein String (ID)
-                        if (userData instanceof String) {
-                            id = (String) userData;
-                        }
-
-                        ItemType type = getItemType(body);
-
-                        if (type != null) {
-                            Vec2 position = body.getPosition();
-                            float angle = (float) Math.toDegrees(body.getAngle());
-
-                            Item item = new Item(type, position.x, position.y, angle, id);
-                            item.setIsMutable(false); // Alle gespeicherten Items sind nicht editierbar
-
-                            // Falls es sich um eine WIN_ZONE handelt, prüfe im Level-Objekt nach der targetId
-                            if (type == ItemType.WIN_ZONE && currentLevel != null) {
-                                for (Item levelItem : currentLevel.getItems()) {
-                                    if (levelItem.getType() == ItemType.WIN_ZONE && levelItem.getId().equals(id)) {
-                                        if (levelItem.getTargetId() != null) {
-                                            item.setTargetId(levelItem.getTargetId());
-                                            System.out.println("Speichere WIN_ZONE mit targetId: " + levelItem.getTargetId());
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-
-                            currentItems.add(item);
-                        }
-                    }
-                    body = body.getNext();
-                }
-
-                // Items im Level aktualisieren
-                currentLevel.setItems(currentItems);
-
-                // Aktuelle allowedItems aus dem Inventar holen
-                if (inventoryController != null) {
-                    // Nur Items mit Anzahl > 0 speichern
-                    List<Item> currentAllowedItems = new ArrayList<>();
-                    for (Item item : inventoryController.getCurrentAllowedItems()) {
-                        if (item.getAmount() > 0) {
-                            Item copy = new Item(item.getType(), item.getAmount());
-                            copy.setIsMutable(true);
-                            currentAllowedItems.add(copy);
-                        }
-                    }
-                    currentLevel.setAllowedItems(currentAllowedItems);
-                }
-
-                // Level speichern
-                levelService.saveLevel(currentLevel);
-
-            } catch (Exception e) {
-                System.err.println("Fehler beim Speichern: " + e.getMessage());
-            }
-        });
-    }
-
-
-    /**
-     * Displays a dialog window for loading a specific level. The method retrieves
-     * a list of available levels from the LevelService and presents them in a ListView.
-     * The user is prompted to select one of the level names from the dialog to load.
-     * If a level is selected, the corresponding level is loaded, and its items are rendered
-     * in the simulation.
-     */
-    private void showLevelLoadDialog() {
-        levelService = new LevelService(); // Neue Instanz für frische Liste
-        List<String> levelNames = levelService.getAvailableLevels();
-        if (levelNames.isEmpty()) {
-            System.out.println("Keine Level verfügbar");
-            return;
-        }
-
-        // Dialog erstellen
-        Dialog<String> dialog = new Dialog<>();
-        dialog.setTitle("Level laden");
-        dialog.setHeaderText("Wählen Sie ein Level aus");
-
-        // Buttons konfigurieren
-        ButtonType loadButtonType = new ButtonType("Laden", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelButtonType = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(loadButtonType, cancelButtonType);
-
-        // ListView erstellen und konfigurieren
-        ListView<String> listView = new ListView<>();
-        listView.getItems().addAll(levelNames);
-        listView.setPrefWidth(200);
-        listView.setPrefHeight(300);
-
-        // ListView dem Dialog hinzufügen
-        dialog.getDialogPane().setContent(listView);
-
-        // Ergebnis-Konverter setzen
-        dialog.setResultConverter(dialogButton -> {
-            if (dialogButton == loadButtonType) {
-                return listView.getSelectionModel().getSelectedItem();
-            }
-            return null;
-        });
-
-        // Dialog anzeigen und Ergebnis verarbeiten
-        Optional<String> result = dialog.showAndWait();
-        result.ifPresent(levelName -> {
-            try {
-                // Simulation zurücksetzen, ABER ohne die resetSimulation() zu verwenden
-                // damit wir nicht das Inventar verlieren
-                if (isSimulating) {
-                    toggleSimulation();
-                }
-
-                initializeWorld();
-                dragLayer.getChildren().clear();
-
-                // UndoRedo-System zurücksetzen
-                actions.clear();
-                actions.add(new Action(null, "init"));
-                undoRedoController.setActions(actions);
-                undoRedoController.setPointer(actions.size());
-
-                // Löschmodus zurücksetzen
-                view.setDeletionModeToggle(false);
-                if (dragDropManager != null) {
-                    dragDropManager.setDeletionMode(false);
-                }
-
-                // Aktuelles Level setzen
-                currentLevel = levelService.loadLevel(levelName);
-
-                // Zu erst die Physics-Items erzeugen
-                for (Item item : currentLevel.getItems()) {
-                    createPhysicsItem(
-                            item.getX() * PIXELS_PER_METER,
-                            simulationCanvas.getHeight() - (item.getY() * PIXELS_PER_METER),
-                            item.getAngle(),
-                            item.getType(),
-                            item.getId(),
-                            true
-                    );
-                }
-
-                // Dann die erlaubten Items im Inventar anzeigen
-                if (currentLevel.getAllowedItems() != null && !currentLevel.getAllowedItems().isEmpty()) {
-                    // Tiefe Kopie erstellen und als editierbar markieren
-                    List<Item> editableAllowedItems = new ArrayList<>();
-                    for (Item item : currentLevel.getAllowedItems()) {
-                        Item copy = new Item(item.getType(), item.getAmount());
-                        copy.setIsMutable(true);
-                        editableAllowedItems.add(copy);
-                    }
-
-                    // Aktualisiere das Level-Objekt
-                    currentLevel.setAllowedItems(editableAllowedItems);
-
-                    // Initialisiere das Inventar
-                    inventoryController.initializeAllowedItemsList(editableAllowedItems);
-                } else {
-                    // Ansonsten Standardwerte für den Sandbox-Modus verwenden
-                    inventoryController.initializeAllowedItemsList(new ArrayList<>());
-                }
-
-                // UndoRedoController aktualisieren
-                undoRedoController.setCurrentLevel(currentLevel);
-
-                // Aktualisiere Button-Status und rendere die Welt
-                updateEditorButtons();
-                renderWorld();
-
-            } catch (Exception e) {
-                System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
-            }
-        });
     }
 
 
@@ -851,115 +626,6 @@ public class SandboxController extends SimulationController implements Inventory
         this.dragLayer = dragLayer;
     }
 
-    /**
-     * Zeigt einen Dialog an, um ein Target für eine WIN_ZONE auszuwählen.
-     * Diese Methode wird von der View aufgerufen.
-     */
-    /**
-     * Zeigt einen Dialog an, um ein Target für eine WIN_ZONE auszuwählen.
-     * Diese Methode wird von der View aufgerufen.
-     */
-    public void showTargetSelectionDialog() {
-        // Prüfen, ob Simulation läuft
-        if (isSimulating) {
-            view.showAlert("Aktion nicht möglich", "Bitte pausieren Sie die Simulation, um Targets zu setzen.");
-            return;
-        }
-
-        // Alle WIN_ZONEs und potentiellen Zielobjekte sammeln
-        List<Item> winZones = new ArrayList<>();
-        List<Item> potentialTargets = new ArrayList<>();
-
-        // Debug-Ausgabe hinzufügen
-        System.out.println("Suche nach WIN_ZONEs und potentiellen Targets...");
-
-        // Prüfe direkt auf Items im currentLevel, falls vorhanden
-        if (currentLevel != null && currentLevel.getItems() != null) {
-            for (Item item : currentLevel.getItems()) {
-                if (item.getType() == ItemType.WIN_ZONE) {
-                    System.out.println("WIN_ZONE aus Level gefunden: " + item.getId());
-                    winZones.add(item);
-                } else if (item.getType() != ItemType.WIN_ZONE &&
-                        item.getType() != ItemType.NO_PLACE_ZONE &&
-                        item.getType() != ItemType.BALLOON) {
-                    System.out.println("Potentielles Target aus Level gefunden: " + item.getId() + " (Typ: " + item.getType() + ")");
-                    potentialTargets.add(item);
-                }
-            }
-        }
-
-        // DIREKTE SUCHE: Durchlaufe alle Körper in der Physik-Welt
-        System.out.println("Durchsuche alle Körper in der Physik-Welt...");
-        Body body = simulationModel.getWorld().getBodyList();
-        while (body != null) {
-            // Debug ausgeben, was in dieser Körper-Iteration gefunden wird
-            System.out.println("Körper in Physik-Welt gefunden. UserData: " + (body.getUserData() != null ? body.getUserData().getClass().getName() : "null"));
-
-            // Extrahiere die ItemType und ID, unabhängig von der userData-Struktur
-            ItemType type = null;
-            String id = null;
-
-            Object userData = body.getUserData();
-            if (userData instanceof PhysicsFactory.ItemInfo) {
-                PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) userData;
-                type = info.getType();
-                id = info.getId();
-                System.out.println("Gefunden (ItemInfo): " + type + " mit ID " + id);
-            } else if (userData instanceof String) {
-                id = (String) userData;
-                type = getItemType(body);
-                System.out.println("Gefunden (String): " + type + " mit ID " + id);
-            } else if (userData != null) {
-                System.out.println("Unbekannter UserData-Typ: " + userData.getClass().getName());
-                // Versuch, den ItemType direkt aus dem Body zu ermitteln
-                type = getItemType(body);
-                if (type != null) {
-                    id = "unknown_" + System.currentTimeMillis();
-                    System.out.println("Typ erkannt ohne ID: " + type);
-                }
-            }
-
-            // Wenn ein Typ erkannt wurde und es sich nicht um eine WIN_ZONE oder NO_PLACE_ZONE handelt
-            if (type != null && id != null) {
-                Vec2 position = body.getPosition();
-                float angle = (float) Math.toDegrees(body.getAngle());
-                Item item = new Item(type, position.x, position.y, angle, id);
-
-                if (type == ItemType.WIN_ZONE) {
-                    if (!containsItemWithId(winZones, id)) {
-                        System.out.println("WIN_ZONE aus Physik-Welt hinzugefügt: " + id);
-                        winZones.add(item);
-                    }
-                } else if (type != ItemType.NO_PLACE_ZONE && type != ItemType.BALLOON) {
-                    if (!containsItemWithId(potentialTargets, id)) {
-                        System.out.println("Potentielles Target aus Physik-Welt hinzugefügt: " + type + " mit ID " + id);
-                        potentialTargets.add(item);
-                    }
-                }
-            }
-
-            body = body.getNext();
-        }
-
-        // Debug-Ausgaben
-        System.out.println("Gefundene WIN_ZONEs: " + winZones.size());
-        System.out.println("Gefundene potentielle Targets: " + potentialTargets.size());
-
-        // Prüfen, ob WIN_ZONEs vorhanden sind
-        if (winZones.isEmpty()) {
-            view.showAlert("Keine WIN_ZONE vorhanden", "Es müssen zuerst WIN_ZONE-Objekte platziert werden.");
-            return;
-        }
-
-        // Prüfen, ob potentielle Targets vorhanden sind
-        if (potentialTargets.isEmpty()) {
-            view.showAlert("Keine Zielobjekte vorhanden", "Es müssen Objekte platziert werden, die als Target für WIN_ZONEs dienen können.");
-            return;
-        }
-
-        // Rufe die View-Methode auf, um den Dialog anzuzeigen
-        view.showTargetSelectionDialog(winZones, potentialTargets, this::setWinZoneTarget);
-    }
 
     // Hilfsmethode, um zu prüfen, ob ein Item mit einer bestimmten ID bereits in der Liste enthalten ist
     private boolean containsItemWithId(List<Item> items, String id) {
@@ -970,6 +636,7 @@ public class SandboxController extends SimulationController implements Inventory
         }
         return false;
     }
+
 
     /**
      * Setzt das Target für eine WIN_ZONE und aktualisiert das Level-Objekt.
@@ -1056,6 +723,269 @@ public class SandboxController extends SimulationController implements Inventory
     public void setSetTargetButton(Button setTargetButton) {
         // Wir müssen nichts mit dem Button tun, da die Aktion direkt in der View definiert ist
         // Die View ruft showTargetSelectionDialog() auf, wenn der Button geklickt wird
+    }
+
+    public void onSaveButtonClicked() {
+        view.showSaveLevelDialog(this::saveLevel);
+    }
+
+
+    public void onLoadButtonClicked() {
+        List<String> availableLevels = levelService.getAvailableLevels();
+
+        view.showLoadLevelDialog(availableLevels, levelName -> {
+            try {
+                // Level laden
+                currentLevel = levelService.loadLevel(levelName);
+
+                // Canvas und Welt zurücksetzen
+                clearCanvas();
+                simulationModel.initializeWorld(new Vec2(0, -9.81f));
+
+                // Items aus dem Level in die Physik-Welt laden
+                if (currentLevel.getItems() != null) {
+                    for (Item item : currentLevel.getItems()) {
+                        // Hier werden die Items in die Physik-Welt geladen
+                        ItemType itemType = item.getType();
+                        float x = item.getX();
+                        float y = item.getY();
+                        float angle = (float) item.getAngle();
+                        String id = item.getId();
+
+                        Body body = simulationModel.createBody(x, y, angle, itemType, id, item.isMutable());
+                        body.setUserData(id);
+
+                        // Spezielle Behandlung für WIN_ZONE
+                        if (itemType == ItemType.WIN_ZONE && item.getTargetId() != null) {
+                            body.setUserData(new PhysicsFactory.ItemInfo(itemType, id, item.isMutable(), item.getTargetId()));
+                        } else {
+                            body.setUserData(new PhysicsFactory.ItemInfo(itemType, id, item.isMutable()));
+                        }
+
+
+                    }
+                }
+
+                // AllowedItems ins Inventar übertragen
+                if (currentLevel.getAllowedItems() != null) {
+                    inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
+                }
+
+                // Canvas aktualisieren
+                renderCanvas();
+
+            } catch (Exception e) {
+                view.showErrorMessage("Fehler beim Laden des Levels: " + e.getMessage());
+            }
+        });
+    }
+
+    private void clearCanvas() {
+        // renderWorld() macht bereits ein clear + render
+        renderWorld();
+    }
+
+
+    private void renderCanvas() {
+        if (simulationModel != null) {
+            renderWorld(); // Verwende die renderWorld() Methode aus SimulationController
+        }
+    }
+
+
+    public void onSetTargetButtonClicked() {
+        // Implementierung der Ziel-Auswahl-Logik
+        List<Item> winZones = getCurrentWinZones();
+        List<Item> potentialTargets = getPotentialTargets();
+
+        view.showTargetSelectionDialog(winZones, potentialTargets, this::setTarget);
+    }
+
+
+    private void loadLevel(String levelName) {
+        try {
+            currentLevel = levelService.loadLevel(levelName);
+            loadLevelIntoSimulation(currentLevel);
+        } catch (Exception e) {
+            view.showErrorMessage("Fehler beim Laden: " + e.getMessage());
+        }
+    }
+
+    private void setTarget(String winZoneId, String targetId) {
+        // Implementierung der Ziel-Setzung
+        System.out.println("Ziel gesetzt: " + winZoneId + " -> " + targetId);
+    }
+
+
+    private List<Item> getCurrentWinZones() {
+        List<Item> winZones = new ArrayList<>();
+
+        // Direkt aus der Physik-Welt suchen (aktuelle Simulation)
+        if (simulationModel != null) {
+            World world = simulationModel.getWorld();
+            if (world != null) {
+                Body body = world.getBodyList();
+                while (body != null) {
+                    if (body.getUserData() instanceof Item) {
+                        Item item = (Item) body.getUserData();
+                        if (item.getType() == ItemType.WIN_ZONE) {
+                            winZones.add(item);
+                        }
+                    }
+                    body = body.getNext();
+                }
+            }
+        }
+
+        // Falls keine aus der Physik-Welt gefunden, aus dem Level suchen
+        if (winZones.isEmpty() && currentLevel != null && currentLevel.getItems() != null) {
+            for (Item item : currentLevel.getItems()) {
+                if (item.getType() == ItemType.WIN_ZONE) {
+                    winZones.add(item);
+                }
+            }
+        }
+
+        return winZones;
+    }
+
+    private List<Item> getPotentialTargets() {
+        List<Item> targets = new ArrayList<>();
+
+        // Direkt aus der Physik-Welt suchen (aktuelle Simulation)
+        if (simulationModel != null) {
+            World world = simulationModel.getWorld();
+            if (world != null) {
+                Body body = world.getBodyList();
+                while (body != null) {
+                    // Prüfe den ItemType über PhysicsFactory
+                    ItemType itemType = PhysicsFactory.getItemType(body);
+                    if (itemType != null &&
+                            itemType != ItemType.WIN_ZONE &&
+                            itemType != ItemType.NO_PLACE_ZONE &&
+                            itemType != ItemType.PLANK &&
+                            itemType != ItemType.LOG) {
+
+                        // Erstelle ein Item-Objekt aus den Body-Daten
+                        Vec2 position = body.getPosition();
+                        String id = body.getUserData() != null ? body.getUserData().toString() : "unknown";
+                        double angle = Math.toDegrees(body.getAngle());
+
+                        Item item = new Item(itemType, position.x, position.y, angle, id);
+                        targets.add(item);
+                    }
+                    body = body.getNext();
+                }
+            }
+        }
+
+        // Falls keine aus der Physik-Welt gefunden, aus dem Level suchen
+        if (targets.isEmpty() && currentLevel != null && currentLevel.getItems() != null) {
+            for (Item item : currentLevel.getItems()) {
+                // Alle Objekte außer WIN_ZONE können als Ziel dienen
+                if (item.getType() != ItemType.WIN_ZONE &&
+                        item.getType() != ItemType.NO_PLACE_ZONE &&
+                        item.getType() != ItemType.PLANK &&
+                        item.getType() != ItemType.LOG) {
+                    targets.add(item);
+                }
+            }
+        }
+
+        return targets;
+    }
+
+
+    private Level createCurrentLevel(String levelName) {
+        // Erstelle ein neues Level-Objekt mit dem gewünschten Namen
+        Level level = new Level(levelName);
+
+        // Füge nur die Inventar-Items mit amount > 0 hinzu
+        if (currentLevel != null && currentLevel.getAllowedItems() != null) {
+            List<Item> allowedItems = new ArrayList<>();
+            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                // Nur Items mit amount > 0 speichern
+                if (allowedItem.getAmount() > 0) {
+                    Item copy = new Item(allowedItem.getType(), allowedItem.getAmount());
+                    copy.setIsMutable(true);
+                    allowedItems.add(copy);
+                }
+            }
+            level.setAllowedItems(allowedItems);
+        }
+
+
+        // Sammle alle aktuellen Items aus der Physik-Welt
+        List<Item> currentItems = new ArrayList<>();
+        if (simulationModel != null) {
+            World world = simulationModel.getWorld();
+            if (world != null) {
+                Body body = world.getBodyList();
+                while (body != null) {
+                    ItemType itemType = PhysicsFactory.getItemType(body);
+                    if (itemType != null) {
+                        Vec2 position = body.getPosition();
+                        String id = body.getUserData() != null ? body.getUserData().toString() : "unknown";
+                        double angle = Math.toDegrees(body.getAngle());
+
+                        Item item = new Item(itemType, position.x, position.y, angle, id);
+                        item.setIsMutable(false); // Alle Items im Level sind nicht veränderbar
+
+                        // Wenn es eine WIN_ZONE ist, prüfe ob sie ein Target hat
+                        if (itemType == ItemType.WIN_ZONE && currentLevel != null && currentLevel.getItems() != null) {
+                            for (Item levelItem : currentLevel.getItems()) {
+                                if (levelItem.getType() == ItemType.WIN_ZONE && levelItem.getId().equals(id)) {
+                                    item.setTargetId(levelItem.getTargetId());
+                                    break;
+                                }
+                            }
+                        }
+
+                        currentItems.add(item);
+                    }
+                    body = body.getNext();
+                }
+            }
+        }
+
+        level.setItems(currentItems);
+        return level;
+    }
+
+    private void saveLevel(String levelName) {
+        try {
+            // Erstelle das aktuelle Level mit allen Daten
+            Level levelToSave = createCurrentLevel(levelName);
+
+            // Verwende die saveLevel(Level) Methode statt der World-basierten Methode
+            levelService.saveLevel(levelToSave);
+
+            // Aktualisiere das currentLevel
+            currentLevel = levelToSave;
+
+            view.showSuccessMessage("Level erfolgreich gespeichert!");
+        } catch (Exception e) {
+            view.showErrorMessage("Fehler beim Speichern: " + e.getMessage());
+        }
+    }
+
+
+    private void loadLevelIntoSimulation(Level level) {
+        // Implementierung zum Laden des Levels in die Simulation
+        if (inventoryController != null) {
+            inventoryController.initializeAllowedItemsList(level.getAllowedItems());
+        }
+        // Weitere Implementierung...
+    }
+
+    public void setView(JavaFXSandboxView view) {
+        this.view = view;
+
+        // InventoryController initialisieren, sobald die View gesetzt ist
+        if (view instanceof InventoryView) {
+            inventoryController = new InventoryController((InventoryView) view, true);
+            inventoryController.setOnAmountChangedListener(this);
+        }
     }
 
 }
