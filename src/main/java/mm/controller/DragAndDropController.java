@@ -1,28 +1,39 @@
 package mm.controller;
 
+import javafx.scene.Node;
 import javafx.scene.control.ListCell;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
-import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.service.PhysicsFactory;
-import mm.service.TextureService;
+import mm.view.DragViewHelper;
 import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;
 
-import java.util.List;
-
 /**
- * The DragAndDropController class provides functionality to enable drag-and-drop
- * interactions for movable objects within a simulation environment. It configures
- * various drag-and-drop event handlers, such as detection, over, and completion,
- * to facilitate object movement and visual feedback during interactions.
+ * Controller-Klasse, die alle Drag&Drop-Operationen in der Anwendung verwaltet.
+ * Behandelt sowohl das Drag&Drop aus dem Inventar als auch das Verschieben
+ * von Objekten innerhalb der Simulation.
  */
 public class DragAndDropController {
+
+    private final SimulationController simulationController;
+    private boolean deletionMode = false;
+
+    public DragAndDropController(SimulationController simulationController) {
+        this.simulationController = simulationController;
+    }
+
+    /**
+     * Konstruktor für DragAndDropController ohne SimulationController.
+     * Wird verwendet, wenn nur Drag-Detection (z.B. für Inventar) benötigt wird.
+     */
+    public DragAndDropController() {
+        this.simulationController = null;
+    }
+
 
     /**
      * Enables a drag-and-drop mechanism for the specified {@code TransparentOverlay} object,
@@ -40,17 +51,12 @@ public class DragAndDropController {
             return;
         }
 
-
         overlay.setOnDragDetected(event -> {
             Dragboard db = overlay.startDragAndDrop(TransferMode.MOVE);
 
-            // create Snapshot and set DragView
+            // Create Drag View using helper
             ItemType itemType = PhysicsFactory.getItemType(body);
-            List<Float> size = PhysicsConfig.getItemSize(itemType);
-            Image image = TextureService.getImageOrNull(itemType);
-            if (!(image == null)) {
-                createNewImageView(db, size, image);
-            }
+            DragViewHelper.createDragView(db, itemType);
 
             ClipboardContent content = new ClipboardContent();
             content.putString(itemType.toString());
@@ -94,24 +100,74 @@ public class DragAndDropController {
             content.putString(cell.getItem().toString());
             db.setContent(content);
 
-            // Erstelle DragView
-            ItemType type = cell.getItem();
-            List<Float> size = PhysicsConfig.getItemSize(type);
-            Image image = TextureService.getImageOrNull(type);
-            if (image != null) {
-                createNewImageView(db, size, image);
-            }
+            // Create Drag View using helper
+            DragViewHelper.createDragView(db, cell.getItem());
 
             event.consume();
         });
-
     }
 
-    private void createNewImageView(Dragboard db, List<Float> size, Image image) {
-        ImageView imageView = new ImageView(image);
-        imageView.setFitWidth(size.get(0));
-        imageView.setFitHeight(size.get(1));
-        WritableImage snapshot = imageView.snapshot(null, null);
-        db.setDragView(snapshot, snapshot.getWidth() / 2, snapshot.getHeight() / 2);
+    /**
+     * Behandelt das Dragover-Event für die Simulation.
+     *
+     * @param event Das DragEvent, das behandelt werden soll
+     */
+    public void handleDragOver(DragEvent event) {
+        event.acceptTransferModes(TransferMode.MOVE);
+        event.consume();
+    }
+
+    /**
+     * Allgemeine Methode zum Verarbeiten von Drop-Ereignissen in der Simulation.
+     * Delegiert an die spezifischen Handler basierend auf der Quelle des Drag-Events.
+     *
+     * @param event Das DragEvent, das verarbeitet werden soll
+     */
+    public void handleDragDropped(DragEvent event) {
+        if (simulationController.isSimulating()) return;
+
+        Node source = (Node) event.getGestureSource();
+        if (source instanceof TransparentOverlay) {
+            handleOverlayDrop((TransparentOverlay) source, event);
+        } else if (event.getDragboard().hasString()) {
+            handleInventoryDrop(event);
+        }
+    }
+
+    /**
+     * Behandelt das Ablegen eines TransparentOverlay.
+     *
+     * @param overlay Das Overlay, das abgelegt wird
+     * @param event   Das zugehörige DragEvent
+     */
+    private void handleOverlayDrop(TransparentOverlay overlay, DragEvent event) {
+        simulationController.handleObjectDrop(overlay, event);
+    }
+
+    /**
+     * Behandelt das Ablegen eines Inventar-Items.
+     *
+     * @param event Das DragEvent mit den Daten des abgelegten Items
+     */
+    private void handleInventoryDrop(DragEvent event) {
+        simulationController.handleInventoryDrop(event);
+    }
+
+    /**
+     * Gibt zurück, ob der Löschmodus aktiv ist.
+     *
+     * @return true, wenn der Löschmodus aktiv ist, sonst false
+     */
+    public boolean isDeletionMode() {
+        return deletionMode;
+    }
+
+    /**
+     * Setzt den Löschmodus.
+     *
+     * @param deletionMode true, um den Löschmodus zu aktivieren, false um ihn zu deaktivieren
+     */
+    public void setDeletionMode(boolean deletionMode) {
+        this.deletionMode = deletionMode;
     }
 }

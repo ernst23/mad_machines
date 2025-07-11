@@ -42,7 +42,7 @@ public abstract class SimulationController {
     protected PhysicsRenderer physicsRenderer;
     protected GridRenderer gridRenderer;
     protected UndoRedoController undoRedoController = new UndoRedoController();
-    protected DragDropManager dragDropManager;
+    protected DragAndDropController dragDropManager;
     protected List<Action> actions = new ArrayList<>();
 
     // Geschützte Instanzvariablen für Tests
@@ -315,7 +315,7 @@ public abstract class SimulationController {
         physicsRenderer = new PhysicsRenderer(simulationCanvas.getGraphicsContext2D());
 
         // DragDropManager initialisieren
-        dragDropManager = new DragDropManager(this);
+        dragDropManager = new DragAndDropController(this);
 
         // Boden erstellen
         createGround();
