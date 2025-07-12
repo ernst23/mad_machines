@@ -61,22 +61,24 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
     public void initialize() {
         sandboxController = new SandboxController();
 
-        // Controller und View verknüpfen
+        // 1) Simulation-View injizieren
         setController(sandboxController);
         sandboxController.setView(this);
+
+        // 2) Inventory-View injizieren (neu!)
         sandboxController.setInventoryView(this);
 
-        // Übergebe die UI-Elemente an den Controller
+        // 3) Übergebe die UI-Elemente an den Controller
         sandboxController.setSimulateButton(simulateButton);
         sandboxController.setSimulationCanvas(simulationCanvas);
         sandboxController.setDragLayer(dragLayer);
 
-        // Event-Handler für Buttons setzen
+        // 4) Button-Handler
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
 
-        // Controller initialisieren
+        // 5) Controller initialisieren
         sandboxController.initialize();
     }
 

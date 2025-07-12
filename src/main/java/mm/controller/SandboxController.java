@@ -28,10 +28,33 @@ import java.util.List;
  */
 public class SandboxController extends SimulationController implements OnAmountChangedListener {
     private NavigationService navigationService;
-    private LevelService levelService;
+    private final LevelService levelService = new LevelService();
+
+    // → Views, die von JavaFXSandboxView injiziert werden
+    private SimulationView view;
+
+    // → Controller fürs Inventar
     private InventoryController inventoryController;
-    private InventoryView inventoryView;
-    private Level currentLevel;
+
+    // Das Sandbox-“Level” speichert gemutete Items
+    private Level currentLevel = new Level("sandbox");
+
+    /**
+     * Wird von der View aufgerufen, um die SimulationView zu setzen.
+     */
+    public void setView(SimulationView view) {
+        super.setView(view);
+        this.view = view;
+    }
+
+    /**
+     * Wird von der View aufgerufen, um die InventoryView zu setzen
+     * und den InventoryController zu initialisieren.
+     */
+    public void setInventoryView(InventoryView iv) {
+        this.inventoryController = new InventoryController(iv, true);
+        this.inventoryController.setOnAmountChangedListener(this);
+    }
 
     /**
      * Wird vom Save-Button der View aufgerufen.
@@ -80,22 +103,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         this.navigationService = navigationService;
     }
 
-    /**
-     * Setzt die SimulationView für die SimulationController-Basis.
-     */
-    @Override
-    public void setView(SimulationView view) {
-        super.setView(view);
-    }
-
-    /**
-     * Injiziert die InventoryView und initialisiert den InventoryController.
-     */
-    public void setInventoryView(InventoryView inventoryView) {
-        this.inventoryView = inventoryView;
-        this.inventoryController = new InventoryController(inventoryView, true);
-        this.inventoryController.setOnAmountChangedListener(this);
-    }
 
     /**
      * Liefert zurück, ob eine Undo-Operation möglich ist.
@@ -137,91 +144,94 @@ public class SandboxController extends SimulationController implements OnAmountC
         navigationService.showMenu();
     }
 
+    public void onPlace(MouseEvent e) {
+        if (isSimulating || e.getButton() != MouseButton.PRIMARY) return;
+        ItemType sel = inventoryController.getSelectedItemType();
+        if (sel == null) {
+            System.out.println("[Sandbox] onPlace: kein Typ ausgewählt");
+            return;
+        }
+        placeItem(sel, e.getX(), e.getY());
+    }
+
     /**
-     * Verarbeitet das Ablegen eines TransparentOverlay-Objekts.
+     * Legt ein neues Item an, updatet Inventar & Undo/Redo, rendert neu.
      */
+    private void placeItem(ItemType type, double x, double y) {
+        // 1) aktuellen Bestand holen
+        int amt = inventoryController
+                .getCurrentAllowedItems()
+                .stream()
+                .filter(it -> it.getType() == type)
+                .findFirst()
+                .map(Item::getAmount)
+                .orElse(0);
+        if (amt <= 0) {
+            System.out.println("[Sandbox] placeItem: kein Bestand für " + type);
+            return;
+        }
+
+        // 2) Physics-Koord. + Raumprüfung
+        Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
+        if (simulationModel.isSpaceUsedByOtherObject(phys.x, phys.y, type, null)) {
+            System.out.println("[Sandbox] Platz belegt");
+            return;
+        }
+
+        // 3) NoPlaceZone prüfen
+        List<Float> d = PhysicsConfig.getItemSize(type);
+        if (isInNoPlaceZone(x, y, d.get(0), d.get(1))) {
+            System.out.println("[Sandbox] NoPlaceZone verhindert Place");
+            return;
+        }
+
+        // 4) Item in Physik-Welt + Overlay anlegen
+        String id = "sandbox_" + System.currentTimeMillis();
+        createPhysicsItem(x, y, 0, type, id, true);
+
+        // 5) Modell, Inventar & Undo/Eingabe
+        Item placed = new Item(type, phys.x, phys.y, 0, id);
+        placed.setMutable(true);
+        currentLevel.addItem(placed);
+        inventoryController.updateAllowedItemAmount(type, amt - 1, inventoryController.getCurrentAllowedItems());
+        undoRedoController.addAction(new Action(placed, "place", type, amt, amt - 1));
+
+        // 6) UI neu zeichnen
+        renderWorld();
+        updateEditorButtons();
+    }
+
+
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isSimulating) return;
-        Body body = overlay.getBody();
-        float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-        float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) /
-                PhysicsConfig.PIXELS_PER_METER);
-        ItemType type = PhysicsFactory.getItemType(body);
-        if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) {
-            System.out.println("Hier ist kein Platz für dieses Objekt.");
+
+        // NoPlaceZone prüfen
+        ItemType type = PhysicsFactory.getItemType(overlay.getBody());
+        List<Float> d = PhysicsConfig.getItemSize(type);
+        if (isInNoPlaceZone(event.getX(), event.getY(), d.get(0), d.get(1))) {
+            System.out.println("[Sandbox] Cannot move into NoPlaceZone");
             return;
         }
-        Vec2 oldPos = body.getPosition();
-        Item itemBefore = new Item(type, oldPos.x, oldPos.y, (float) Math.toDegrees(body.getAngle()), body.getUserData().toString());
-        simulationModel.moveBody(body, worldX, worldY, (float) Math.toDegrees(body.getAngle()));
-        Item itemAfter = new Item(type, worldX, worldY, (float) Math.toDegrees(body.getAngle()), body.getUserData().toString());
-        Action action = new Action(itemAfter, itemBefore, "move");
-        undoRedoController.addAction(action);
-        event.setDropCompleted(true);
-        renderWorld();
-    }
 
-    public void onPlace(MouseEvent e) {
-        if (isSimulating) return;
-
-        if (e.getButton() == MouseButton.PRIMARY) {
-            ItemType type = inventoryController.getSelectedItemType();
-            if (type == null) {
-                System.out.println("Kein Objekttyp ausgewählt.");
-                return;
-            }
-
-            // Physik-Koordinaten berechnen
-            Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(
-                    e.getX(), e.getY(), simulationCanvas.getHeight()
-            );
-
-            // Prüfe, ob der Platz frei ist
-            if (simulationModel.isSpaceUsedByOtherObject(phys.x, phys.y, type, null)) {
-                System.out.println("Hier ist kein Platz für dieses Objekt.");
-                return;
-            }
-
-            String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-            createPhysicsItem(e.getX(), e.getY(), 0, type, id, true);
-            Item placed = new Item(type, phys.x, phys.y, 0, id);
-
-            // Action mit Menge
-            for (Item allowed : currentLevel.getAllowedItems()) {
-                if (allowed.getType() == type && allowed.getAmount() > 0) {
-                    int currentAmount = allowed.getAmount();
-                    undoRedoController.addAction(new Action(
-                            placed,
-                            "place",
-                            type,
-                            currentAmount,
-                            currentAmount - 1
-                    ));
-                    break;
-                }
-            }
-
-            // WIN_ZONE zum Level hinzufügen
-            if (type == ItemType.WIN_ZONE) {
-                if (currentLevel.getItems() == null) {
-                    currentLevel.setItems(new ArrayList<>());
-                }
-                Item item = new Item(type, phys.x, phys.y, 0, id);
-                boolean exists = false;
-                for (Item existingItem : currentLevel.getItems()) {
-                    if (existingItem.getId().equals(id)) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
-                    currentLevel.getItems().add(item);
-                    System.out.println("WIN_ZONE zum Level hinzugefügt: " + id);
-                }
-            }
+        // Raumprüfung
+        Body body = overlay.getBody();
+        float wx = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+        float wy = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
+        if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
+            System.out.println("[Sandbox] Space occupied");
+            return;
         }
 
+        // Move + Undo
+        Vec2 old = body.getPosition();
+        Item before = new Item(type, old.x, old.y, body.getAngle(), body.getUserData().toString());
+        simulationModel.moveBody(body, wx, wy, body.getAngle());
+        Item after = new Item(type, wx, wy, body.getAngle(), body.getUserData().toString());
+        undoRedoController.addAction(new Action(after, before, "move"));
+
+        event.setDropCompleted(true);
+        renderWorld();
         updateEditorButtons();
     }
 
@@ -231,55 +241,39 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
-        if (isSimulating) return;
-        if (event.getDragboard().hasString()) {
-            try {
-                double x = event.getX();
-                double y = event.getY();
-                float worldX = (float) (x / PhysicsConfig.PIXELS_PER_METER);
-                float worldY = (float) ((simulationCanvas.getHeight() - y) /
-                        PhysicsConfig.PIXELS_PER_METER);
-                String id = "sandbox_" + System.currentTimeMillis() + "_" + Math.random();
-                ItemType type = ItemType.valueOf(event.getDragboard().getString());
-                if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, null)) {
-                    System.out.println("Hier ist kein Platz für dieses Objekt.");
-                    return;
-                }
-                createPhysicsItem(x, y, 0, type, id, true);
-                Item placed = new Item(type, worldX, worldY, 0, id);
-                // Action mit Menge
-                for (Item allowed : currentLevel.getAllowedItems()) {
-                    if (allowed.getType() == type && allowed.getAmount() > 0) {
-                        int currentAmount = allowed.getAmount();
-                        undoRedoController.addAction(new Action(
-                                placed, "place", type,
-                                currentAmount, currentAmount - 1
-                        ));
-                        break;
-                    }
-                }
-                updateEditorButtons();
-            } catch (IllegalArgumentException e) {
-                System.err.println("Ungültiger ItemType: " + event.getDragboard().getString());
-            }
+        if (isSimulating || !event.getDragboard().hasString()) return;
+        try {
+            ItemType type = ItemType.valueOf(event.getDragboard().getString());
+            placeItem(type, event.getX(), event.getY());
+            event.setDropCompleted(true);
+        } catch (IllegalArgumentException ignored) {
+            // ungültiger Typ im Dragboard
         }
     }
+
 
     /**
      * Initialisiert Controller, Simulation und Inventar.
      */
     public void initialize() {
-        levelService = new LevelService();
-        currentLevel = new Level("sandbox");
-        undoRedoController.setSimulationController(this);
-        undoRedoController.setController(this);
-        actions.add(new Action(null, "init"));
+        // 1) Simulation (Canvas, Events, Physik, Undo/Redo) initialisieren
         initializeSimulation();
+
+        // 2) Editor-Controls (Undo/Redo, Delete-Toggle) einrichten
         initializeEditorControls();
-        // Inventory initialisieren
-        List<Item> defaultItems = createDefaultItems();
-        currentLevel.setAllowedItems(defaultItems);
-        inventoryController.initializeAllowedItemsList(defaultItems);
+
+        // Delete-Toggle am Anfang off
+        view.setDeletionModeToggle(false);
+
+        // 3) Sandbox-Inventar mit allen ItemTypes (Anzahl 0)
+        List<Item> defaults = new ArrayList<>();
+        for (ItemType t : ItemType.values()) {
+            Item i = new Item(t, 0);
+            i.setIsMutable(true);
+            defaults.add(i);
+        }
+        currentLevel.setAllowedItems(defaults);
+        inventoryController.initializeAllowedItemsList(defaults);
     }
 
     private List<Item> createDefaultItems() {
@@ -319,11 +313,32 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void resetSimulation() {
-        super.resetSimulation();
-        initializeSimulation();
-        initializeEditorControls();
-        inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
+        // 1) Undo/Redo-Stack clearen
+        actions.clear();
+        actions.add(new Action(null, "init"));
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(actions.size());
+        view.updateUndoRedoButtons(false, false);
+
+        // 2) Simulation & Welt neu beginnen
+        stopSimulation();
+        initializeWorld();
+        dragLayer.getChildren().clear();
+
+        // 3) Inventar auf 0 zurücksetzen
+        for (Item it : inventoryController.getCurrentAllowedItems()) {
+            it.setAmount(0);
+        }
+        inventoryController.initializeAllowedItemsList(inventoryController.getCurrentAllowedItems());
+
+        // 4) Delete-Toggle & Buttons
+        view.setDeletionModeToggle(false);
+        if (dragDropManager != null) dragDropManager.setDeletionMode(false);
+
+        // 5) Neu rendern
+        renderWorld();
     }
+
 
     /**
      * Liefert alle aktuell in der Simulation vorhandenen WIN_ZONE‐Items.
