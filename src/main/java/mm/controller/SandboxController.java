@@ -73,8 +73,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * Wird vom Save-Button der View aufgerufen.
      */
     public void onSaveButtonClicked() {
-        System.out.println("[SandboxController] onSaveButtonClicked");
-        view.showSaveLevelDialog(this::saveLevel);
+        view.showSaveLevelDialog((name, description) -> saveLevel(name, description));
     }
 
     /**
@@ -503,14 +502,16 @@ public class SandboxController extends SimulationController implements OnAmountC
      *
      * @param levelName der Name, unter dem das Level gespeichert werden soll
      */
-    private void saveLevel(String levelName) {
-        System.out.println("[SandboxController] saveLevel: " + levelName);
+    private void saveLevel(String levelName, String description) {
+        System.out.println("[SandboxController] saveLevel: " + levelName + " – " + description);
         try {
-            // Erstelle eine Kopie des aktuellen Levels inkl. Items und Inventar
+            // 1) Level-Objekt komplett zusammenbauen
             Level levelToSave = createCurrentLevel(levelName);
-            // Speichere über den Service
+            // 2) Beschreibung setzen
+            levelToSave.setLevelDescription(description);
+            // 3) Über Service speichern (nutzt saveLevel(Level))
             levelService.saveLevel(levelToSave);
-            // Aktualisiere das aktuelle Level-Objekt
+            // 4) aktuelles Level updaten und Benutzer informieren
             currentLevel = levelToSave;
             view.showSuccessMessage("Level erfolgreich gespeichert: " + levelName);
         } catch (Exception e) {
@@ -528,6 +529,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     private Level createCurrentLevel(String levelName) {
         // 1) Neues Level mit dem gewünschten Namen erstellen
         Level level = new Level(levelName);
+        level.setLevelDescription(""); // Standard, wird später vom saveLevel überschrieben
 
         // 2) Nur Inventar‐Items mit amount > 0 übernehmen
         if (currentLevel != null && currentLevel.getAllowedItems() != null) {

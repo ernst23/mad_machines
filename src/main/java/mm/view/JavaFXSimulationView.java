@@ -173,6 +173,10 @@ public class JavaFXSimulationView implements SimulationView {
         alert.showAndWait();
     }
 
+    public void showSaveLevelDialog(BiConsumer<String, String> callback) {
+
+    }
+
     @Override
     public void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> targetCallback) {
         // Dialog erstellen

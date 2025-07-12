@@ -101,10 +101,10 @@ public interface SimulationView {
 
 
     /**
-     * Sandbox-spezifisch: Dialog zum Speichern anzeigen
+     * Zeigt einen Dialog zum Speichern eines Levels.
+     * Callback erhält (levelName, levelDescription).
      */
-    default void showSaveLevelDialog(Consumer<String> callback) {
-    }
+    void showSaveLevelDialog(BiConsumer<String, String> callback);
 
     /**
      * Sandbox-spezifisch: Dialog zum Laden anzeigen

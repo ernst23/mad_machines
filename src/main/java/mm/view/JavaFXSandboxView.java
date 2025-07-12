@@ -9,6 +9,7 @@ import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
+import javafx.util.Pair;
 import javafx.util.StringConverter;
 import mm.controller.InventoryController;
 import mm.controller.SandboxController;
@@ -94,16 +95,52 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         }
     }
 
-    public void showSaveLevelDialog(Consumer<String> callback) {
-        TextInputDialog dialog = new TextInputDialog("level_name");
+    /**
+     * Dialog zum Speichern eines Levels mit Name und Beschreibung.
+     */
+    public void showSaveLevelDialog(BiConsumer<String, String> callback) {
+        Dialog<Pair<String, String>> dialog = new Dialog<>();
         dialog.setTitle("Level speichern");
-        dialog.setHeaderText("Geben Sie einen Namen für das Level ein:");
-        dialog.setContentText("Level-Name:");
+        dialog.setHeaderText("Geben Sie Name und Beschreibung für das Level ein:");
 
-        Optional<String> result = dialog.showAndWait();
-        if (result.isPresent() && !result.get().trim().isEmpty()) {
-            callback.accept(result.get().trim());
-        }
+        ButtonType saveType = new ButtonType("Speichern", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveType, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(20, 150, 10, 10));
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("Name");
+        TextArea descArea = new TextArea();
+        descArea.setPromptText("Beschreibung");
+        descArea.setPrefRowCount(3);
+
+        grid.add(new Label("Name:"), 0, 0);
+        grid.add(nameField, 1, 0);
+        grid.add(new Label("Beschreibung:"), 0, 1);
+        grid.add(descArea, 1, 1);
+
+        dialog.getDialogPane().setContent(grid);
+
+        // "Speichern"-Button nur aktiv, wenn Name nicht leer ist
+        Node saveBtn = dialog.getDialogPane().lookupButton(saveType);
+        saveBtn.setDisable(true);
+        nameField.textProperty().addListener((obs, old, neu) ->
+                saveBtn.setDisable(neu.trim().isEmpty())
+        );
+
+        dialog.setResultConverter(bt -> {
+            if (bt == saveType) {
+                return new Pair<>(nameField.getText().trim(), descArea.getText().trim());
+            }
+            return null;
+        });
+
+        dialog.showAndWait().ifPresent(pair ->
+                callback.accept(pair.getKey(), pair.getValue())
+        );
     }
 
     public void showLoadLevelDialog(List<String> availableLevels, Consumer<String> callback) {
