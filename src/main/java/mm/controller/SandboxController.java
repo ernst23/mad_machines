@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Refaktorierte SandboxController-Klasse ohne direkte GUI-Abhängigkeiten.
@@ -231,13 +232,8 @@ public class SandboxController extends SimulationController implements OnAmountC
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isSimulating) return;
 
-        // NoPlaceZone prüfen
         ItemType type = PhysicsFactory.getItemType(overlay.getBody());
-        List<Float> d = PhysicsConfig.getItemSize(type);
-        if (isInNoPlaceZone(event.getX(), event.getY(), d.get(0), d.get(1))) {
-            System.out.println("[Sandbox] Cannot move into NoPlaceZone");
-            return;
-        }
+        // NoPlaceZone prüfen entfällt hier
 
         // Raumprüfung
         Body body = overlay.getBody();
@@ -319,6 +315,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         for (Item allowed : currentLevel.getAllowedItems()) {
             if (allowed.getType() == type) {
                 allowed.setAmount(newAmount);
+                System.out.println("[SandboxController] onAmountChanged:" + type + " " + newAmount);
                 break;
             }
         }
@@ -461,27 +458,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     private List<Item> getPotentialTargets() {
         List<Item> targets = new ArrayList<>();
-        // 1) Aus der laufenden Physik-Welt
-        if (simulationModel != null && simulationModel.getWorld() != null) {
-            org.jbox2d.dynamics.World world = simulationModel.getWorld();
-            org.jbox2d.dynamics.Body body = world.getBodyList();
-            while (body != null) {
-                ItemType itemType = PhysicsFactory.getItemType(body);
-                if (itemType != null
-                        && itemType != ItemType.WIN_ZONE
-                        && itemType != ItemType.NO_PLACE_ZONE
-                        && itemType != ItemType.PLANK
-                        && itemType != ItemType.LOG) {
 
-                    Vec2 pos = body.getPosition();
-                    String id = body.getUserData() != null ? body.getUserData().toString() : "unknown";
-                    double angleDeg = Math.toDegrees(body.getAngle());
-                    Item item = new Item(itemType, pos.x, pos.y, angleDeg, id);
-                    targets.add(item);
-                }
-                body = body.getNext();
-            }
-        }
         // 2) Fallback auf currentLevel
         if (targets.isEmpty() && currentLevel != null && currentLevel.getItems() != null) {
             for (Item item : currentLevel.getItems()) {
@@ -505,14 +482,19 @@ public class SandboxController extends SimulationController implements OnAmountC
     private void saveLevel(String levelName, String description) {
         System.out.println("[SandboxController] saveLevel: " + levelName + " – " + description);
         try {
-            // 1) Level-Objekt komplett zusammenbauen
+            // 1) Level-Objekt zusammenbauen (inkl. allowedItems durch createCurrentLevel)
             Level levelToSave = createCurrentLevel(levelName);
-            // 2) Beschreibung setzen
+            // 2) Beschreibung übernehmen
             levelToSave.setLevelDescription(description);
-            // 3) Über Service speichern (nutzt saveLevel(Level))
+            // 3) Überladenen Service-Call verwenden (speichert Items + allowedItems + description)
+            for (Item i : levelToSave.getItems()) {
+                if (i.getType() == ItemType.WIN_ZONE) {
+                    System.out.println("[About to save] WIN_ZONE id="
+                            + i.getId() + " has targetId=" + i.getTargetId());
+                }
+            }
+
             levelService.saveLevel(levelToSave);
-            // 4) aktuelles Level updaten und Benutzer informieren
-            currentLevel = levelToSave;
             view.showSuccessMessage("Level erfolgreich gespeichert: " + levelName);
         } catch (Exception e) {
             view.showErrorMessage("Fehler beim Speichern des Levels: " + e.getMessage());
@@ -532,55 +514,32 @@ public class SandboxController extends SimulationController implements OnAmountC
         level.setLevelDescription(""); // Standard, wird später vom saveLevel überschrieben
 
         // 2) Nur Inventar‐Items mit amount > 0 übernehmen
-        if (currentLevel != null && currentLevel.getAllowedItems() != null) {
-            List<Item> allowedItems = new ArrayList<>();
-            for (Item allowedItem : currentLevel.getAllowedItems()) {
-                if (allowedItem.getAmount() > 0) {
-                    Item copy = new Item(allowedItem.getType(), allowedItem.getAmount());
-                    copy.setIsMutable(true);
-                    allowedItems.add(copy);
-                }
-            }
-            level.setAllowedItems(allowedItems);
-        }
-
-        // 3) Alle aktuell in der Physik‐Welt liegenden Items einsammeln
-        List<Item> currentItems = new ArrayList<>();
-        if (simulationModel != null && simulationModel.getWorld() != null) {
-            org.jbox2d.dynamics.World world = simulationModel.getWorld();
-            org.jbox2d.dynamics.Body body = world.getBodyList();
-            while (body != null) {
-                ItemType itemType = PhysicsFactory.getItemType(body);
-                if (itemType != null) {
-                    Vec2 pos = body.getPosition();
-                    String id = body.getUserData() != null
-                            ? body.getUserData().toString()
-                            : "unknown";
-                    double angleDeg = Math.toDegrees(body.getAngle());
-
-                    // Neues Item anlegen (nicht mutable im gespeicherten Level)
-                    Item item = new Item(itemType, pos.x, pos.y, angleDeg, id);
-                    item.setIsMutable(false);
-
-                    // WIN_ZONE‐Targets übernehmen, falls vorhanden
-                    if (itemType == ItemType.WIN_ZONE
-                            && currentLevel != null
-                            && currentLevel.getItems() != null) {
-                        for (Item lvlItem : currentLevel.getItems()) {
-                            if (lvlItem.getType() == ItemType.WIN_ZONE
-                                    && lvlItem.getId().equals(id)) {
-                                item.setTargetId(lvlItem.getTargetId());
-                                break;
-                            }
-                        }
-                    }
-
-                    currentItems.add(item);
-                }
-                body = body.getNext();
+        List<Item> allowed = new ArrayList<>();
+        for (Item i : currentLevel.getAllowedItems()) {
+            if (i.getAmount() > 0) {
+                Item copy = new Item(i.getType(), i.getAmount());
+                copy.setIsMutable(true);
+                allowed.add(copy);
             }
         }
-        level.setItems(currentItems);
+        level.setAllowedItems(allowed);
+
+        // 3) Items direkt aus currentLevel übernehmen
+        List<Item> items = currentLevel.getItems().stream()
+                .map(orig -> {
+                    Item copy = new Item(
+                            orig.getType(),
+                            orig.getX(),
+                            orig.getY(),
+                            orig.getAngle(),
+                            orig.getId()
+                    );
+                    copy.setIsMutable(orig.isMutable());
+                    copy.setTargetId(orig.getTargetId());
+                    return copy;
+                })
+                .collect(Collectors.toList());
+        level.setItems(items);
 
         return level;
     }

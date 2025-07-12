@@ -62,6 +62,13 @@ public class LevelService {
             throw new IllegalArgumentException("Level braucht einen Namen");
         }
 
+        // ### Debug ###
+        System.out.println("[DEBUG] allowedItems vor save: ");
+        level.getAllowedItems().forEach(i ->
+                System.out.println("   " + i.getType() + " : " + i.getAmount())
+        );
+        // #############
+
         // 1) Ziel‐Verzeichnis herausfinden
         Path outDir;
         try {
