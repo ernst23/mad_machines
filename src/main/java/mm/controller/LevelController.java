@@ -98,6 +98,15 @@ public class LevelController extends SimulationController {
 
     @Override
     public void onBack() {
+        if (isSimulating) {
+            // Laufende Simulation abbrechen
+            isSimulating = false;
+            gameLoop.stop();
+            view.updateSimulationButtonText("Simulate");
+            view.setSimulateButtonEnabled(true);
+            view.setControlsEnabled(true);
+        }
+
         navigationService.showMenu();
     }
 
@@ -207,10 +216,18 @@ public class LevelController extends SimulationController {
 
     @Override
     public void toggleSimulation() {
-        try {
-            super.toggleSimulation();
-        } catch (NullPointerException ignore) {
+        isSimulating = !isSimulating;
+        if (isSimulating) {
+            gameLoop.start();
+            view.updateSimulationButtonText("Simulation läuft...");
+            view.setSimulateButtonEnabled(false); // Button sperren
+        } else {
+            gameLoop.stop();
+            view.updateSimulationButtonText("Simulate");
+            view.setSimulateButtonEnabled(true); // Button wieder aktivieren
         }
+        view.setControlsEnabled(!isSimulating);
+
         if (isSimulating) startLevelSimulation();
         else stopLevelSimulation();
     }
@@ -235,6 +252,7 @@ public class LevelController extends SimulationController {
         gameLoop.stop();
         timerAnimation.stop();
         view.setControlsEnabled(true);
+        view.setSimulateButtonEnabled(true);
     }
 
     private void setupSimulationTimer() {
@@ -257,6 +275,7 @@ public class LevelController extends SimulationController {
         if (System.currentTimeMillis() - simulationStartTime >= MAX_SIMULATION_TIME) {
             stopSimulation();
             checkWinCondition(true);
+            view.setSimulateButtonEnabled(true);
         }
     }
 
@@ -272,6 +291,7 @@ public class LevelController extends SimulationController {
         if (System.currentTimeMillis() - restStartTime >= REST_DURATION) {
             stopSimulation();
             checkWinCondition(false);
+            view.setSimulateButtonEnabled(true);
         }
     }
 
@@ -352,6 +372,7 @@ public class LevelController extends SimulationController {
         if (dragDropManager != null) {
             dragDropManager.setDeletionMode(false);
         }
+        view.setSimulateButtonEnabled(true);
 
         // Undo/Redo-Historie komplett zurücksetzen ───
         actions.clear();

@@ -99,6 +99,12 @@ public interface SimulationView {
      */
     void showAlert(String title, String message);
 
+    /**
+     * Aktiviert oder deaktiviert den Simulate-Button.
+     *
+     * @param enabled true, wenn der Button aktiviert werden soll
+     */
+    void setSimulateButtonEnabled(boolean enabled);
 
     /**
      * Zeigt einen Dialog zum Speichern eines Levels.

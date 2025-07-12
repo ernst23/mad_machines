@@ -83,6 +83,17 @@ public class JavaFXSimulationView implements SimulationView {
     }
 
     /**
+     * Enables or disables the simulate button in the user interface.
+     *
+     * @param enabled true to enable the simulate button, false to disable it
+     */
+    @Override
+    public void setSimulateButtonEnabled(boolean enabled) {
+        simulateButton.setDisable(!enabled);
+    }
+
+
+    /**
      * Verarbeitet Drag-Over-Events.
      *
      * @param event Das DragEvent
