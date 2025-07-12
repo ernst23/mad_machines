@@ -20,16 +20,120 @@ import java.util.Objects;
  * This class is linked with the corresponding FXML start screen layout.
  */
 public class JavaFXStartScreenView {
+    /**
+     * Represents the "Play" button on the start screen of the application.
+     * <p>
+     * This button is used to navigate to the menu screen when clicked. It is
+     * initialized and configured during the `initialize()` method of the
+     * `JavaFXStartScreenView` class, where its behavior is linked to the
+     * application's navigation logic.
+     * <p>
+     * Key Characteristics:
+     * - The button triggers the method `navigationService.showMenu()` for transitioning
+     * to the menu screen.
+     * - It is styled and positioned within the start screen's layout as defined in the
+     * associated FXML file.
+     * - Utilizes JavaFX's `@FXML` annotation for linkage between the FXML file
+     * and the JavaFX controller.
+     */
     @FXML
     private Button playButton;
+    /**
+     * Represents a button within the start screen interface that allows the user to change
+     * the visual theme of the application.
+     * <p>
+     * Responsibilities:
+     * - Allows cycling through available themes when clicked.
+     * - Dynamically updates its text and style based on the current theme during initialization.
+     * - Triggers theme-related updates in the application when activated.
+     * <p>
+     * Interaction:
+     * - Calls services such as `PathService` to switch to the next theme pack.
+     * - Works in conjunction with the `updateTheme()` method to modify the user interface
+     * and enhance the visual appearance according to the selected theme.
+     * <p>
+     * Notes:
+     * - Defined as an FXML component and initialized by the JavaFX framework.
+     * - Relies on correct setup and binding to the FXML structure.
+     */
     @FXML
     private Button themeButton;
+    /**
+     * The root pane for the JavaFX start screen view.
+     * <p>
+     * Serves as the primary container for all UI elements displayed within the start screen,
+     * including buttons, images, and other components. It provides the base layout and acts as
+     * the focal element for user interactions within this section of the application.
+     * <p>
+     * Key Responsibilities:
+     * - Hosts child nodes representing the start screen's UI components, such as buttons and background images.
+     * - Listens for key press events to enable special actions, such as unlocking all levels.
+     * <p>
+     * Notes:
+     * - Focus is explicitly set to this pane during initialization to allow it to properly handle key events.
+     */
     @FXML
     private AnchorPane rootPane;
+    /**
+     * Represents the background image displayed in the start screen view.
+     * <p>
+     * This `ImageView` component is used to render the visual background
+     * of the start screen, dynamically updated based on the current theme
+     * or texture pack settings. The background image enhances the visual
+     * appeal and provides users with a consistent and immersive experience.
+     * <p>
+     * Key Characteristics:
+     * - Dynamically updated whenever the active texture pack is changed.
+     * - Tightly integrated with the `pathService` to retrieve and load the
+     * appropriate image asset.
+     * - Typically initialized and updated during the `initialize()` and
+     * `updateTheme()` methods of the containing class.
+     * <p>
+     * Dependencies:
+     * - Relies on the `pathService` to provide the file path of the background
+     * image based on the active theme.
+     * - Must be properly initialized via FXML loading to be functional.
+     */
     @FXML
     private ImageView backgroundImage;
 
+    /**
+     * Represents a service responsible for managing scene navigation within the application.
+     * <p>
+     * This variable holds an instance of the NavigationService class, which is utilized
+     * to facilitate transitions between different views or screens, such as the start screen,
+     * menu screen, level editor, or specific game levels. The NavigationService is typically
+     * called by various UI components or controller methods to handle user-directed
+     * navigational requests within the application.
+     * <p>
+     * Responsibilities:
+     * - Provides methods to display standard screens like start and menu screens.
+     * - Navigates to the level editor for creating or editing custom levels.
+     * - Loads and displays specific levels, ensuring proper configuration and resource loading.
+     * <p>
+     * Dependencies:
+     * - Relies on instances of `Stage` and `FXMLViewFactory` for managing scenes.
+     * - Interoperates with other services such as the level service for loading and managing game levels.
+     * <p>
+     * Usage Context:
+     * - Commonly injected and invoked within controllers or UI components to handle the
+     * application's navigational requirements.
+     */
     private NavigationService navigationService;
+    /**
+     * An instance of PathService used to manage texture pack-related operations
+     * and asset path generation for the application.
+     * <p>
+     * This variable holds the singleton instance of the PathService class to provide
+     * consistent access to texture pack utilities, including switching texture packs
+     * and retrieving asset paths. The service plays an essential role in updating
+     * the application's visual theme and associated resources.
+     * <p>
+     * Key Responsibilities:
+     * - Provides the current texture pack number.
+     * - Switches between available texture packs.
+     * - Generates file paths for assets based on the current texture pack.
+     */
     private final PathService pathService = PathService.getInstance();
 
     /**

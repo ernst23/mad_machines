@@ -11,9 +11,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Interface für die Simulation-Ansicht, das die Methoden definiert, die eine
- * Benutzeroberfläche implementieren muss, um mit dem SimulationController zu arbeiten.
- * Diese Trennung ermöglicht es, Controller ohne UI-Abhängigkeiten zu testen.
+ * This interface defines the view-related operations and interactions within a simulation.
+ * It provides methods for UI updates, dialog handling, and user input processing.
  */
 public interface SimulationView {
     /**

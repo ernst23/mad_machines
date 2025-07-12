@@ -13,9 +13,10 @@ import mm.view.renderer.TransparentOverlay;
 import org.jbox2d.dynamics.Body;
 
 /**
- * Controller-Klasse, die alle Drag&Drop-Operationen in der Anwendung verwaltet.
- * Behandelt sowohl das Drag&Drop aus dem Inventar als auch das Verschieben
- * von Objekten innerhalb der Simulation.
+ * The DragAndDropController class manages drag-and-drop interactions within a simulation environment.
+ * It allows configuring draggable components, handles drop events, and provides options such as deletion mode.
+ * This controller is primarily responsible for enabling drag-and-drop functionality for overlays,
+ * items, and other draggable elements in the simulation.
  */
 public class DragAndDropController {
 

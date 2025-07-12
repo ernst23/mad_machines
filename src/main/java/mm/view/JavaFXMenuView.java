@@ -31,21 +31,66 @@ import static mm.config.PhysicsConfig.getItemSize;
  * handling initialization, user interactions, and navigation to different sections of the application.
  */
 public class JavaFXMenuView {
+    /**
+     * Represents the Button element in the JavaFX UI used to handle exit functionality.
+     * <p>
+     * This button is configured to terminate the application when clicked.
+     * It is typically part of the JavaFXMenuView and linked through
+     * FXML to the corresponding element defined in the associated layout file.
+     */
     @FXML
     private Button exitBtn;
+    /**
+     * The {@code tilePane} is a JavaFX {@link TilePane} component injected from the FXML file.
+     * It is used to organize and display UI elements in a tiled layout within the menu view.
+     * <p>
+     * This component dynamically populates its children with UI nodes that represent individual
+     * level buttons. The buttons are created by scanning for available level files and generating
+     * corresponding nodes to display level previews and metadata.
+     */
     @FXML
     private TilePane tilePane;
+    /**
+     * Represents the background image displayed in the menu view.
+     * This ImageView is connected to the FXML layout and is updated dynamically
+     * based on the selected UI theme or texture pack.
+     * <p>
+     * The image is typically set and updated to reflect the current theme settings,
+     * and it provides a visual background element for the menu interface.
+     */
     @FXML
     private ImageView backgroundImage;
+    /**
+     * Represents a button in the JavaFX UI for toggling between different themes
+     * or texture packs. The button is intended to allow users to interactively
+     * switch the application's visual appearance.
+     * <p>
+     * This button's behavior is specifically implemented within the context of the
+     * containing class, where its action handler is set to:
+     * - Change the current texture pack.
+     **/
     @FXML
     private Button themeButton;
 
+    /**
+     * The navigationService variable is a reference to an instance of the
+     * NavigationService class. It is used to manage the navigation between
+     * different scenes within the application. The service utilizes a primary
+     * stage and an FXMLViewFactory to load and display various user interface views.
+     * <p>
+     * This variable is typically manipulated through the related setter method
+     * or utilized internally by the containing class to coordinate scene
+     * transitions.
+     */
     NavigationService navigationService;
 
+    /**
+     * Provides access to the singleton instance of the {@link PathService} class.
+     * This service is responsible for handling texture pack management and asset path generation.
+     * Used for dynamically updating themes and managing asset paths based on the current texture pack.
+     */
     // benutzt PathService für Themes …
     private final PathService pathService = PathService.getInstance();
-    // holt sich Level-Dateien über LevelService (exploded Classpath + Legacy)
-    private final LevelService levelService = new LevelService();
 
     /**
      * Sets navigation service.

@@ -20,11 +20,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The {@code WinConditionChecker} class is responsible for checking and handling
- * the win condition status in the context of a game. The class evaluates whether
- * a level has been successfully completed, timed out, or failed, based on the
- * position of specific game objects (`win zone` and `target object`) and other
- * conditions such as timeout status.
+ * The {@code WinConditionChecker} class is responsible for validating and managing win conditions
+ * in a game simulation. It determines whether a level has been won, timed out, or failed
+ * based on the current game state and predefined win zones. Additionally, it handles post-check
+ * actions like showing appropriate dialogs for each result.
  */
 public class WinConditionChecker {
 

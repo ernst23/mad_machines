@@ -25,9 +25,45 @@ import java.util.Map;
  * Factory für die Erstellung von ListCells für ItemTypes, die sowohl im Sandbox- als auch im Level-Modus verwendet werden können.
  */
 public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCell<ItemType>> {
+    /**
+     * Indicates whether the cell factory should allow editing of item amounts.
+     * If set to {@code true}, the corresponding UI components will enable user interactions
+     * allowing modification of inventory item amounts. If set to {@code false}, item amounts
+     * will be displayed as read-only.
+     */
     private final boolean editable;
+    /**
+     * An immutable listener for monitoring changes in item amounts.
+     * The listener is notified whenever an item's amount is updated.
+     * <p>
+     * This instance is utilized internally by the {@link ItemTypeCellFactory}
+     * to handle and propagate updates to item amounts, allowing for
+     * synchronization or custom behavior when amounts are modified.
+     * <p>
+     * The associated implementation should ensure that appropriate
+     * actions or updates are triggered based on the changes in the item
+     * amounts.
+     */
     private final AmountChangeListener amountChangeListener;
+    /**
+     * A handler responsible for setting up drag detection functionality for list cells.
+     * This handler is used to configure the drag-and-drop behavior within the list view,
+     * enabling users to initiate drag operations by interacting with individual list cells.
+     * The specific drag detection logic is implemented by the provided DragSetupHandler interface.
+     */
     private final DragSetupHandler dragSetupHandler;
+    /**
+     * A mapping of item types to their corresponding available quantities.
+     * This map is used to track the current inventory amounts for different
+     * {@link ItemType}s in the context of the application. The keys in this
+     * map represent specific item types, while the values represent their
+     * respective counts.
+     * <p>
+     * This field is immutable (final), ensuring that the reference to the
+     * map cannot be modified. However, the contents of the map can still
+     * be updated, such as adding, updating, or removing mappings, provided
+     * proper methods interact with this field.
+     */
     private final Map<ItemType, Integer> itemAmounts = new HashMap<>();
 
     public interface AmountChangeListener {
@@ -38,6 +74,13 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
         void setupDragDetection(ListCell<ItemType> cell);
     }
 
+    /**
+     * Constructs an ItemTypeCellFactory instance with the specified configurations.
+     *
+     * @param editable             indicates whether the cell factory allows editing of item amounts
+     * @param amountChangeListener a listener for handling changes in item amounts
+     * @param dragSetupHandler     a handler for setting up drag-and-drop functionality for items
+     */
     public ItemTypeCellFactory(boolean editable, AmountChangeListener amountChangeListener,
                                DragSetupHandler dragSetupHandler) {
         this.editable = editable;
@@ -46,20 +89,21 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
     }
 
     /**
-     * Setzt die Anzahl für einen bestimmten ItemType.
-     * Diese Methode wird vom InventoryController aufgerufen, um die Anzeige zu aktualisieren.
+     * Sets the amount of a specific item type in the inventory.
      *
-     * @param itemType Der ItemType, dessen Anzahl gesetzt werden soll
-     * @param amount   Die anzuzeigende Anzahl
+     * @param itemType the type of item for which the amount is being set
+     * @param amount   the new amount to be set for the specified item type
      */
     public void setItemAmount(ItemType itemType, int amount) {
         itemAmounts.put(itemType, amount);
     }
 
     /**
-     * Aktualisiert die Anzahlen für alle ItemTypes basierend auf einer Liste von Items.
+     * Updates the item amounts in the internal data structure by clearing
+     * the current values and then setting new values based on the provided list of items.
      *
-     * @param items Die Liste der Items, deren Anzahlen angezeigt werden sollen
+     * @param items a list of {@code Item} objects whose types and amounts are used
+     *              to populate the internal data structure
      */
     public void updateItemAmounts(List<Item> items) {
         // Zurücksetzen der Map
@@ -71,6 +115,14 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
         }
     }
 
+    /**
+     * Creates and configures a custom {@link ListCell} for a {@link ListView} of {@link ItemType}.
+     * The custom cell includes a graphical representation of the item, such as an image or name,
+     * as well as optional controls for modifying the item's quantity and enabling drag-and-drop functionality.
+     *
+     * @param listView the {@link ListView} to which the custom cell belongs
+     * @return a custom {@link ListCell} for displaying and interacting with an {@link ItemType}
+     */
     @Override
     public ListCell<ItemType> call(ListView<ItemType> listView) {
         ListCell<ItemType> cell = new ListCell<ItemType>() {
@@ -166,6 +218,11 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
 
     }
 
+    /**
+     * Sets default amounts of all {@link ItemType}s to 0.
+     * This method initializes or resets the {@code itemAmounts} map,
+     * ensuring that each {@link ItemType} is assigned a default value of 0.
+     */
     public void setDefaultAmounts() {
         // Für alle ItemTypes einen Standardwert von 0 setzen
         for (ItemType type : ItemType.values()) {

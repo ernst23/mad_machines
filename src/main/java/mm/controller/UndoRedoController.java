@@ -13,18 +13,49 @@ import java.util.List;
  * und Wiederherstellen (Redo) von Aktionen.
  */
 public class UndoRedoController {
+    /**
+     * The `simulationController` is responsible for managing and executing
+     * the physical operations within the simulation. It serves as the primary
+     * controller for handling changes and updates to the state of the simulation
+     * environment.
+     * <p>
+     * This variable is used internally by the `UndoRedoController` to interact with
+     * the simulation during undo and redo operations, ensuring consistent updates to
+     * the simulation state in response to user actions.
+     */
     // Simulationszustand-Controller, der die physikalischen Operationen ausführt
     private SimulationController simulationController;
 
+    /**
+     * A reference to the parent controller, typically an instance of
+     * LevelController or a similar simulation controller. Used to delegate
+     * and coordinate undo and redo operations within the simulation.
+     */
     // Referenz auf den übergeordneten Controller (typischerweise LevelController)
     private SimulationController controller;
 
+    /**
+     * Represents the currently active level in the {@code UndoRedoController}.
+     * It is used to perform operations related to the actions within the active level
+     * such as undoing or redoing user actions.
+     */
     // Aktuelles Level
     public Level currentLevel;
 
+    /**
+     * A list of actions managed by the UndoRedoController. This list serves as the
+     * history of all actions performed within the context of the controller.
+     * The actions stored in this list enable undo and redo operations to be
+     * performed.
+     */
     // Liste der ausgeführten Aktionen
     private List<Action> actions = new ArrayList<>();
 
+    /**
+     * Tracks the current position in the action list of the {@code UndoRedoController}.
+     * This pointer indicates the position where the next undo or redo operation
+     * would occur and provides control over navigation within the action history.
+     */
     // Zeiger auf die aktuelle Position in der Aktionsliste
     private int pointer = 0;
 

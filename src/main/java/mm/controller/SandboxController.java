@@ -152,7 +152,9 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Liefert zurück, ob eine Redo-Operation möglich ist.
+     * Checks whether a redo operation can be performed.
+     *
+     * @return true if a redo operation is possible, false otherwise
      */
     @Override
     public boolean canRedo() {
@@ -160,7 +162,8 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Führt eine Undo-Operation aus.
+     * Performs an undo operation by delegating to the undoRedoController.
+     * This method reverses the last action performed, if undo is possible.
      */
     @Override
     public void undo() {
@@ -168,7 +171,8 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Führt eine Redo-Operation aus.
+     * Redoes the last undone operation by delegating the call to the {@code undoRedoController}.
+     * This method ensures that the next action in the redo stack is executed using the controller's logic.
      */
     @Override
     public void redo() {
@@ -176,13 +180,26 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Navigiert zurück zum Menü.
+     * Handles the action to be performed when the "Back" operation is triggered.
+     * <p>
+     * This method is invoked to navigate the user back to the main menu of the
+     * application. It utilizes the {@code navigationService} to display the
+     * central menu screen, facilitating a transition away from the current view.
      */
     @Override
     public void onBack() {
         navigationService.showMenu();
     }
 
+    /**
+     * Handles the placement of an item in the sandbox environment when a mouse event occurs.
+     * The method checks whether the simulation is active, validates the mouse button used for the event,
+     * retrieves the selected item type from the inventory, and places the item on the canvas at the
+     * specified coordinates if all conditions are met.
+     *
+     * @param e the mouse event that triggered the item placement. Contains information such as
+     *          the mouse button used and the x, y coordinates of the cursor.
+     */
     public void onPlace(MouseEvent e) {
         if (isSimulating || e.getButton() != MouseButton.PRIMARY) return;
         ItemType sel = inventoryController.getSelectedItemType();
@@ -194,7 +211,13 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Legt ein neues Item an, updatet Inventar & Undo/Redo, rendert neu.
+     * Places an item of a specified type at the given coordinates within the simulation environment.
+     * This method performs various checks to ensure that the item can be placed without conflicts,
+     * adds the item to the simulation, and updates the user interface and undo/redo mechanisms.
+     *
+     * @param type the type of the item to be placed, defined by the {@code ItemType} enum
+     * @param x    the x-coordinate where the item should be placed in screen coordinates
+     * @param y    the y-coordinate where the item should be placed in screen coordinates
      */
     private void placeItem(ItemType type, double x, double y) {
         // 1) aktuellen Bestand holen und prüfen entfällt
@@ -224,6 +247,18 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
 
+    /**
+     * Handles the drop of an object within the simulation environment.
+     * This method verifies whether the drop position is valid and updates
+     * the simulation state accordingly. It ensures that the object is not
+     * placed in an occupied space, moves the object to the target location,
+     * adds the action to the undo/redo stack, and updates the simulation view.
+     *
+     * @param overlay the TransparentOverlay object representing the visual
+     *                and interactive representation of the dragged item.
+     * @param event   the DragEvent containing information about the drag-and-drop
+     *                operation, including the coordinates of the drop action.
+     */
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isSimulating) return;
@@ -254,7 +289,13 @@ public class SandboxController extends SimulationController implements OnAmountC
 
 
     /**
-     * Verarbeitet das Ablegen eines Inventar-Items.
+     * Handles the drop of an inventory item within the simulation environment.
+     * This method processes a drag-and-drop operation, verifies the item type,
+     * and places the item at the specified coordinates if the operation is valid.
+     *
+     * @param event the DragEvent that triggered the inventory drop. Contains
+     *              details about the drag-and-drop operation, such as the
+     *              dragged item's data and the drop location's coordinates.
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
@@ -270,7 +311,15 @@ public class SandboxController extends SimulationController implements OnAmountC
 
 
     /**
-     * Initialisiert Controller, Simulation und Inventar.
+     * Initializes the sandbox environment by performing the following steps:
+     * <p>
+     * 1. Sets up the simulation, including canvas, events, physics, and undo/redo mechanisms.
+     * 2. Configures editor controls such as undo/redo functionality and the deletion toggle, ensuring the deletion mode is initially off.
+     * 3. Creates the sandbox inventory by populating it with all available item types, setting their initial amounts to zero
+     * and marking them as mutable.
+     * <p>
+     * This method ensures that the sandbox is properly initialized, allowing users to interact with the simulation and
+     * editor features effectively.
      */
     public void initialize() {
         // 1) Simulation (Canvas, Events, Physik, Undo/Redo) initialisieren
@@ -294,7 +343,12 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Listener für Inventar-Änderungen.
+     * Updates the amount of a specific item type within the current level's allowed items.
+     * This change is triggered by the view with the purpose of reflecting modifications
+     * in the inventory or simulation settings.
+     *
+     * @param type      the type of the item to be updated, as defined by the {@code ItemType} enum
+     * @param newAmount the new amount to be set for the specified item type
      */
     @Override
     public void onAmountChanged(ItemType type, int newAmount) {
@@ -307,7 +361,21 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Überschriebene Simulation um Button-Text via View zu setzen.
+     * Toggles the simulation state between running and stopped. When the simulation starts,
+     * this method saves the current state, including mutable items and inventory amounts.
+     * When the simulation stops, the saved state is restored, ensuring that the simulation
+     * environment and inventory are returned to their pre-simulation state.
+     * <p>
+     * The method performs the following actions:
+     * 1. If the simulation is starting:
+     * - Clears the saved state and saves all mutable items by converting them to `Item` objects.
+     * - Saves the current inventory amounts for allowed items.
+     * 2. Calls the base implementation to handle animation toggling and UI updates.
+     * 3. If the simulation is stopping:
+     * - Reinitializes the physics world and UI overlays.
+     * - Restores the inventory with saved item amounts.
+     * - Recreates all previously saved mutable items in their original positions and orientations.
+     * - Resets UI modes and updates editor buttons.
      */
     @Override
     public void toggleSimulation() {
@@ -372,7 +440,17 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Reset der Simulation und Re-Initialisierung der Items.
+     * Resets the simulation to its initial state.
+     * <p>
+     * This method performs the following actions:
+     * - Clears the undo/redo stack and re-initializes it with an initial action.
+     * - Stops any ongoing simulation and re-initializes the world state.
+     * - Clears the drag layer to remove all currently rendered elements.
+     * - Resets the inventory quantities of all allowed items to zero and re-initializes the inventory list.
+     * - Disables deletion mode by updating the related toggle and drag-and-drop manager state.
+     * - Renders the world to reflect the reset state.
+     * <p>
+     * This method ensures that the simulation returns to a clean and consistent starting condition.
      */
     @Override
     public void resetSimulation() {
@@ -404,8 +482,14 @@ public class SandboxController extends SimulationController implements OnAmountC
 
 
     /**
-     * Liefert alle aktuell in der Simulation vorhandenen WIN_ZONE‐Items.
-     * Zuerst aus der Physik-Welt, falls nichts gefunden wird als Fallback aus currentLevel.getItems().
+     * Returns a list of all current "win zone" items within the simulation environment.
+     * <p>
+     * The method first checks the physics simulation world for any items of type WIN_ZONE
+     * and collects them. If none are found, it falls back to the items defined in the
+     * current level and collects "win zone" items from there.
+     *
+     * @return a list of {@code Item} objects representing the current "win zones" in the simulation.
+     * The list is empty if no "win zones" are found.
      */
     private List<Item> getCurrentWinZones() {
         List<Item> winZones = new ArrayList<>();
@@ -436,8 +520,13 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Liefert alle möglichen Zielobjekte (alles außer WIN_ZONE, NO_PLACE_ZONE, PLANK, LOG).
-     * Zuerst aus der Physik-Welt, falls nichts gefunden als Fallback aus currentLevel.getItems().
+     * Retrieves a list of potential target items from the current level.
+     * This method filters items by excluding certain types, such as WIN_ZONE,
+     * NO_PLACE_ZONE, PLANK, and LOG, and only includes items that satisfy
+     * the selection criteria.
+     *
+     * @return a list of {@code Item} objects representing potential targets based on
+     * the current level's configuration. If no valid targets exist, an empty list is returned.
      */
     private List<Item> getPotentialTargets() {
         List<Item> targets = new ArrayList<>();
@@ -458,9 +547,14 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Speichert das aktuelle Sandbox-Level unter dem angegebenen Namen.
+     * Saves the current level with the given name and description.
+     * This method creates a Level object based on the current state,
+     * associates it with the provided description, and persists it using the level service.
+     * If the level contains WIN_ZONE items, their target IDs will be logged.
+     * Displays a success or error message to the user depending on whether the saving process succeeds or fails.
      *
-     * @param levelName der Name, unter dem das Level gespeichert werden soll
+     * @param levelName   the name of the level to be saved
+     * @param description the description associated with the level
      */
     private void saveLevel(String levelName, String description) {
         System.out.println("[SandboxController] saveLevel: " + levelName + " – " + description);
@@ -485,11 +579,14 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Erzeugt ein neues Level-Objekt (mit Name, Inventar und allen aktuellen Items),
-     * das anschließend von saveLevel() verwendet wird.
+     * Creates a new level based on the current state of the sandbox environment.
+     * The new level is initialized with the specified name, copies of all allowed
+     * items with a positive amount, and all items present in the current level at their
+     * respective positions and states.
      *
-     * @param levelName Name des zu erstellenden Levels
-     * @return das komplett aufgebaute Level
+     * @param levelName the name to assign to the newly created level
+     * @return a Level object representing the state of the sandbox, populated with
+     * allowed items and current items
      */
     private Level createCurrentLevel(String levelName) {
         // 1) Neues Level mit dem gewünschten Namen erstellen
@@ -528,10 +625,14 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     /**
-     * Wird aufgerufen, wenn der User im "Set Target"-Dialog ein Target auswählt.
+     * Sets the target ID for a specific WIN_ZONE item within the current level.
+     * <p>
+     * The method iterates through all items in the current level to locate the WIN_ZONE
+     * item that matches the given winZoneId. Upon finding the matching item, it updates
+     * its target ID with the provided targetId.
      *
-     * @param winZoneId Die ID der ausgewählten WIN_ZONE
-     * @param targetId  Die ID des ausgewählten Ziel-Objekts
+     * @param winZoneId the identifier of the WIN_ZONE item to be updated
+     * @param targetId  the identifier of the target to be associated with the WIN_ZONE
      */
     private void setTarget(String winZoneId, String targetId) {
         System.out.println("[SandboxController] setTarget: winZoneId=" + winZoneId + ", targetId=" + targetId);

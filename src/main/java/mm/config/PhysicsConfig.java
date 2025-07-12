@@ -6,7 +6,13 @@ import org.jbox2d.common.Vec2;
 import java.util.List;
 
 /**
- * The type Physics config.
+ * The {@code PhysicsConfig} class provides configuration constants and utility
+ * methods related to physics and rendering within a game environment. This class
+ * is designed to define essential parameters such as dimensions, physics step sizes,
+ * and other constants required for accurate and consistent simulation and rendering.
+ * It also includes utility methods to query specific configuration details.
+ * <p>
+ * This class cannot be instantiated.
  */
 public final class PhysicsConfig {
     private PhysicsConfig() {
