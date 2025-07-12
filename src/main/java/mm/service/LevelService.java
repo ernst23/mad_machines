@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * LevelService mit Dev-Mode–Speicherung in exploded classpath
@@ -117,7 +118,7 @@ public class LevelService {
         // Fallback: src/main/resources/level
         File folder = new File(LEGACY_LEVEL_FOLDER);
         if (folder.isDirectory()) {
-            for (File f : folder.listFiles((d, n) -> n.endsWith(".json"))) {
+            for (File f : Objects.requireNonNull(folder.listFiles((d, n) -> n.endsWith(".json")))) {
                 result.add(f.getName().replace(".json", ""));
             }
         }

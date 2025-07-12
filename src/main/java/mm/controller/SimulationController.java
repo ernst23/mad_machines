@@ -2,7 +2,6 @@ package mm.controller;
 
 import javafx.animation.AnimationTimer;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.Button;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -48,30 +47,8 @@ public abstract class SimulationController {
 
     private long lastUpdateTime = 0;
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
-    private Button simulateButton;
 
     public abstract void onPlace(MouseEvent e);
-
-    /**
-     * Für Tests und View-Injection: Setzt den Simulate-Button.
-     */
-    public void setSimulateButton(Button simulateButton) {
-        this.simulateButton = simulateButton;
-    }
-
-    /**
-     * Für Tests und View-Injection: Setzt das Simulation-Canvas.
-     */
-    public void setSimulationCanvas(Canvas simulationCanvas) {
-        this.simulationCanvas = simulationCanvas;
-    }
-
-    /**
-     * Für Tests und View-Injection: Setzt die Drag-Layer-Pane.
-     */
-    public void setDragLayer(Pane dragLayer) {
-        this.dragLayer = dragLayer;
-    }
 
     /**
      * Setzt die View für den Controller.
@@ -206,7 +183,6 @@ public abstract class SimulationController {
      * Schaltet den Löschmodus um.
      */
     public void toggleDeletionMode() {
-        System.out.println("[SimulationController] toggleDeletionMode");
         if (dragDropManager != null) {
             boolean newMode = !dragDropManager.isDeletionMode();
             dragDropManager.setDeletionMode(newMode);
@@ -219,7 +195,6 @@ public abstract class SimulationController {
      * Initialisiert die physikalische Welt mit Renderer und Drag&Drop.
      */
     protected void initializeWorld() {
-        System.out.println("[SimulationController] initializeWorld");
         simulationModel = new SimulationModelImpl();
         simulationModel.initializeWorld(PhysicsConfig.GRAVITY);
         gridRenderer = new GridRenderer(simulationCanvas.getGraphicsContext2D());
@@ -452,17 +427,6 @@ public abstract class SimulationController {
         overlay.setTranslateX(relX);
         overlay.setTranslateY(relY);
         overlay.setRotate(-Math.toDegrees(body.getAngle()));
-    }
-
-    public List<Body> getAllBodies() {
-        System.out.println("[SimulationController] getAllBodies");
-        List<Body> bodies = new ArrayList<>();
-        Body body = simulationModel.getWorld().getBodyList();
-        while (body != null) {
-            bodies.add(body);
-            body = body.getNext();
-        }
-        return bodies;
     }
 
     /**

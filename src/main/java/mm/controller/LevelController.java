@@ -31,7 +31,6 @@ import java.util.Map;
  */
 public class LevelController extends SimulationController {
     private InventoryController inventoryController;
-    private InventoryView inventoryView;
     private LevelService levelService;
     private NavigationService navigationService;
     private WinConditionChecker winConditionChecker;
@@ -45,7 +44,7 @@ public class LevelController extends SimulationController {
     private AnimationTimer timerAnimation;
     private Long restStartTime = null;
     private List<Item> savedMutableItems = null;
-    private Map<ItemType, Integer> initialAllowedAmounts = new HashMap<>();
+    private final Map<ItemType, Integer> initialAllowedAmounts = new HashMap<>();
 
     /**
      * Injiziert die NavigationService-Instanz.
@@ -61,7 +60,6 @@ public class LevelController extends SimulationController {
      * Setzt die InventoryView und initialisiert den InventoryController.
      */
     public void setInventoryView(InventoryView inventoryView) {
-        this.inventoryView = inventoryView;
         this.inventoryController = new InventoryController(inventoryView, false);
     }
 
@@ -315,7 +313,6 @@ public class LevelController extends SimulationController {
         dragLayer.getChildren().clear();
 
         // 2) Level komplett neu laden (darin sind nur die fixen, non-mutable Items)
-        Level originalLevel = levelService.loadLevel(currentLevelName);
         currentLevel.getItems().clear();
         loadLevel(currentLevelName);
 
@@ -384,11 +381,6 @@ public class LevelController extends SimulationController {
 
         // Noch einmal rendern
         renderWorld();
-    }
-
-
-    private Level getLevelCopy(String name) {
-        return levelService.loadLevel(name);
     }
 
     public void updateUIAfterUndoRedo() {
@@ -487,7 +479,7 @@ public class LevelController extends SimulationController {
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (b == null || !PhysicsFactory.isMutable(b)) return;
+        if (!PhysicsFactory.isMutable(b)) return;
 
         // 2) Item-Daten auslesen
         String id = b.getUserData().toString();

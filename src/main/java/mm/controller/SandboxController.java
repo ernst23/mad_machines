@@ -74,7 +74,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * Wird vom Save-Button der View aufgerufen.
      */
     public void onSaveButtonClicked() {
-        view.showSaveLevelDialog((name, description) -> saveLevel(name, description));
+        view.showSaveLevelDialog(this::saveLevel);
     }
 
     /**
@@ -119,10 +119,7 @@ public class SandboxController extends SimulationController implements OnAmountC
                     dragDropManager.setDeletionMode(false);
                 }
                 updateEditorButtons();
-
-                System.out.println("[SandboxController] Level „" + levelName + "“ geladen.");
             } catch (Exception ex) {
-                ex.printStackTrace();
                 view.showErrorMessage("Fehler beim Laden des Levels: " + ex.getMessage());
             }
         });
@@ -132,7 +129,6 @@ public class SandboxController extends SimulationController implements OnAmountC
      * Wird vom Set-Target-Button der View aufgerufen.
      */
     public void onSetTargetButtonClicked() {
-        System.out.println("[SandboxController] onSetTargetButtonClicked");
         List<Item> winZones = getCurrentWinZones();
         List<Item> targets = getPotentialTargets();
         view.showTargetSelectionDialog(winZones, targets, this::setTarget);
@@ -297,16 +293,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         inventoryController.initializeAllowedItemsList(defaults);
     }
 
-    private List<Item> createDefaultItems() {
-        List<Item> items = new ArrayList<>();
-        for (ItemType type : ItemType.values()) {
-            Item it = new Item(type, 0);
-            it.setIsMutable(true);
-            items.add(it);
-        }
-        return items;
-    }
-
     /**
      * Listener für Inventar-Änderungen.
      */
@@ -315,7 +301,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         for (Item allowed : currentLevel.getAllowedItems()) {
             if (allowed.getType() == type) {
                 allowed.setAmount(newAmount);
-                System.out.println("[SandboxController] onAmountChanged:" + type + " " + newAmount);
                 break;
             }
         }
@@ -460,7 +445,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         List<Item> targets = new ArrayList<>();
 
         // 2) Fallback auf currentLevel
-        if (targets.isEmpty() && currentLevel != null && currentLevel.getItems() != null) {
+        if (currentLevel != null && currentLevel.getItems() != null) {
             for (Item item : currentLevel.getItems()) {
                 ItemType type = item.getType();
                 if (type != ItemType.WIN_ZONE

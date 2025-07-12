@@ -156,14 +156,13 @@ public class JavaFXSimulationView implements SimulationView {
         deletionModeToggle.setSelected(deletionMode);
 
         // 2) Deletion-Toggle nur aktivieren, wenn es überhaupt etwas zu löschen gibt (canUndo == true)
-        boolean toggleEnabled = canUndo;
-        deletionModeToggle.setDisable(!toggleEnabled);
+        deletionModeToggle.setDisable(!canUndo);
 
         // 3) Toggle-Status setzen
         deletionModeToggle.setSelected(deletionMode);
 
         // 4) Visuelles Feedback: halbierte Opacity, wenn disabled
-        deletionModeToggle.setOpacity(toggleEnabled ? 1.0 : 0.5);
+        deletionModeToggle.setOpacity(canUndo ? 1.0 : 0.5);
 
         // deletionModeToggle Button Toggle optisch anzeigen
         if (deletionMode) {
@@ -216,7 +215,7 @@ public class JavaFXSimulationView implements SimulationView {
         targetComboBox.getItems().addAll(potentialTargets);
 
         // Cell Factories für schönere Darstellung
-        winZoneComboBox.setCellFactory(param -> new ListCell<Item>() {
+        winZoneComboBox.setCellFactory(param -> new ListCell<>() {
             @Override
             protected void updateItem(Item item, boolean empty) {
                 super.updateItem(item, empty);
@@ -229,7 +228,7 @@ public class JavaFXSimulationView implements SimulationView {
             }
         });
 
-        targetComboBox.setCellFactory(param -> new ListCell<Item>() {
+        targetComboBox.setCellFactory(param -> new ListCell<>() {
             @Override
             protected void updateItem(Item item, boolean empty) {
                 super.updateItem(item, empty);

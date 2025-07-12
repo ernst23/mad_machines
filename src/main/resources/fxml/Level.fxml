@@ -13,7 +13,6 @@
             <Canvas fx:id="simulationCanvas"/>
             <Pane fx:id="dragLayer"
                   prefWidth="600" prefHeight="500"
-                  mouseTransparent="false"
                   pickOnBounds="false"
                   style="-fx-background-color: transparent;"
                   onDragOver="#handleDragOver"
