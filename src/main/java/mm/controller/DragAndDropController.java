@@ -124,6 +124,7 @@ public class DragAndDropController {
      * @param event Das DragEvent, das verarbeitet werden soll
      */
     public void handleDragDropped(DragEvent event) {
+        assert simulationController != null;
         if (simulationController.isSimulating()) return;
 
         Node source = (Node) event.getGestureSource();
@@ -141,6 +142,7 @@ public class DragAndDropController {
      * @param event   Das zugehörige DragEvent
      */
     private void handleOverlayDrop(TransparentOverlay overlay, DragEvent event) {
+        assert simulationController != null;
         simulationController.handleObjectDrop(overlay, event);
     }
 
@@ -150,6 +152,7 @@ public class DragAndDropController {
      * @param event Das DragEvent mit den Daten des abgelegten Items
      */
     private void handleInventoryDrop(DragEvent event) {
+        assert simulationController != null;
         simulationController.handleInventoryDrop(event);
     }
 

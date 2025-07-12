@@ -26,14 +26,6 @@ public class NavigationService {
     }
 
     /**
-     * No-arg constructor for tests
-     */
-    public NavigationService() {
-        this.primaryStage = null;
-        this.FXMLViewFactory = new FXMLViewFactory(this);
-    }
-
-    /**
      * Displays the start screen of the application by loading the corresponding scene
      * and setting it to the primary stage. This method makes use of the FXMLViewFactory
      * to generate the start screen and ensures it is displayed to the user.
@@ -98,15 +90,36 @@ public class NavigationService {
     public void showLevel(String levelName) {
         LevelService levelService = new LevelService();
         assert primaryStage != null;
-        primaryStage.setScene(FXMLViewFactory.createLevel(levelName));
-        Level level = levelService.loadLevel(levelName);
-        if (!level.getLevelDescription().isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Level Informationen");
-            alert.setHeaderText(null);
-            alert.setContentText(level.getLevelDescription());
 
-            alert.showAndWait();
+
+        // Versuche erst zu laden, bevor wir die Scene wechseln
+        Level level;
+        try {
+            level = levelService.loadLevel(levelName);
+        } catch (Exception e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Fehler beim Laden des Levels „" + levelName + "“:\n" + e.getMessage())
+                    .showAndWait();
+            return;
+        }
+        if (level == null) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Level „" + levelName + "“ nicht gefunden oder fehlerhaft.")
+                    .showAndWait();
+            return;
+        }
+
+        // Jetzt erst die View erzeugen und setzen
+        primaryStage.setScene(FXMLViewFactory.createLevel(levelName));
+
+        // Falls eine Beschreibung existiert, zeige sie
+        String desc = level.getLevelDescription();
+        if (desc != null && !desc.isEmpty()) {
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Level-Informationen");
+            info.setHeaderText(null);
+            info.setContentText(desc);
+            info.showAndWait();
         }
     }
 

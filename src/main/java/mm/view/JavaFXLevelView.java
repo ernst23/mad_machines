@@ -24,11 +24,16 @@ public class JavaFXLevelView extends JavaFXSimulationView implements InventoryVi
     public void initialize() {
         levelController = new LevelController();
 
-        // Setze den Controller und die View zuerst
+        // 1) Controller ↔ View koppeln (setzt SimulationView)
         setController(levelController);
-        levelController.setView(this);
 
-        // Controller initialisieren
+        // 2) InventoryView injizieren
+        levelController.setInventoryView(this);
+
+        // 3) Eventuell NavigationService übergeben, falls du es hier setzt:
+        // levelController.setNavigationService(navigationService);
+
+        // 4) Controller initialisieren
         levelController.initialize();
     }
 

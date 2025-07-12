@@ -8,6 +8,7 @@ import mm.model.Item;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Interface für die Simulation-Ansicht, das die Methoden definiert, die eine
@@ -98,4 +99,28 @@ public interface SimulationView {
      */
     void showAlert(String title, String message);
 
+
+    /**
+     * Sandbox-spezifisch: Dialog zum Speichern anzeigen
+     */
+    default void showSaveLevelDialog(Consumer<String> callback) {
+    }
+
+    /**
+     * Sandbox-spezifisch: Dialog zum Laden anzeigen
+     */
+    default void showLoadLevelDialog(List<String> availableLevels, Consumer<String> callback) {
+    }
+
+    /**
+     * Sandbox-spezifisch: Fehlermeldung anzeigen
+     */
+    default void showErrorMessage(String message) {
+    }
+
+    /**
+     * Sandbox-spezifisch: Erfolgsmeldung anzeigen
+     */
+    default void showSuccessMessage(String message) {
+    }
 }
