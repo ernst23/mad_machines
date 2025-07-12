@@ -425,7 +425,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             // Erstelle eine Kopie des aktuellen Levels inkl. Items und Inventar
             Level levelToSave = createCurrentLevel(levelName);
             // Speichere über den Service
-            levelService.saveLevel(levelToSave);
+            levelService.saveLevel(levelName, simulationModel.getWorld());
             // Aktualisiere das aktuelle Level-Objekt
             currentLevel = levelToSave;
             view.showSuccessMessage("Level erfolgreich gespeichert: " + levelName);

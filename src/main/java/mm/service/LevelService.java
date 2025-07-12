@@ -15,38 +15,29 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The LevelService class is responsible for loading game levels from JSON files
- * and deserializing them into Level objects. Each level file must be stored within
- * the designated directory and follow the expected JSON structure aligned with the
- * Level class's schema.
- * <p>
- * This service uses Jackson's ObjectMapper library for JSON deserialization,
- * and it suppresses errors for unknown JSON properties to allow better forward compatibility.
- * <p>
- * The loadLevel method retrieves and deserializes the corresponding level file based on the
- * provided level name. If the level file cannot be located or deserialization fails,
- * an exception is thrown to signal the failure.
+ * LevelService mit "Dev-Mode"-Speicherung in exploded Classpath.
  */
 public class LevelService {
 
-    private static final String LEVEL_FOLDER = "src/main/resources/level";
-    private final ObjectMapper mapper;
+    /**
+     * Altes Ressourcen-Verzeichnis im Source
+     */
+    private static final String LEGACY_LEVEL_FOLDER = "src/main/resources/level";
 
     /**
-     * Constructs a new LevelService instance.
-     * <p>
-     * This constructor initializes the Jackson {@code ObjectMapper} with custom configurations
-     * to handle JSON serialization and deserialization. The following configurations are applied:
-     * <p>
-     * - {@code FAIL_ON_UNKNOWN_PROPERTIES}: Disabled to allow deserialization of objects even when unknown properties are encountered in JSON.
-     * - {@code FIELD} visibility: Configures the visibility rules to include all fields during serialization and deserialization.
-     * - {@code INDENT_OUTPUT}: Enables pretty printing of JSON output for improved readability.
-     * - {@code WRITE_ENUMS_USING_TO_STRING}: Ensures that enums are serialized using their {@code toString()} values.
+     * Jackson JSON-Mapper
      */
+    private final ObjectMapper mapper;
+
     public LevelService() {
         this.mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -56,212 +47,103 @@ public class LevelService {
     }
 
     /**
-     * Loads a game level from a JSON file, deserializes its contents, and returns
-     * the corresponding Level object. The level JSON file is retrieved from the
-     * predefined resource path "/level/{levelName}.json".
-     *
-     * @param levelName the name of the level to be loaded, without the ".json" extension
-     * @return the Level object representing the deserialized content of the level file
-     * @throws RuntimeException if the level file cannot be found or loaded
+     * Lädt ein Level aus /level/{name}.json im Classpath.
      */
     public Level loadLevel(String levelName) {
-        try {
-            InputStream inputStream = getClass().getResourceAsStream("/level/" + levelName + ".json");
-
-            if (inputStream == null) {
+        try (InputStream is = getClass().getResourceAsStream("/level/" + levelName + ".json")) {
+            if (is == null) {
                 throw new FileNotFoundException("Level-Datei nicht gefunden: " + levelName + ".json");
             }
-
-            Level level = mapper.readValue(inputStream, Level.class);
-            System.out.println("Geladenes Level: " + mapper.writeValueAsString(level));
-
-            return level;
-
-        } catch (Exception e) {
+            Level lvl = mapper.readValue(is, Level.class);
+            System.out.println("Geladenes Level: " + mapper.writeValueAsString(lvl));
+            return lvl;
+        } catch (IOException e) {
             throw new RuntimeException("Failed to load level: " + levelName, e);
         }
     }
 
     /**
-     * Saves a game level to a JSON file. This method collects all relevant data from the provided
-     * world, such as items and their positions, and converts this data into JSON format for storage.
-     *
-     * @param levelName the name of the level to be saved
-     * @param world     the physics world object containing level data, including items and their states
-     * @throws RuntimeException if an error occurs during the save process or if the file cannot be created
+     * Speichert ein Level (mit World) im Dev-Modus in target/classes/level/,
+     * sonst in src/main/resources/level/.
      */
     public void saveLevel(String levelName, World world) {
+        // 1) Baue Level-Objekt
+        Level level = new Level(levelName);
+        List<Item> items = new ArrayList<>();
+        for (Body b = world.getBodyList(); b != null; b = b.getNext()) {
+            ItemType type = PhysicsFactory.getItemType(b);
+            if (type != null) {
+                Item it = new Item(
+                        type,
+                        b.getPosition().x,
+                        b.getPosition().y,
+                        Math.toDegrees(b.getAngle()),
+                        "item_" + System.currentTimeMillis() + "_" + Math.random()
+                );
+                it.setIsMutable(false);
+                items.add(it);
+            }
+        }
+        level.setItems(items);
+
+        // 2) Wähle Dev-Modus-Ordner (exploded Classpath) oder Fallback
+        Path outDir;
         try {
-            // Debug: Überprüfe die World
-            Body currentBody = world.getBodyList();
-            System.out.println("Checking bodies in world...");
-            int bodyCount = 0;
-            while (currentBody != null) {
-                bodyCount++;
-                System.out.println("Found body: " + currentBody);
-                currentBody = currentBody.getNext();
-            }
-            System.out.println("Total bodies found: " + bodyCount);
-
-            // Erstelle ein neues Level-Objekt
-            Level level = new Level(levelName);
-            level.setLevelName(levelName);
-            level.setLevelId(-1);
-
-            // Sammle alle Items
-            List<Item> items = new ArrayList<>();
-            currentBody = world.getBodyList();
-            while (currentBody != null) {
-                ItemType type = PhysicsFactory.getItemType(currentBody);
-                if (type != null) {
-                    Item item = new Item(
-                            type,
-                            currentBody.getPosition().x,
-                            currentBody.getPosition().y,
-                            Math.toDegrees(currentBody.getAngle()),
-                            "item_" + System.currentTimeMillis() + "_" + Math.random()
-                    );
-                    item.setIsMutable(false); // beim Abspeichern machen wir alle Items nicht veränderbar
-                    items.add(item);
-                    System.out.println("Adding item: " + type + " at " + currentBody.getPosition().x + "," + currentBody.getPosition().y);
-                }
-                currentBody = currentBody.getNext();
-            }
-
-            // Debug: Überprüfe die gesammelten Items
-            System.out.println("Collected " + items.size() + " items");
-
-            level.setItems(items);  // Verwende die setter Methode
-
-            // Konfiguriere den ObjectMapper
-            mapper.enable(SerializationFeature.INDENT_OUTPUT);
-            mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
-
-            // Speichere die Datei
-            File levelDir = new File(LEVEL_FOLDER);
-            if (!levelDir.exists()) {
-                boolean result = levelDir.mkdirs();
-                if (!result) {
-                    throw new RuntimeException("Level-Ordner konnte nicht erstellt werden: " + levelDir.getAbsolutePath());
-                }
-                System.out.println("Level-Ordner erstellt: " + levelDir.getAbsolutePath());
-            }
-
-            File outputFile = new File(LEVEL_FOLDER + "/" + levelName + ".json");
-            String json = mapper.writeValueAsString(level);  // Konvertiere zuerst zu String
-            System.out.println("Generated JSON: " + json);   // Debug: Zeige das generierte JSON
-
-            mapper.writeValue(outputFile, level);
-
-            // Überprüfe das Ergebnis
-            if (outputFile.exists() && outputFile.length() > 0) {
-                System.out.println("Level successfully saved to " + outputFile.getAbsolutePath());
-                System.out.println("File size: " + outputFile.length() + " bytes");
+            URL res = getClass().getResource("/level");
+            if (res != null && res.getProtocol().equals("file")) {
+                // IDE/Exploded-Classpath
+                outDir = Paths.get(res.toURI());
             } else {
-                throw new RuntimeException("File was not created or is empty");
+                // Produktions-JAR o.ä. → fallback in src/main/resources
+                outDir = Paths.get(LEGACY_LEVEL_FOLDER);
             }
-
         } catch (Exception e) {
-            System.err.println("Detailed error while saving level: " + e.getMessage());
+            outDir = Paths.get(LEGACY_LEVEL_FOLDER);
+        }
+
+        // 3) Ordner anlegen und in JSON schreiben
+        try {
+            Files.createDirectories(outDir);
+            Path target = outDir.resolve(levelName + ".json");
+            mapper.writeValue(target.toFile(), level);
+            System.out.println("[LevelService] Level gespeichert nach " + target);
+        } catch (IOException e) {
             throw new RuntimeException("Fehler beim Speichern des Levels: " + levelName, e);
         }
     }
 
     /**
-     * Retrieves the list of available level names present in the specified levels folder.
-     * The method scans the folder, filters files with a .json extension, and collects their names
-     * without the .json extension into a list.
-     *
-     * @return a list of strings representing the names of available levels, or an empty list
-     * if no levels are found or if the folder is invalid.
+     * Gibt alle verfügbaren Level-Namen im Dev-Modus (exploded Classpath) bzw.
+     * im Legacy-Ordner zurück.
      */
     public List<String> getAvailableLevels() {
-        List<String> levelNames = new ArrayList<>();
-        File folder = new File(LEVEL_FOLDER);
-
-        if (folder.exists() && folder.isDirectory()) {
-            File[] levelFiles = folder.listFiles((dir, name) -> name.endsWith(".json"));
-            if (levelFiles != null) {
-                for (File file : levelFiles) {
-                    levelNames.add(file.getName().replace(".json", ""));
-                }
-            }
-        }
-
-        return levelNames;
-    }
-
-    public void saveLevel(Level level) throws IOException {
-        if (level == null) {
-            throw new IllegalArgumentException("Level darf nicht null sein");
-        }
-
-        // Stelle sicher, dass ein Name gesetzt ist
-        if (level.getLevelName() == null || level.getLevelName().isEmpty()) {
-            throw new IllegalArgumentException("Level muss einen Namen haben");
-        }
-
-        // Überprüfe, ob alle Items gültige IDs haben
-        if (level.getItems() != null) {
-            for (Item item : level.getItems()) {
-                // Wenn keine ID vorhanden ist, generiere eine
-                if (item.getId() == null || item.getId().isEmpty()) {
-                    String newId = "item_" + System.currentTimeMillis() + "_" + Math.random();
-                    item.setId(newId);
-                    System.out.println("ID für " + item.getType() + " generiert: " + newId);
-                }
-            }
-
-            // Finde WinZones ohne targetId und setze diese
-            for (Item winZone : level.getItems()) {
-                if (winZone.getType() == ItemType.WIN_ZONE &&
-                        (winZone.getTargetId() == null || winZone.getTargetId().isEmpty())) {
-
-                    // Suche nach einem passenden Ball-Objekt
-                    for (Item potentialTarget : level.getItems()) {
-                        ItemType type = potentialTarget.getType();
-                        if ((type == ItemType.BOWLING_BALL ||
-                                type == ItemType.SOCCER_BALL ||
-                                type == ItemType.TENNIS_BALL) &&
-                                !potentialTarget.getId().isEmpty()) {
-
-                            winZone.setTargetId(potentialTarget.getId());
-                            System.out.println("targetId für WIN_ZONE gesetzt: " + potentialTarget.getId());
-                            break;
-                        }
+        List<String> result = new ArrayList<>();
+        try {
+            // Dev-Modus: Verzeichnis im Classpath
+            URL res = getClass().getResource("/level");
+            if (res != null && res.getProtocol().equals("file")) {
+                Path p = Paths.get(res.toURI());
+                try (DirectoryStream<Path> ds = Files.newDirectoryStream(p, "*.json")) {
+                    for (Path f : ds) {
+                        result.add(f.getFileName().toString().replace(".json", ""));
                     }
                 }
+                return result;
+            }
+        } catch (Exception ignored) {
+        }
+
+        // Fallback: Legacy-Ordner
+        File dir = new File(LEGACY_LEVEL_FOLDER);
+        if (dir.isDirectory()) {
+            for (File f : dir.listFiles((d, n) -> n.endsWith(".json"))) {
+                result.add(f.getName().replace(".json", ""));
             }
         }
-
-
-        // Speicherverzeichnis erstellen, falls es nicht existiert
-        File levelDir = new File(LEVEL_FOLDER);
-        if (!levelDir.exists()) {
-            boolean result = levelDir.mkdirs();
-            if (!result) {
-                throw new IOException("Level-Ordner konnte nicht erstellt werden: " + levelDir.getAbsolutePath());
-            }
-            System.out.println("Level-Ordner erstellt: " + levelDir.getAbsolutePath());
-        }
-
-        // Konfiguriere den ObjectMapper, um das Level als JSON zu speichern
-        mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
-
-        // Speichere die Datei
-        File outputFile = new File(LEVEL_FOLDER + "/" + level.getLevelName() + ".json");
-        mapper.writeValue(outputFile, level);
-
-        // Überprüfe das Ergebnis
-        if (outputFile.exists() && outputFile.length() > 0) {
-            System.out.println("Level erfolgreich gespeichert unter " + outputFile.getAbsolutePath());
-            System.out.println("Dateigröße: " + outputFile.length() + " Bytes");
-        } else {
-            throw new IOException("Datei wurde nicht erstellt oder ist leer");
-        }
+        return result;
     }
 
-
+    // Eure JSON-Hilfsmethoden:
+    // private Level parseLevel(String json) { … }
+    // private String toJson(Level lvl) { … }
 }
-
