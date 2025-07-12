@@ -23,7 +23,7 @@
 
     <!-- RIGHT: Inventar + Toolbar wieder Original -->
     <right>
-        <VBox spacing="10" style="-fx-padding:10;">
+        <VBox spacing="10" style="-fx-padding: 20 30 10 5;">
             <ListView fx:id="itemTypeList"
                       prefWidth="200" prefHeight="400">
                 <tooltip>
