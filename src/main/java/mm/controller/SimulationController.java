@@ -335,8 +335,12 @@ public abstract class SimulationController {
         isSimulating = !isSimulating;
         if (isSimulating) {
             gameLoop.start();
+            view.updateSimulationButtonText("Stop Simulation");
+
         } else {
             gameLoop.stop();
+            view.updateSimulationButtonText("Stop Simulation");
+
         }
         view.setControlsEnabled(!isSimulating);
     }
@@ -541,5 +545,11 @@ public abstract class SimulationController {
                 undoRedoController.canRedo(),
                 dragDropManager != null && dragDropManager.isDeletionMode()
         );
+        if (isSimulating) {
+            view.updateSimulationButtonText("Stop Simulation-Run");
+        } else {
+            view.updateSimulationButtonText("Simulate");
+
+        }
     }
 }
