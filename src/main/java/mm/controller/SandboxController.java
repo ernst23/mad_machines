@@ -20,7 +20,9 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Refaktorierte SandboxController-Klasse ohne direkte GUI-Abhängigkeiten.
@@ -29,6 +31,17 @@ import java.util.List;
 public class SandboxController extends SimulationController implements OnAmountChangedListener {
     private NavigationService navigationService;
     private final LevelService levelService = new LevelService();
+
+    // ─── NEU: Felder zum Speichern des Vor-Simulations-Zustands ────────────────────
+    /**
+     * Alle dynamischen (mutable) Items zum Simulationsstart merken
+     */
+    private final List<Item> savedMutableItems = new ArrayList<>();
+    /**
+     * Bestände im Inventar zum Simulationsstart merken
+     */
+    private final Map<ItemType, Integer> savedInventoryAmounts = new HashMap<>();
+
 
     // → Views, die von JavaFXSandboxView injiziert werden
     private SimulationView view;
@@ -69,18 +82,48 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     public void onLoadButtonClicked() {
         System.out.println("[SandboxController] onLoadButtonClicked");
+        // Liste aller vorhandenen Level ermitteln
         List<String> available = levelService.getAvailableLevels();
+        // Dialog anzeigen und Callback behandeln
         view.showLoadLevelDialog(available, levelName -> {
             try {
+                // 1) Leveldaten laden
                 currentLevel = levelService.loadLevel(levelName);
-                // Simulation und Canvas zurücksetzen
+
+                // 2) Simulation/Welt komplett zurücksetzen
                 stopSimulation();
                 initializeWorld();
-                renderWorld();
-                // Inventar aktualisieren
+                dragLayer.getChildren().clear();
+
+                // 3) Inventar mit den erlaubten Items neu befüllen
                 inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
+
+                // 4) Alle Items aus currentLevel in die Physik-Welt und auf's Canvas legen
+                for (Item item : currentLevel.getItems()) {
+                    // Physik-Position zurück in Screen-Koordinaten und Overlay anlegen
+                    double screenX = item.getX() * PhysicsConfig.PIXELS_PER_METER;
+                    double screenY = simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER);
+                    createPhysicsItem(
+                            screenX,
+                            screenY,
+                            item.getAngle(),      // Winkel in Grad, so wie ihr ihn speichert
+                            item.getType(),
+                            item.getId(),
+                            item.isMutable()
+                    );
+                }
+
+                // 5) Buttons und Modus zurücksetzen
+                view.setDeletionModeToggle(false);
+                if (dragDropManager != null) {
+                    dragDropManager.setDeletionMode(false);
+                }
+                updateEditorButtons();
+
+                System.out.println("[SandboxController] Level „" + levelName + "“ geladen.");
             } catch (Exception ex) {
-                view.showErrorMessage("Fehler beim Laden: " + ex.getMessage());
+                ex.printStackTrace();
+                view.showErrorMessage("Fehler beim Laden des Levels: " + ex.getMessage());
             }
         });
     }
@@ -158,18 +201,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * Legt ein neues Item an, updatet Inventar & Undo/Redo, rendert neu.
      */
     private void placeItem(ItemType type, double x, double y) {
-        // 1) aktuellen Bestand holen
-        int amt = inventoryController
-                .getCurrentAllowedItems()
-                .stream()
-                .filter(it -> it.getType() == type)
-                .findFirst()
-                .map(Item::getAmount)
-                .orElse(0);
-        if (amt <= 0) {
-            System.out.println("[Sandbox] placeItem: kein Bestand für " + type);
-            return;
-        }
+        // 1) aktuellen Bestand holen und prüfen entfällt
 
         // 2) Physics-Koord. + Raumprüfung
         Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
@@ -178,12 +210,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             return;
         }
 
-        // 3) NoPlaceZone prüfen
-        List<Float> d = PhysicsConfig.getItemSize(type);
-        if (isInNoPlaceZone(x, y, d.get(0), d.get(1))) {
-            System.out.println("[Sandbox] NoPlaceZone verhindert Place");
-            return;
-        }
+        // 3) NoPlaceZone prüfen entfällt
 
         // 4) Item in Physik-Welt + Overlay anlegen
         String id = "sandbox_" + System.currentTimeMillis();
@@ -193,8 +220,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         Item placed = new Item(type, phys.x, phys.y, 0, id);
         placed.setMutable(true);
         currentLevel.addItem(placed);
-        inventoryController.updateAllowedItemAmount(type, amt - 1, inventoryController.getCurrentAllowedItems());
-        undoRedoController.addAction(new Action(placed, "place", type, amt, amt - 1));
+        undoRedoController.addAction(new Action(placed, "place"));
 
         // 6) UI neu zeichnen
         renderWorld();
@@ -304,8 +330,66 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void toggleSimulation() {
+        // 1) Wenn wir gerade *starten*, Zustand sichern
+        if (!isSimulating) {
+            savedMutableItems.clear();
+            // a) Mutable-Bodies in Item-Objekte umwandeln
+            for (Body b = simulationModel.getWorld().getBodyList(); b != null; b = b.getNext()) {
+                if (PhysicsFactory.isMutable(b)) {
+                    Vec2 p = b.getPosition();
+                    savedMutableItems.add(new Item(
+                            PhysicsFactory.getItemType(b),
+                            p.x, p.y,
+                            Math.toDegrees(b.getAngle()),    // Winkel merken in Grad
+                            b.getUserData().toString()
+                    ));
+                }
+            }
+            // b) Inventar-Bestände merken
+            savedInventoryAmounts.clear();
+            for (Item inv : inventoryController.getCurrentAllowedItems()) {
+                savedInventoryAmounts.put(inv.getType(), inv.getAmount());
+            }
+        }
+
+        // 2) Basis-Logik (start/stop AnimationTimer + Button-Text) aufrufen
         super.toggleSimulation();
-        // SimulationView kümmert sich um Button-Text und Controls
+
+        // 3) Wenn wir gerade *stoppen*, Zustand wiederherstellen
+        if (!isSimulating) {
+            // a) Physik-Welt und Overlays neu initialisieren
+            initializeWorld();
+            dragLayer.getChildren().clear();
+
+            // b) Inventar neu befüllen mit den gesicherten Beständen
+            List<Item> allowed = new ArrayList<>();
+            for (Map.Entry<ItemType, Integer> e : savedInventoryAmounts.entrySet()) {
+                Item it = new Item(e.getKey(), e.getValue());
+                it.setIsMutable(true);
+                allowed.add(it);
+            }
+            inventoryController.initializeAllowedItemsList(allowed);
+
+            // c) Alle gespeicherten mutable Items wieder anlegen
+            for (Item item : savedMutableItems) {
+                double screenX = item.getX() * PhysicsConfig.PIXELS_PER_METER;
+                double screenY = simulationCanvas.getHeight()
+                        - (item.getY() * PhysicsConfig.PIXELS_PER_METER);
+                // Winkel zurück in Bogenmaß konvertieren
+                double angleRad = Math.toRadians(item.getAngle());
+                createPhysicsItem(
+                        screenX, screenY,
+                        angleRad,
+                        item.getType(),
+                        item.getId(),
+                        true
+                );
+            }
+
+            // d) UI-Modi und Buttons zurücksetzen
+            view.setDeletionModeToggle(false);
+            updateEditorButtons();
+        }
     }
 
     /**
@@ -425,7 +509,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             // Erstelle eine Kopie des aktuellen Levels inkl. Items und Inventar
             Level levelToSave = createCurrentLevel(levelName);
             // Speichere über den Service
-            levelService.saveLevel(levelName, simulationModel.getWorld());
+            levelService.saveLevel(levelToSave);
             // Aktualisiere das aktuelle Level-Objekt
             currentLevel = levelToSave;
             view.showSuccessMessage("Level erfolgreich gespeichert: " + levelName);

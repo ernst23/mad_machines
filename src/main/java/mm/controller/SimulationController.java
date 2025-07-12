@@ -359,7 +359,7 @@ public abstract class SimulationController {
     }
 
     protected boolean isInNoPlaceZone(double x, double y, float width, float height) {
-        System.out.println("[SimulationController] isInNoPlaceZone at (" + x + "," + y + ")");
+        System.out.println("[SimulationController] isInNoPlaceZone checks if object wants to enter NoPlaceZone at (" + x + "," + y + ")");
         Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
             if (PhysicsFactory.getItemType(body) == ItemType.NO_PLACE_ZONE) {
@@ -395,7 +395,7 @@ public abstract class SimulationController {
         undoRedoController.setPointer(actions.size());
         //Buttons gleich neu rendern
         view.updateUndoRedoButtons(false, false);
-        
+
         renderWorld();
     }
 

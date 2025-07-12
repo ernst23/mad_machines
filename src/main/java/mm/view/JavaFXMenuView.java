@@ -20,7 +20,6 @@ import mm.service.LevelService;
 import mm.service.NavigationService;
 import mm.service.PathService;
 
-import java.io.File;
 import java.util.Objects;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
@@ -34,18 +33,19 @@ import static mm.config.PhysicsConfig.getItemSize;
 public class JavaFXMenuView {
     @FXML
     private Button exitBtn;
-
     @FXML
     private TilePane tilePane;
-
     @FXML
     private ImageView backgroundImage;
     @FXML
     private Button themeButton;
 
     NavigationService navigationService;
-    private static final String LEVEL_FOLDER = "src/main/resources/level";
+
+    // benutzt PathService für Themes …
     private final PathService pathService = PathService.getInstance();
+    // holt sich Level-Dateien über LevelService (exploded Classpath + Legacy)
+    private final LevelService levelService = new LevelService();
 
     /**
      * Sets navigation service.
@@ -112,25 +112,18 @@ public class JavaFXMenuView {
 
 
         //Level Button basierend auf den vorhandenen .json Dateien aus dem Level Ordner laden
-        File folder = new File(LEVEL_FOLDER);
-        if (folder.exists() && folder.isDirectory()) {
-            File[] levelFiles = folder.listFiles((dir, name) -> name.endsWith(".json"));
-            if (levelFiles != null) {
-                for (File file : levelFiles) {
-                    String levelName = file.getName().replace(".json", "");
-                    try {
-                        Level level = levelService.loadLevel(levelName);
-                        Pane pane = createPane(level, levelName);
-                        tilePane.getChildren().add(pane);
-                    } catch (Exception e) {
-                        System.err.println("Fehler beim Laden des Levels " + levelName + ": " + e.getMessage());
-                    }
+        //  **dynamisch** alle Level-Buttons
+        tilePane.getChildren().removeIf(node -> !(node instanceof BorderPane));
 
-
-                }
+        //    für jeden Namen aus getAvailableLevels() einen Pane erzeugen
+        for (String levelName : levelService.getAvailableLevels()) {
+            try {
+                Level level = levelService.loadLevel(levelName);
+                Pane pane = createPane(level, levelName);
+                tilePane.getChildren().add(pane);
+            } catch (Exception e) {
+                System.err.println("Fehler beim Laden des Levels " + levelName + ": " + e.getMessage());
             }
-        } else {
-            System.err.println("Ordner 'level' nicht gefunden.");
         }
     }
 
