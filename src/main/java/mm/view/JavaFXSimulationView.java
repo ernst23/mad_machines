@@ -143,6 +143,25 @@ public class JavaFXSimulationView implements SimulationView {
         undoButton.setDisable(!canUndo);
         redoButton.setDisable(!canRedo);
         deletionModeToggle.setSelected(deletionMode);
+
+        // 2) Deletion-Toggle nur aktivieren, wenn es überhaupt etwas zu löschen gibt (canUndo == true)
+        boolean toggleEnabled = canUndo;
+        deletionModeToggle.setDisable(!toggleEnabled);
+
+        // 3) Toggle-Status setzen
+        deletionModeToggle.setSelected(deletionMode);
+
+        // 4) Visuelles Feedback: halbierte Opacity, wenn disabled
+        deletionModeToggle.setOpacity(toggleEnabled ? 1.0 : 0.5);
+
+        // deletionModeToggle Button Toggle optisch anzeigen
+        if (deletionMode) {
+            // rot / halbtransparent
+            deletionModeToggle.setStyle("-fx-background-color: rgba(255, 0, 0, 0.3);-fx-font-size:10;");
+        } else {
+            // leere Inline-Style => CSS-Klasse .game-button übernimmt
+            deletionModeToggle.setStyle("-fx-background-color:white; -fx-font-size:10;");
+        }
     }
 
     @Override

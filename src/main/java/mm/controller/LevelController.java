@@ -104,16 +104,31 @@ public class LevelController extends SimulationController {
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isSimulating) return;
+
+        // 1) NoPlaceZone-Check
+        List<Float> dims = PhysicsConfig.getItemSize(PhysicsFactory.getItemType(overlay.getBody()));
+        float width = dims.get(0);
+        float height = dims.get(1);
+        if (isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
+            System.out.println("[LevelController] Cannot move into NoPlaceZone");
+            return;
+        }
+
+        // 2) Platz-Verfügbarkeit prüfen
         Body body = overlay.getBody();
         float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
         float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
         ItemType type = PhysicsFactory.getItemType(body);
         if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) return;
+
+        // 3) Move + Undo-Action
         Vec2 oldPos = body.getPosition();
         Item before = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
         simulationModel.moveBody(body, worldX, worldY, body.getAngle());
         Item after = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
         undoRedoController.addAction(new Action(after, before, "move"));
+
+        // 4) Finish
         event.setDropCompleted(true);
         renderWorld();
     }
@@ -156,12 +171,21 @@ public class LevelController extends SimulationController {
 
             undoRedoController.setCurrentLevel(level);
 
+            inventoryController.initializeAllowedItemsList(level.getAllowedItems());
             initializeAllowedItemsList();
 
             createLevelItems();
         } catch (Exception e) {
             System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
         }
+
+        // ── NEU: Deletion-Mode ausschalten ──
+        if (dragDropManager != null) {
+            dragDropManager.setDeletionMode(false);
+        }
+        view.setDeletionModeToggle(false);
+        updateEditorButtons();
+
     }
 
     /**
@@ -329,7 +353,15 @@ public class LevelController extends SimulationController {
             dragDropManager.setDeletionMode(false);
         }
 
-        // 7) Noch einmal rendern
+        // Undo/Redo-Historie komplett zurücksetzen ───
+        actions.clear();
+        actions.add(new Action(null, "init"));
+        undoRedoController.setActions(actions);
+        undoRedoController.setPointer(actions.size());
+        //Buttons gleich neu rendern
+        view.updateUndoRedoButtons(false, false);
+
+        // Noch einmal rendern
         renderWorld();
     }
 

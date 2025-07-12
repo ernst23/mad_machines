@@ -385,16 +385,17 @@ public abstract class SimulationController {
         System.out.println("[SimulationController] resetSimulation");
         stopSimulation();
         initializeWorld();
+
         dragLayer.getChildren().clear();
+
+        // Undo/Redo-Historie komplett zurücksetzen ───
         actions.clear();
         actions.add(new Action(null, "init"));
         undoRedoController.setActions(actions);
         undoRedoController.setPointer(actions.size());
-        updateEditorButtons();
-        view.setDeletionModeToggle(false);
-        if (dragDropManager != null) {
-            dragDropManager.setDeletionMode(false);
-        }
+        //Buttons gleich neu rendern
+        view.updateUndoRedoButtons(false, false);
+        
         renderWorld();
     }
 
