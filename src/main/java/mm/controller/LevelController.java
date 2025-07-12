@@ -333,8 +333,8 @@ public class LevelController extends SimulationController {
             // 4b) Alle savedMutableItems wieder anlegen
             for (Item mutableItem : savedMutableItems) {
                 Body body = simulationModel.createBody(
-                        (float) mutableItem.getX(),
-                        (float) mutableItem.getY(),
+                        mutableItem.getX(),
+                        mutableItem.getY(),
                         mutableItem.getAngle(),
                         mutableItem.getType(),
                         mutableItem.getId(),

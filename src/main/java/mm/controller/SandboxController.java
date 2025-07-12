@@ -356,11 +356,9 @@ public class SandboxController extends SimulationController implements OnAmountC
                 double screenX = item.getX() * PhysicsConfig.PIXELS_PER_METER;
                 double screenY = simulationCanvas.getHeight()
                         - (item.getY() * PhysicsConfig.PIXELS_PER_METER);
-                // Winkel zurück in Bogenmaß konvertieren
-                double angleRad = Math.toRadians(item.getAngle());
                 createPhysicsItem(
                         screenX, screenY,
-                        angleRad,
+                        item.getAngle(),
                         item.getType(),
                         item.getId(),
                         true

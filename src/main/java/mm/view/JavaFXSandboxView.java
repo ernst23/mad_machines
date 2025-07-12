@@ -3,12 +3,10 @@ package mm.view;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.Pane;
 import javafx.util.Pair;
 import javafx.util.StringConverter;
 import mm.controller.InventoryController;
@@ -34,22 +32,6 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
     @FXML
     private ListView<ItemType> itemTypeList;
     @FXML
-    private Canvas simulationCanvas;
-    @FXML
-    private Pane dragLayer;
-    @FXML
-    private Button simulateButton;
-    @FXML
-    private Button resetButton;
-    @FXML
-    private Button backButton;
-    @FXML
-    private Button undoButton;
-    @FXML
-    private Button redoButton;
-    @FXML
-    private ToggleButton deletionModeToggle;
-    @FXML
     private Button setTargetButton;
 
 
@@ -69,10 +51,6 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         // 2) Inventory-View injizieren
         sandboxController.setInventoryView(this);
 
-        // 3) Übergebe die UI-Elemente an den Controller
-        sandboxController.setSimulateButton(simulateButton);
-        sandboxController.setSimulationCanvas(simulationCanvas);
-        sandboxController.setDragLayer(dragLayer);
 
         // 4) Button-Handler
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
@@ -155,9 +133,7 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         dialog.setContentText("Level:");
 
         Optional<String> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            callback.accept(result.get());
-        }
+        result.ifPresent(callback::accept);
     }
 
     public void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> callback) {
@@ -185,7 +161,7 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         // ComboBox für WIN_ZONEs
         ComboBox<Item> winZoneComboBox = new ComboBox<>();
         winZoneComboBox.getItems().addAll(winZones);
-        winZoneComboBox.setConverter(new StringConverter<Item>() {
+        winZoneComboBox.setConverter(new StringConverter<>() {
 
             public String toString(Item item) {
                 if (item == null) return "";
@@ -204,7 +180,7 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         // ComboBox für Zielobjekte
         ComboBox<Item> targetComboBox = new ComboBox<>();
         targetComboBox.getItems().addAll(potentialTargets);
-        targetComboBox.setConverter(new StringConverter<Item>() {
+        targetComboBox.setConverter(new StringConverter<>() {
 
             public String toString(Item item) {
                 if (item == null) return "";

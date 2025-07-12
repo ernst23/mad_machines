@@ -288,7 +288,7 @@ public abstract class SimulationController {
 
     public void redoPhysicsItem(float x, float y, double angle, ItemType t, String id, boolean mutable) {
         System.out.println("[SimulationController] redoPhysicsItem: id=" + id);
-        Body body = simulationModel.createBody(x, y, angle, t, id, mutable);
+        Body body = simulationModel.createBody(x, y, Math.toRadians(angle), t, id, mutable);
         createBodyWithOverlay(body);
         renderWorld();
     }
