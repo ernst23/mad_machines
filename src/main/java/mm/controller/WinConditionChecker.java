@@ -85,6 +85,10 @@ public class WinConditionChecker {
             return result;
         }
 
+        public boolean isWin() {
+            return result == SimulationResult.WIN;
+        }
+
 
     }
 
@@ -303,6 +307,9 @@ public class WinConditionChecker {
     public void setNavigationService(NavigationService navigationService) {
         this.navigationService = navigationService;
     }
+
+
+
 
 
 }
