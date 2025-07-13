@@ -11,6 +11,7 @@ import mm.service.NavigationService;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * The FXMLViewFactory class is responsible for creating and managing JavaFX scenes
@@ -45,7 +46,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load start screen", e);
@@ -66,7 +67,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load menu", e);
@@ -87,7 +88,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load level editor", e);
@@ -96,7 +97,6 @@ public class FXMLViewFactory {
 
     /**
      * Creates a new scene for the specified level.
-     *
      * This method loads the level's FXML file, initializes the level's controller, sets the navigation service,
      * and applies the stylesheet to the created scene.
      *
@@ -114,7 +114,7 @@ public class FXMLViewFactory {
             controller.loadLevel(levelName);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(getClass().getResource("/styles/styles.css").toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
             return scene;
 
         } catch (FileNotFoundException e) {

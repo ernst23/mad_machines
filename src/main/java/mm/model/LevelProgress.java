@@ -41,19 +41,16 @@ public class LevelProgress {
      * direkt unter dem höchsten freigeschalteten Level liegt.
      *
      * @param currentLevel Das gerade gewonnene Level
-     * @return true wenn ein neues Level freigeschaltet wurde, false wenn nicht
      */
-    public boolean unlockNextLevel(int currentLevel) {
+    public void unlockNextLevel(int currentLevel) {
         System.out.println("DEBUG: Versuche Level freizuschalten - Aktuelles Level: " + currentLevel +
                 ", Höchstes Level: " + highestUnlockedLevel);
 
         if (currentLevel == highestUnlockedLevel) {
             highestUnlockedLevel++;
             System.out.println("DEBUG: Neues Level freigeschaltet! Neues höchstes Level: " + highestUnlockedLevel);
-            return true;
         } else {
             System.out.println("DEBUG: Level nicht freigeschaltet - Aktuelles Level ist nicht das höchste Level");
-            return false;
         }
     }
 
@@ -80,12 +77,4 @@ public class LevelProgress {
 
     }
 
-    /**
-     * Retrieves the highest level unlocked by the player.
-     *
-     * @return the highest unlocked level as an integer
-     */
-    public int getHighestUnlockedLevel() {
-        return highestUnlockedLevel;
-    }
 }

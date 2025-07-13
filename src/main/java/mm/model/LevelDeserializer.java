@@ -13,7 +13,6 @@ import java.util.List;
  * A custom deserializer for the {@code Level} class, used to convert JSON data into
  * {@code Level} objects. This deserializer is specifically designed to handle complex
  * JSON structures, including nested arrays and objects.
- *
  * The deserializer processes the following fields:
  * - {@code levelId}: Sets the unique identifier of the level.
  * - {@code levelName}: Sets the name of the level.
@@ -23,7 +22,6 @@ import java.util.List;
  *   properties such as type, coordinates, angle, and optional IDs. Specific behavior
  *   is implemented for items of type {@code WIN_ZONE}, where a target ID is set if
  *   present. These items are marked as non-modifiable.
- *
  * Extends:
  * - {@code JsonDeserializer<Level>}
  *

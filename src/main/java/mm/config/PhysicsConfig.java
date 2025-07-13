@@ -14,7 +14,6 @@ public final class PhysicsConfig {
 
     /**
      * Retrieves the size dimensions (width and height) of a specified item type.
-     *
      * The size is calculated based on the physical characteristics of the item
      * type and is converted to pixel units using the game's configuration settings.
      *
@@ -119,10 +118,7 @@ public final class PhysicsConfig {
      * The constant LOG_RADIUS.
      */
     public static final float LOG_RADIUS = 0.2f;
-    /**
-     * The constant BALL_RADIUS.
-     */
-    public static final float BALL_RADIUS = 0.3f;
+
     /**
      * The constant BOX_SIZE.
      */

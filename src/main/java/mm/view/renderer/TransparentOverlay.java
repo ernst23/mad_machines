@@ -8,10 +8,8 @@ import org.jbox2d.dynamics.Body;
  * The TransparentOverlay class represents a custom JavaFX Pane with specific characteristics
  * for interaction and visualization. It is designed to be transparent with drag-and-drop
  * functionality, making it suitable for visual overlays in simulations or graphical environments.
- *
  * This class allows click event handling through a simulation controller, and it
  * encapsulates a Body object to represent its associated entity in the simulation.
- *
  * Key Features:
  * - Fixed size with customizable width and height.
  * - Transparent background with RGBA configuration.

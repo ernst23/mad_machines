@@ -1,6 +1,5 @@
 package mm.model;
 
-import mm.model.ItemType;
 
 
 /**
@@ -9,9 +8,9 @@ import mm.model.ItemType;
  * placing, removing, rotating, or moving it.
  */
 public class Action {
-    private Item item;
+    private final Item item;
     private Item itemBefore;
-    private String actionType;
+    private final String actionType;
     private ItemType itemType;
     private Integer previousAmount;
     private Integer newAmount;

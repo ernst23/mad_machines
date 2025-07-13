@@ -12,6 +12,7 @@ module mm {
     requires jbox2d.library;
     requires com.fasterxml.jackson.databind;
     requires java.desktop;
+    requires java.logging;
 
     // App exports
     exports mm.app;

@@ -11,6 +11,9 @@ import mm.model.Level;
 import mm.model.physics.PhysicsFactory;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
+import java.util.logging.Logger;
+
+
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -35,13 +38,13 @@ public class LevelService {
 
     private static final String LEVEL_FOLDER = "src/main/resources/level";
     private final ObjectMapper mapper;
+    private static final Logger logger = Logger.getLogger(LevelService.class.getName());
+
 
     /**
      * Constructs a new LevelService instance.
-     *
      * This constructor initializes the Jackson {@code ObjectMapper} with custom configurations
      * to handle JSON serialization and deserialization. The following configurations are applied:
-     *
      * - {@code FAIL_ON_UNKNOWN_PROPERTIES}: Disabled to allow deserialization of objects even when unknown properties are encountered in JSON.
      * - {@code FIELD} visibility: Configures the visibility rules to include all fields during serialization and deserialization.
      * - {@code INDENT_OUTPUT}: Enables pretty printing of JSON output for improved readability.
@@ -83,12 +86,13 @@ public class LevelService {
     }
 
     /**
-     * Saves a game level to a JSON file. This method collects all relevant data from the provided
-     * world, such as items and their positions, and converts this data into JSON format for storage.
+     * Saves the current state of the game world into a JSON file, representing a game level.
+     * This method collects all items from the specified game world and stores them in a
+     * structured format within the given level file. During the saving process, all items
+     * are marked as immutable.
      *
      * @param levelName the name of the level to be saved
-     * @param world the physics world object containing level data, including items and their states
-     * @throws RuntimeException if an error occurs during the save process or if the file cannot be created
+     * @param world the game world object containing the items and bodies to be serialized
      */
     public void saveLevel(String levelName, World world) {
         try {
@@ -137,11 +141,6 @@ public class LevelService {
             mapper.enable(SerializationFeature.INDENT_OUTPUT);
             mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
 
-            // Speichere die Datei
-            File levelDir = new File(LEVEL_FOLDER);
-            if (!levelDir.exists()) {
-                levelDir.mkdirs();
-            }
 
             File outputFile = new File(LEVEL_FOLDER + "/" + levelName + ".json");
             String json = mapper.writeValueAsString(level);  // Konvertiere zuerst zu String
@@ -158,9 +157,11 @@ public class LevelService {
             }
 
         } catch (Exception e) {
-            System.err.println("Detailed error while saving level: " + e.getMessage());
-            e.printStackTrace();
+            logger.log(java.util.logging.Level.SEVERE, "Fehler beim Speichern des Levels: " + levelName, e);
             throw new RuntimeException("Fehler beim Speichern des Levels: " + levelName, e);
+
+
+
         }
     }
 

@@ -24,7 +24,7 @@ public class PhysicsFactory {
      * @param world the world
      */
     public PhysicsFactory(World world) {
-        this.world = world;
+        PhysicsFactory.world = world;
     }
 
     /**
@@ -412,9 +412,8 @@ public class PhysicsFactory {
      * @param y      the y
      * @param width  the width
      * @param height the height
-     * @return the body
      */
-    public Body createGround(float x, float y, float width, float height) {
+    public void createGround(float x, float y, float width, float height) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(x, y);
         bodyDef.type = BodyType.STATIC;
@@ -426,7 +425,6 @@ public class PhysicsFactory {
 
         ground.createFixture(shape, 0.0f);
 
-        return ground;
     }
 
     /**

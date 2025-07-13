@@ -84,9 +84,7 @@ public class WinConditionChecker {
             return result;
         }
 
-        public boolean isWin() {
-            return result == SimulationResult.WIN;
-        }
+
     }
 
     public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {

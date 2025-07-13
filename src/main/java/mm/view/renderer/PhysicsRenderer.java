@@ -52,8 +52,8 @@ public class PhysicsRenderer {
         // Versuche Bild zu zeichnen
         Image img = TextureService.getImageOrNull(type);
         if (img != null) {
-            double width = img.getWidth();
-            double height = img.getHeight();
+            double width;
+            double height;
 
             //Größe der Items ermitteln
             List<Float> size = PhysicsConfig.getItemSize(type);
@@ -104,12 +104,10 @@ public class PhysicsRenderer {
     /**
      * Draws a plank on the canvas with specified dimensions and visual styles.
      * The plank is centered at the origin of the canvas coordinate system.
-     *
      * The dimensions of the plank are calculated by scaling the predefined
      * width and height constants from the PhysicsConfig class by the
      * PIXELS_PER_METER constant. The plank is styled with a brown fill color
      * and a black stroke outline.
-     *
      * The graphical rendering is performed using a GraphicsContext instance
      * associated with the class.
      */
@@ -125,12 +123,10 @@ public class PhysicsRenderer {
 
     /**
      * Draws a visual representation of a log on the canvas.
-     *
      * The log is represented as a filled and stroked circle. The radius of the
      * circle is defined by scaling the predefined LOG_RADIUS constant from the
      * PhysicsConfig class by the PIXELS_PER_METER constant. The circle is centered at
      * the origin of the canvas coordinate system.
-     *
      * The log is styled with a brown fill color (representing wood) and a stroked
      * outline with the same dimensions as the filled circle.
      */
@@ -253,11 +249,9 @@ public class PhysicsRenderer {
 
     /**
      * Draws a visual representation of a square box on the canvas.
-     *
      * The dimensions of the box are calculated by scaling the predefined BOX_SIZE
      * constant from the PhysicsConfig class by the PIXELS_PER_METER constant.
      * The box is centered at the origin of the canvas coordinate system.
-     *
      * The box is rendered with an orange fill color and a dark orange stroke outline
      * using the GraphicsContext instance associated with the class.
      */
@@ -272,18 +266,15 @@ public class PhysicsRenderer {
 
     /**
      * Draws a visual representation of a domino on the canvas.
-     *
      * The domino is rendered as a black rectangular base with a white border.
      * Five white circular dots are drawn on the surface of the domino to represent
      * the appearance of a standard domino face. The middle dot is positioned
      * at the center, with two dots placed in the upper section and two in the lower
      * section of the domino.
-     *
      * The dimensions of the domino are calculated by scaling the predefined
      * DOMINO_WIDTH and DOMINO_HEIGHT constants from the PhysicsConfig class
      * by the PIXELS_PER_METER constant. The rendering is centered at the origin
      * of the canvas coordinate system.
-     *
      * The graphical rendering is performed using the GraphicsContext instance
      * associated with the class.
      */
@@ -318,18 +309,15 @@ public class PhysicsRenderer {
 
     /**
      * Draws a visual representation of a balloon on the canvas.
-     *
      * The balloon consists of three distinct visual elements:
      * - A string, represented as a black line extending downwards from the balloon.
      * - The body of the balloon, depicted as a light blue oval with a blue stroke.
      * - A highlight effect on the balloon, drawn as a white semi-transparent oval
      *   to simulate a glossy reflective surface.
-     *
      * The radius of the balloon is determined by scaling the predefined
      * `BALLOON_RADIUS` constant from the `PhysicsConfig` class by the
      * `PIXELS_PER_METER` constant. The entire rendering is centered at the origin
      * of the canvas coordinate system.
-     *
      * Graphical rendering is performed using a `GraphicsContext` instance
      * associated with the class.
      */
@@ -353,18 +341,14 @@ public class PhysicsRenderer {
 
     /**
      * Draws a bucket representation on the canvas.
-     *
      * The bucket consists of:
      * - A horizontal base (rendered as a filled and stroked rectangle).
      * - Two vertical walls on either side of the base (rendered as filled and stroked rectangles).
-     *
      * The dimensions of the bucket (width, height, and wall thickness) are calculated
      * by scaling the predefined constants from the {@code PhysicsConfig} class
      * using the {@code PIXELS_PER_METER} scaling factor.
-     *
      * The base of the bucket is styled with a gray fill color and a dark gray stroke.
      * Both walls are styled in the same manner.
-     *
      * The rendering is performed using the {@code GraphicsContext} instance associated
      * with the class and is centered around the origin of the canvas coordinate system.
      */
@@ -390,15 +374,12 @@ public class PhysicsRenderer {
 
     /**
      * Draws the win zone on the canvas.
-     *
      * This method visually represents the win zone as a semi-transparent
      * green square centered at the origin of the canvas coordinate system.
-     *
      * The size of the win zone is determined by scaling the predefined
      * ZONE_SIZE constant from the PhysicsConfig class using the
      * PIXELS_PER_METER scaling factor. The graphics are rendered
      * using the GraphicsContext instance associated with this class.
-     *
      * The win zone uses a green fill color with 10% opacity.
      */
     private void drawWinZone() {
@@ -412,11 +393,9 @@ public class PhysicsRenderer {
 
     /**
      * Draws the "no place zone" on the canvas.
-     *
      * This method visually represents a restricted area where placement of objects
      * is not allowed. The "no place zone" is rendered as a semi-transparent red
      * square, centered at the origin of the canvas coordinate system.
-     *
      * The size of the zone is determined by scaling the predefined ZONE_SIZE constant
      * from the PhysicsConfig class using the PIXELS_PER_METER scaling factor.
      * The graphical rendering is performed using the GraphicsContext instance associated

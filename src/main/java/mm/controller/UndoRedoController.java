@@ -1,9 +1,7 @@
 package mm.controller;
 
-import javafx.collections.ObservableList;
 import mm.model.Action;
 import mm.model.Item;
-import mm.model.ItemType;
 import mm.model.Level;
 
 
@@ -18,7 +16,6 @@ public class UndoRedoController {
     private List<Action> actions;
     private int pointer = 0;
     private SimulationController Controller;
-    private Level currentLevel;
     private LevelController levelController;
 
     /**
@@ -43,15 +40,12 @@ public class UndoRedoController {
      * Initializes a new instance of the UndoRedoController class with an empty list of actions.
      * This constructor sets up the initial state of the controller, allowing it to manage
      * undo and redo operations by tracking actions through the internal list.
-     *
      * Behavior:
      * - Initializes the `actions` list as an empty list to track actions performed in the system.
      * - Ensures the controller is ready to manage subsequent operations such as adding actions or
      *   performing undo/redo operations.
-     *
      * Preconditions:
      * - None; this constructor can be called without any prerequisites.
-     *
      * Postconditions:
      * - An UndoRedoController object is created with a ready-to-use state.
      * - The internal list is prepared to store future actions.
@@ -68,7 +62,6 @@ public class UndoRedoController {
      * before the action occurred. This method reduces the pointer by one, retrieves
      * the corresponding action from the action list, and executes the necessary operations
      * to undo the action.
-     *
      * Functionality:
      * - Adjusts the pointer to point to the previous action in the stack.
      * - Fetches the action corresponding to the updated pointer.
@@ -78,13 +71,10 @@ public class UndoRedoController {
      *    - For "remove" actions: Calls the `place` method to place the item back.
      *    - For "place" actions: Calls the `remove` method to remove the item.
      *    - For "move" actions: Calls the `move` method to move the item back to its previous position.
-     *
      * Preconditions:
      * - The pointer must be greater than 1 to ensure there is an action to undo.
-     *
      * Behavior:
      * - Logs details of the undone action, including its type and position in the stack.
-     *
      * Postconditions:
      * - The system's state is reverted to correspond to the state before the action.
      * - The pointer is updated to reflect the position of the state after the undo operation.
@@ -119,11 +109,9 @@ public class UndoRedoController {
      * Re-executes the last undone action, if possible, by traversing the actions
      * list and applying the operation at the current pointer position. The pointer
      * is then advanced to the next position.
-     *
      * Functionality:
      * - Fetches the action at the current pointer and increments the pointer.
      * - Executes the appropriate operation based on the action type.
-     *
      * Behavior:
      * - For "remove" actions: Calls the `remove` method to remove the item again.
      *   If the action contains amount information, updates the allowed item amount
@@ -133,15 +121,12 @@ public class UndoRedoController {
      *   in the level controller.
      * - For "move" actions: Calls the `move` method to move the item to its current
      *   position.
-     *
      * Preconditions:
      * - Requires that `pointer < actions.size()`, as the method does not redo actions
      *   beyond the current stack limit.
-     *
      * Postconditions:
      * - Pointer is incremented by one, reflecting the next action index in the stack.
      * - The respective item is reinstated to its latest state (e.g., removed, placed, or moved).
-     *
      * Logging:
      * - Logs the type of action redone and its position in the stack.
      */
@@ -278,22 +263,6 @@ public class UndoRedoController {
     public void setPointer(int size) {
         this.pointer = size;
     }
-
-
-    /**
-     * Sets the current level for the controller.
-     * This method is used to update the level that will be
-     * managed and modified by the controller.
-     *
-     * @param level the Level object to be set as the current level
-     */
-
-    public void setCurrentLevel(Level level) {
-        this.currentLevel = level;
-    }
-
-
-
 
 
 

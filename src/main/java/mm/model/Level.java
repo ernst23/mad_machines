@@ -8,7 +8,7 @@ import java.util.List;
 
 @JsonDeserialize(using = LevelDeserializer.class)
 
-/**
+/*
  * Represents a game level, which is a collection of items and their placement on the game board.
  */
 public class Level {

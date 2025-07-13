@@ -273,7 +273,7 @@ public class LevelController extends SimulationController {
             this.currentLevelName = levelName;
             Level level = levelService.loadLevel(levelName);
             this.currentLevel = level;
-            undoRedoController.setCurrentLevel(level);
+            setCurrentLevel(level);
             initializeAllowedItemsList();
             createLevelItems();
         } catch (Exception e) {
@@ -846,6 +846,17 @@ public class LevelController extends SimulationController {
             winConditionChecker.setNavigationService(navigationService);
         }
 
+    }
+
+    /**
+     * Sets the current level for the controller.
+     * This method is used to update the level that will be
+     * managed and modified by the controller.
+     *
+     * @param level the Level object to be set as the current level
+     */
+
+    public void setCurrentLevel(Level level) {
     }
 
 
