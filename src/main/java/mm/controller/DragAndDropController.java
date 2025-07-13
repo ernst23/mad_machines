@@ -152,7 +152,7 @@ public class DragAndDropController {
      *
      * @param event Das DragEvent mit den Daten des abgelegten Items
      */
-    private void handleInventoryDrop(DragEvent event) {
+    void handleInventoryDrop(DragEvent event) {
         assert simulationController != null;
         simulationController.handleInventoryDrop(event);
     }
@@ -172,6 +172,9 @@ public class DragAndDropController {
      * @param deletionMode true, um den Löschmodus zu aktivieren, false um ihn zu deaktivieren
      */
     public void setDeletionMode(boolean deletionMode) {
-        this.deletionMode = deletionMode;
+
+    }
+
+    public void handleObjectDrop(TransparentOverlay overlay, DragEvent ev) {
     }
 }

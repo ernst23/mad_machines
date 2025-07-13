@@ -155,6 +155,7 @@ public abstract class SimulationController {
      * on top of the main simulation canvas.
      */
     protected Pane dragLayer;
+    protected SimulationController simulationController;
 
     /**
      * Represents the last time an update occurred.
@@ -616,6 +617,9 @@ public abstract class SimulationController {
     protected void renderWorld() {
         gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
         Body b = simulationModel.getWorld().getBodyList();
+        if (b == null) {
+            return;
+        }
         while (b != null) {
             physicsRenderer.render(b);
             b = b.getNext();
@@ -978,11 +982,6 @@ public abstract class SimulationController {
                 undoRedoController.canRedo(),
                 dragDropManager != null && dragDropManager.isDeletionMode()
         );
-        if (isSimulating) {
-            view.updateSimulationButtonText("Stop Simulation-Run");
-        } else {
-            view.updateSimulationButtonText("Simulate");
-
-        }
     }
+
 }

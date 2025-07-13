@@ -537,6 +537,9 @@ public class PhysicsFactory {
 
         // Hole die tatsächliche Größe des Objekts
         List<Float> dims = PhysicsConfig.getItemSize(type);
+        if (dims == null) {
+            return false;
+        }
         float width = dims.get(0) / PhysicsConfig.PIXELS_PER_METER;
         float height = dims.get(1) / PhysicsConfig.PIXELS_PER_METER;
 

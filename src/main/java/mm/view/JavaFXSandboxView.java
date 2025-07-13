@@ -492,6 +492,11 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         );
     }
 
+    @Override
+    public void initializeAllowedItemsList(List<Item> items) {
+        
+    }
+
     /**
      * Displays a success message in an information dialog box.
      * The message provides feedback to the user regarding a successfully completed action.

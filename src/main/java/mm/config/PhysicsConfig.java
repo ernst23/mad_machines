@@ -27,6 +27,7 @@ public final class PhysicsConfig {
      * @return a {@code List<Float>} containing the width and height of the item, in pixels
      */
     public static List<Float> getItemSize(ItemType type) {
+        if (type == null) return null;
         float width = 0;
         float height = 0;
 

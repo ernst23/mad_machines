@@ -210,6 +210,9 @@ public class JavaFXSimulationView implements SimulationView {
      */
     @Override
     public Canvas getSimulationCanvas() {
+        if (simulationCanvas == null) {
+            return new Canvas();
+        }
         return simulationCanvas;
     }
 

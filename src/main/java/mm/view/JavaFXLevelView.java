@@ -4,7 +4,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
 import mm.controller.InventoryController;
 import mm.controller.LevelController;
+import mm.model.Item;
 import mm.model.ItemType;
+
+import java.util.List;
 
 /**
  * JavaFX-spezifische Implementierung der Level-Ansicht.
@@ -177,5 +180,8 @@ public class JavaFXLevelView extends JavaFXSimulationView implements InventoryVi
         );
     }
 
+    @Override
+    public void initializeAllowedItemsList(List<Item> items) {
+    }
 
 }

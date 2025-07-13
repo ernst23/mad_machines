@@ -19,6 +19,7 @@ import mm.model.LevelProgress;
 import mm.service.LevelService;
 import mm.service.PathService;
 
+import java.util.List;
 import java.util.Objects;
 
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
@@ -387,6 +388,17 @@ public class JavaFXMenuView {
         } else {
             themeButton.setStyle("-fx-text-fill: white;");
         }
+    }
+
+
+    /**
+     * Initializes the list of allowed items.
+     * This method sets up or modifies the internal state to allow the specified items to be used or accessed
+     * within the context of the application.
+     *
+     * @param items a list of Item objects to be added to the allowed items list
+     */
+    public void initializeAllowedItemsList(List<Item> items) {
     }
 
 }

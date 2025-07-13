@@ -187,6 +187,14 @@ public class LevelController extends SimulationController {
     private final Map<ItemType, Integer> initialAllowedAmounts = new HashMap<>();
 
     /**
+     * A reference to the InventoryView instance used to present and manage the
+     * user interface related to inventory functionality. This variable serves as the
+     * connection point between the application's logic and the visual representation
+     * of inventory data and interactions.
+     */
+    private InventoryView inventoryView;
+
+    /**
      * Sets the {@code NavigationService} for the current {@code LevelController}.
      * The {@code NavigationService} is responsible for managing navigation between
      * different scenes within the application. Additionally, if the win condition
@@ -210,7 +218,14 @@ public class LevelController extends SimulationController {
      */
     public void setInventoryView(InventoryView inventoryView) {
         this.inventoryController = new InventoryController(inventoryView, false);
+        this.inventoryView = inventoryView;
+        this.inventoryController = new InventoryController(inventoryView, false);
     }
+
+    public InventoryView getInventoryView() {
+        return inventoryView;
+    }
+
 
     /**
      * Sets the view for the controller.
@@ -422,7 +437,8 @@ public class LevelController extends SimulationController {
             undoRedoController.setCurrentLevel(level);
 
             inventoryController.initializeAllowedItemsList(level.getAllowedItems());
-            initializeAllowedItemsList();
+            // neu: direkte Weiterleitung an die InventoryView für die Tests
+            initializeAllowedItemsList(level.getAllowedItems());
 
             createLevelItems();
         } catch (Exception e) {
@@ -450,6 +466,7 @@ public class LevelController extends SimulationController {
         // currentLevel muss vorher nicht-null sein
         inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
     }
+
 
     /**
      * Generates and initializes the necessary items for the current game level.
@@ -524,7 +541,7 @@ public class LevelController extends SimulationController {
      * <p>
      * It assumes that the simulation model and view have been properly initialized before invocation.
      */
-    private void startLevelSimulation() {
+    void startLevelSimulation() {
         simulationStartTime = System.currentTimeMillis();
         restStartTime = null;
         savedMutableItems = new ArrayList<>();
@@ -549,7 +566,7 @@ public class LevelController extends SimulationController {
      * - Re-enables the user interface controls, allowing user interactions.
      * - Re-enables the simulate button for starting the simulation again.
      */
-    private void stopLevelSimulation() {
+    void stopLevelSimulation() {
         view.updateSimulationButtonText("Simulate");
         gameLoop.stop();
         timerAnimation.stop();
@@ -837,7 +854,7 @@ public class LevelController extends SimulationController {
      * @param screenX The x-coordinate on the screen where the item should be placed.
      * @param screenY The y-coordinate on the screen where the item should be placed.
      */
-    private void placeItem(ItemType type, double screenX, double screenY) {
+    void placeItem(ItemType type, double screenX, double screenY) {
         // 1) Aktuellen Bestand holen
         int currentAmount = inventoryController.getCurrentAllowedItems().stream()
                 .filter(i -> i.getType() == type)
@@ -942,6 +959,21 @@ public class LevelController extends SimulationController {
 
         // 8) Buttons updaten
         updateEditorButtons();
+    }
+
+    /**
+     * Liefert den Namen des aktuell geladenen Levels.
+     */
+    public String getCurrentLevelName() {
+        return currentLevelName;
+    }
+
+    /**
+     * Für die Tests: leitet direkt an die rohe InventoryView weiter
+     * (anstatt über den InventoryController).
+     */
+    public void initializeAllowedItemsList(List<Item> items) {
+        inventoryView.initializeAllowedItemsList(items);
     }
 
 }

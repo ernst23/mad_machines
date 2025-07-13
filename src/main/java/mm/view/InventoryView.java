@@ -1,7 +1,10 @@
 package mm.view;
 
 import mm.controller.InventoryController;
+import mm.model.Item;
 import mm.model.ItemType;
+
+import java.util.List;
 
 /**
  * Interface für eine Inventar-Ansicht, die sowohl im Sandbox- als auch im Level-Modus verwendet werden kann.
@@ -69,5 +72,12 @@ public interface InventoryView {
      */
     void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener);
 
+
+    /**
+     * Initialisiert die Liste der erlaubten Items im Inventory.
+     * Wird vom Controller aufgerufen, um das View mit den aktuell
+     * zulässigen Items zu bestücken.
+     */
+    void initializeAllowedItemsList(List<Item> items);
 
 }

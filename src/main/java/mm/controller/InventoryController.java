@@ -176,6 +176,7 @@ public class InventoryController {
 
         // Wichtig: Die Anzahlen an die CellFactory übergeben
         cellFactory.updateItemAmounts(this.currentAllowedItems);
+        inventoryView.initializeAllowedItemsList(currentAllowedItems);
     }
 
 

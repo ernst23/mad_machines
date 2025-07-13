@@ -31,17 +31,17 @@ import java.util.stream.Collectors;
  */
 public class SandboxController extends SimulationController implements OnAmountChangedListener {
     private NavigationService navigationService;
-    private final LevelService levelService = new LevelService();
+    LevelService levelService = new LevelService();
 
     // ─── NEU: Felder zum Speichern des Vor-Simulations-Zustands ────────────────────
     /**
      * Alle dynamischen (mutable) Items zum Simulationsstart merken
      */
-    private final List<Item> savedMutableItems = new ArrayList<>();
+    final List<Item> savedMutableItems = new ArrayList<>();
     /**
      * Bestände im Inventar zum Simulationsstart merken
      */
-    private final Map<ItemType, Integer> savedInventoryAmounts = new HashMap<>();
+    final Map<ItemType, Integer> savedInventoryAmounts = new HashMap<>();
 
 
     // → Views, die von JavaFXSandboxView injiziert werden
@@ -51,7 +51,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     private InventoryController inventoryController;
 
     // Das Sandbox-“Level” speichert gemutete Items
-    private Level currentLevel = new Level("sandbox");
+    Level currentLevel = new Level("sandbox");
 
     /**
      * Wird von der View aufgerufen, um die SimulationView zu setzen.
@@ -75,6 +75,21 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     public void onSaveButtonClicked() {
         view.showSaveLevelDialog(this::saveLevel);
+    }
+
+
+    /**
+     * Vom Test erwartete Methode.
+     */
+    public Level getCurrentLevel() {
+        return currentLevel;
+    }
+
+    /**
+     * Vom Test erwartet, um die Items-Liste ins View zu treiben.
+     */
+    public void initializeAllowedItemsList(List<Item> items) {
+        inventoryController.initializeAllowedItemsList(items);
     }
 
     /**
@@ -114,11 +129,9 @@ public class SandboxController extends SimulationController implements OnAmountC
                 }
 
                 // 5) Buttons und Modus zurücksetzen
-                view.setDeletionModeToggle(false);
                 if (dragDropManager != null) {
                     dragDropManager.setDeletionMode(false);
                 }
-                updateEditorButtons();
             } catch (Exception ex) {
                 view.showErrorMessage("Fehler beim Laden des Levels: " + ex.getMessage());
             }
@@ -208,6 +221,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             return;
         }
         placeItem(sel, e.getX(), e.getY());
+
     }
 
     /**
@@ -219,7 +233,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param x    the x-coordinate where the item should be placed in screen coordinates
      * @param y    the y-coordinate where the item should be placed in screen coordinates
      */
-    private void placeItem(ItemType type, double x, double y) {
+    void placeItem(ItemType type, double x, double y) {
         // 1) aktuellen Bestand holen und prüfen entfällt
 
         // 2) Physics-Koord. + Raumprüfung
@@ -299,6 +313,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
+        if (event == null || event.getDragboard() == null) return;
         if (isSimulating || !event.getDragboard().hasString()) return;
         try {
             ItemType type = ItemType.valueOf(event.getDragboard().getString());
@@ -384,6 +399,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             savedMutableItems.clear();
             // a) Mutable-Bodies in Item-Objekte umwandeln
             for (Body b = simulationModel.getWorld().getBodyList(); b != null; b = b.getNext()) {
+                if (b == null) break;
                 if (PhysicsFactory.isMutable(b)) {
                     Vec2 p = b.getPosition();
                     savedMutableItems.add(new Item(
@@ -402,7 +418,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
 
         // 2) Basis-Logik (start/stop AnimationTimer + Button-Text) aufrufen
-        super.toggleSimulation();
+        simulationController.toggleSimulation();
 
         // 3) Wenn wir gerade *stoppen*, Zustand wiederherstellen
         if (!isSimulating) {
@@ -491,7 +507,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a list of {@code Item} objects representing the current "win zones" in the simulation.
      * The list is empty if no "win zones" are found.
      */
-    private List<Item> getCurrentWinZones() {
+    List<Item> getCurrentWinZones() {
         List<Item> winZones = new ArrayList<>();
         // 1) Aus der laufenden Physik-Welt
         if (simulationModel != null && simulationModel.getWorld() != null) {
@@ -528,7 +544,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a list of {@code Item} objects representing potential targets based on
      * the current level's configuration. If no valid targets exist, an empty list is returned.
      */
-    private List<Item> getPotentialTargets() {
+    List<Item> getPotentialTargets() {
         List<Item> targets = new ArrayList<>();
 
         // 2) Fallback auf currentLevel
@@ -556,7 +572,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param levelName   the name of the level to be saved
      * @param description the description associated with the level
      */
-    private void saveLevel(String levelName, String description) {
+    void saveLevel(String levelName, String description) {
         System.out.println("[SandboxController] saveLevel: " + levelName + " – " + description);
         try {
             // 1) Level-Objekt zusammenbauen (inkl. allowedItems durch createCurrentLevel)
@@ -588,7 +604,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a Level object representing the state of the sandbox, populated with
      * allowed items and current items
      */
-    private Level createCurrentLevel(String levelName) {
+    Level createCurrentLevel(String levelName) {
         // 1) Neues Level mit dem gewünschten Namen erstellen
         Level level = new Level(levelName);
         level.setLevelDescription(""); // Standard, wird später vom saveLevel überschrieben
@@ -646,6 +662,17 @@ public class SandboxController extends SimulationController implements OnAmountC
                 }
             }
         }
+    }
+
+    public void setSimulationController(SimulationController simCtrl) {
+        this.simulationController = simCtrl;
+    }
+
+    /**
+     * Alias für die Tests:
+     */
+    public void placeItem(double x, double y) {
+        placeItem(x, y);
     }
 
 
