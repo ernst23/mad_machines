@@ -486,6 +486,9 @@ public class PhysicsFactory {
      * @return true if the Body is modifiable, false otherwise
      */
     public static boolean isMutable(Body body) {
+        if (body == null) {
+            return false;
+        }
         if (body.getUserData() instanceof ItemInfo) {
             return ((ItemInfo) body.getUserData()).isMutable();
         }

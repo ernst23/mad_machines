@@ -26,9 +26,18 @@ public class NavigationService {
     }
 
     /**
+     * No-arg constructor for tests
+     */
+    public NavigationService() {
+        this.primaryStage = null;
+        this.FXMLViewFactory = new FXMLViewFactory(this);
+    }
+
+    /**
      * Displays the start screen of the application by loading the corresponding scene
      * and setting it to the primary stage. This method makes use of the FXMLViewFactory
      * to generate the start screen and ensures it is displayed to the user.
+     * <p>
      * The method performs the following tasks:
      * 1. Loads the start screen scene using FXMLViewFactory.
      * 2. Sets the loaded scene to the primary stage.
@@ -47,9 +56,11 @@ public class NavigationService {
      * Displays the menu screen of the application by setting the corresponding scene
      * to the primary stage. This method uses the FXMLViewFactory to create the menu
      * scene and ensures it is displayed to the user.
+     * <p>
      * The method performs the following tasks:
      * 1. Obtains the menu scene using the FXMLViewFactory.
      * 2. Sets the obtained scene to the primary stage for display.
+     * <p>
      * This function is intended to be invoked when transitioning to the application's
      * central menu, providing navigation to other features or views within the program.
      */
@@ -61,9 +72,11 @@ public class NavigationService {
      * Displays the level editor scene by setting it to the primary stage.
      * This method utilizes the FXMLViewFactory to generate the level editor scene and
      * ensures it is presented to the user.
+     * <p>
      * The method performs the following operation:
      * 1. Retrieves the level editor scene from the FXMLViewFactory.
      * 2. Sets the retrieved scene to the primary stage, enabling navigation to the level editor.
+     * <p>
      * This function is intended for invoking the level editor view where users can create
      * or modify custom levels.
      */

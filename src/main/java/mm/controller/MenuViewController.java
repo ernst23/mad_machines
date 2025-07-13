@@ -42,7 +42,7 @@ public class MenuViewController {
     @FXML
     private Button themeButton;
 
-    private NavigationService navigationService;
+    NavigationService navigationService;
     private static final String LEVEL_FOLDER = "src/main/resources/level";
     private final PathService pathService = PathService.getInstance();
 
