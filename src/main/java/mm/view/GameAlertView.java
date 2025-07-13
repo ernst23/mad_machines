@@ -3,7 +3,6 @@ package mm.view;
 import javafx.scene.control.Alert;
 import mm.model.Level;
 import mm.model.LevelProgress;
-import mm.service.NavigationService;
 
 /**
  * Eine View-Komponente zur Anzeige von spielbezogenen Dialogen und Alerts.

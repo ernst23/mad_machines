@@ -1,10 +1,10 @@
-package mm.service;
+package mm.view;
 
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import mm.model.Level;
-import mm.view.FXMLViewFactory;
+import mm.service.LevelService;
 
 /**
  * The NavigationService class is responsible for managing the navigation

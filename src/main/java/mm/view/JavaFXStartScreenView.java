@@ -8,7 +8,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.AnchorPane;
 import mm.model.LevelProgress;
-import mm.service.NavigationService;
 import mm.service.PathService;
 
 import java.util.Objects;

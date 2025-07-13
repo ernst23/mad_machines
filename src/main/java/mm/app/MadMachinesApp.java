@@ -3,7 +3,7 @@ package mm.app;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import mm.model.LevelProgress;
-import mm.service.NavigationService;
+import mm.view.NavigationService;
 
 /**
  * The type Mad machines app.

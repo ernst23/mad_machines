@@ -9,7 +9,12 @@ import org.jbox2d.common.Vec2;
  * zwischen dem Bildschirmkoordinatensystem und dem Physiksimulationskoordinatensystem
  * durchzuführen.
  */
-public class CoordinateConverter {
+public final class CoordinateConverter {
+
+    // Privater Konstruktor für Utility-Klasse
+    private CoordinateConverter() {
+        throw new AssertionError("Cannot instantiate utility class");
+    }
 
     /**
      * Konvertiert Bildschirmkoordinaten in Physik-Weltkoordinaten.

@@ -516,4 +516,29 @@ class ItemTest {
 
         assertEquals(negativeWidth, item.getWidth());
     }
+
+    /**
+     * Verifies that setType correctly updates the ItemType.
+     */
+    @Test
+    void testSetTypeUpdatesType() {
+        Item item = new Item();
+        item.setType(ItemType.PLANK);
+        assertEquals(ItemType.PLANK, item.getType(), "setType muss den Type korrekt setzen");
+        item.setType(ItemType.BALLOON);
+        assertEquals(ItemType.BALLOON, item.getType(), "setType muss auch nach erneutem Setzen funktionieren");
+    }
+
+    /**
+     * Verifies that setIsMutable correctly updates the mutability flag.
+     */
+    @Test
+    void testSetIsMutableUpdatesMutability() {
+        Item item = new Item();
+        item.setIsMutable(true);
+        assertTrue(item.isMutable(), "setIsMutable(true) muss isMutable() auf true setzen");
+        item.setIsMutable(false);
+        assertFalse(item.isMutable(), "setIsMutable(false) muss isMutable() auf false setzen");
+    }
+
 }

@@ -3,7 +3,6 @@ package mm.view;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import mm.service.NavigationService;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;

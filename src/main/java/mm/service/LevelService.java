@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import mm.model.Level;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.DirectoryStream;
@@ -16,7 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * The LevelService class provides functionality to handle serialization and
@@ -99,13 +97,6 @@ public class LevelService {
             throw new IllegalArgumentException("Level braucht einen Namen");
         }
 
-        // ### Debug ###
-        System.out.println("[DEBUG] allowedItems vor save: ");
-        level.getAllowedItems().forEach(i ->
-                System.out.println("   " + i.getType() + " : " + i.getAmount())
-        );
-        // #############
-
         // 1) Ziel‐Verzeichnis herausfinden
         Path outDir;
         try {
@@ -124,7 +115,6 @@ public class LevelService {
             Files.createDirectories(outDir);
             Path target = outDir.resolve(level.getLevelName() + ".json");
             mapper.writeValue(target.toFile(), level);
-            System.out.println("[LevelService] Level gespeichert nach " + target.toAbsolutePath());
         } catch (IOException e) {
             throw new RuntimeException("Fehler beim Speichern des Levels: " + level.getLevelName(), e);
         }
@@ -149,14 +139,6 @@ public class LevelService {
                 return result;
             }
         } catch (Exception ignored) {
-        }
-
-        // Fallback: src/main/resources/level
-        File folder = new File(LEGACY_LEVEL_FOLDER);
-        if (folder.isDirectory()) {
-            for (File f : Objects.requireNonNull(folder.listFiles((d, n) -> n.endsWith(".json")))) {
-                result.add(f.getName().replace(".json", ""));
-            }
         }
         return result;
     }

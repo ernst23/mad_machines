@@ -241,25 +241,19 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.6</version>
-                <configuration>
-                    <excludes>
-                        <exclude>**/mm/Main.class</exclude>
-                        <exclude>**/mm/app/MadMachinesApp.class</exclude>
-                        <exclude>**/mm/config/GameConfig.class</exclude>
-                        <exclude>**/mm/controller/StartScreenController.class</exclude>
-                        <exclude>**/mm/controller/MenuViewController.class</exclude>
-                        <exclude>**/mm/controller/DragAndDropController.class</exclude>
-                        <exclude>**/mm/service/NavigationService.class</exclude>
-                        <exclude>**/mm/view/FXMLViewFactory.class</exclude>
-                        <exclude>**/mm/view/renderer/*.class</exclude>
-                    </excludes>
-                </configuration>
                 <reportSets>
                     <reportSet>
                         <reports>
                             <!-- Disable the JaCoCo Aggregate report by explicitly selecting only the simple report -->
                             <report>report</report>
                         </reports>
+                        <configuration>
+                            <excludes>
+                                <!-- alle Klassen im view-Package und seinen Unterpaketen -->
+                                <exclude>**/mm/view/**/*.class</exclude>
+                                <exclude>**/mm/view/renderer/**/*.class</exclude>
+                            </excludes>
+                        </configuration>
                     </reportSet>
                 </reportSets>
             </plugin>

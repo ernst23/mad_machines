@@ -1,6 +1,5 @@
 package mm.model;
 
-import mm.TestBase;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -9,7 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LevelTest extends TestBase {
+class LevelTest {
 
     /**
      * Verifies that the `getLevelId` method of the `Level` class correctly retrieves the level ID
@@ -975,4 +974,49 @@ class LevelTest extends TestBase {
         // Assert
         assertEquals("Final description.", level.getLevelDescription());
     }
+
+    @Test
+    void testRemoveItemWithNullListDoesNothing() {
+        Level level = new Level("L");
+        level.setItems(null);
+        // darf keine Exception werfen
+        level.removeItem(new Item(ItemType.BALLOON, 1, 1, 0, "x"));
+        assertNull(level.getItems(), "Wenn levelItems null ist, darf removeItem nicht initialisieren");
+    }
+
+    @Test
+    void testRemoveItemByIdRemovesOnlyMatchingId() {
+        Level level = new Level("L");
+        Item a = new Item(ItemType.BOX, 0, 0, 0, "id1");
+        Item b = new Item(ItemType.BOX, 1, 1, 0, "id2");
+        level.addItem(a);
+        level.addItem(b);
+        assertEquals(2, level.getItems().size());
+
+        level.removeItem(new Item(ItemType.BOX, 0, 0, 0, "id1"));
+        List<Item> remaining = level.getItems();
+        assertEquals(1, remaining.size(), "Es muss genau ein Item übrig bleiben");
+        assertEquals("id2", remaining.get(0).getId(), "Nur das Item mit id2 darf übrig sein");
+    }
+
+    @Test
+    void testRemoveItemByPositionRemovesMatchingPositionWhenNoId() {
+        Level level = new Level("L");
+        // IDs null
+        Item a = new Item(ItemType.BALLOON, 5, 5, 0, null);
+        Item b = new Item(ItemType.BALLOON, 5, 5, 0, null);
+        Item c = new Item(ItemType.BALLOON, 1, 1, 0, null);
+        level.addItem(a);
+        level.addItem(b);
+        level.addItem(c);
+        assertEquals(3, level.getItems().size());
+
+        // remove one at (5,5)
+        level.removeItem(new Item(ItemType.BALLOON, 5, 5, 0, null));
+        List<Item> after = level.getItems();
+        assertEquals(1, after.size(), "Es muss genau ein Item übrig bleiben");
+        assertEquals(1, after.get(0).getX(), "Nur das Item c mit Position (1,1) darf übrig sein");
+        assertEquals(1, after.get(0).getY());
+    }
+
 }

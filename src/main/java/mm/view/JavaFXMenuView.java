@@ -17,7 +17,6 @@ import mm.model.Item;
 import mm.model.Level;
 import mm.model.LevelProgress;
 import mm.service.LevelService;
-import mm.service.NavigationService;
 import mm.service.PathService;
 
 import java.util.Objects;

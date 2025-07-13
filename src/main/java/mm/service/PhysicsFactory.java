@@ -36,6 +36,10 @@ public class PhysicsFactory {
      * @return the body
      */
     public Body createBody(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
+        if (type == null) {
+            throw new IllegalArgumentException("Unbekannter ItemType: " + type);
+        }
+
         BodyDef bodyDef = new BodyDef();
         bodyDef.position.set(x, y);
         bodyDef.angle = (float) Math.toRadians(angle); // Konvertierung von Grad zu Radiant

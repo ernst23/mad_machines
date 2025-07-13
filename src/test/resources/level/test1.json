@@ -1,0 +1,12 @@
+{
+  "levelId": 42,
+  "levelName": "test1",
+  "levelDescription": "desc",
+  "allowedItems": [
+    {
+      "type": "PLANK",
+      "amount": 3
+    }
+  ],
+  "items": []
+}

@@ -13,7 +13,6 @@ import mm.controller.InventoryController;
 import mm.controller.SandboxController;
 import mm.model.Item;
 import mm.model.ItemType;
-import mm.service.NavigationService;
 
 import java.util.List;
 import java.util.Optional;

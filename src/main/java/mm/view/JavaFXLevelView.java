@@ -5,7 +5,6 @@ import javafx.scene.control.ListView;
 import mm.controller.InventoryController;
 import mm.controller.LevelController;
 import mm.model.ItemType;
-import mm.service.NavigationService;
 
 /**
  * JavaFX-spezifische Implementierung der Level-Ansicht.

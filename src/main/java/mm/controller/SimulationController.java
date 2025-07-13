@@ -187,7 +187,6 @@ public abstract class SimulationController {
      * @param view The simulation view to be associated with the controller.
      */
     public void setView(SimulationView view) {
-        System.out.println("[SimulationController] setView called");
         this.view = view;
         this.simulationCanvas = view.getSimulationCanvas();
         this.dragLayer = view.getDragLayer();
@@ -202,8 +201,7 @@ public abstract class SimulationController {
      * @param newAmount The new allowed amount for the specified item type.
      */
     public void updateAllowedItemAmount(ItemType type, int newAmount) {
-        // Default: nichts tun. Spezifische Controller (Level/Sandbox) überschreiben.
-        System.out.println("[SimulationController] updateAllowedItemAmount( " + type + ", " + newAmount + " )");
+        // Default: nichts tun. Spezifische Controller (Level/Sandbox) überschreiben
     }
 
     /**
@@ -225,14 +223,12 @@ public abstract class SimulationController {
      * Logging is performed at the start and end of the method execution to help with debugging and tracing.
      */
     protected void initializeSimulation() {
-        System.out.println("[SimulationController] initializeSimulation start");
         setupCanvas();
         setupEventHandlers();
         setupUndoRedo();
         initializeWorld();
         setupPhysicsSimulationLoop();
         renderWorld();
-        System.out.println("[SimulationController] initializeSimulation end");
     }
 
     /**
@@ -252,9 +248,7 @@ public abstract class SimulationController {
      * the canvas dimensions.
      */
     private void setupCanvas() {
-        System.out.println("[SimulationController] setupCanvas");
         if (simulationCanvas == null || dragLayer == null) {
-            System.err.println("WARNUNG: Canvas oder Drag-Layer sind null in setupCanvas()");
             return;
         }
         simulationCanvas.setWidth(PhysicsConfig.CANVAS_WIDTH);
@@ -278,13 +272,10 @@ public abstract class SimulationController {
      * the method terminates without setting up handlers.
      */
     private void setupEventHandlers() {
-        System.out.println("[SimulationController] setupEventHandlers");
         if (simulationCanvas == null || dragLayer == null) {
-            System.err.println("WARNUNG: Canvas oder Drag-Layer sind null in setupEventHandlers()");
             return;
         }
         dragLayer.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-            System.out.println("[SimulationController] Mouse clicked on dragLayer");
             handleCanvasClick(event);
             event.consume();
         });
@@ -297,19 +288,18 @@ public abstract class SimulationController {
     }
 
     /**
-     * Configures and initializes the undo and redo functionality for the simulation editor.
+     * Configures the undo/redo functionality for the simulation controller.
+     * This method initializes the appropriate connections between the
+     * simulation controller and the undo/redo controller. It also sets up
+     * the initial actions list and prepares the editor buttons for interaction.
      * <p>
-     * This method performs the following tasks:
-     * - Assigns the current instance of the simulation controller to the undoRedoController.
-     * - Clears any existing actions and initializes a default "init" action in the action list.
-     * - Sets the current actions list and pointer position in the undoRedoController.
-     * - Calls the updateEditorButtons method to refresh the state of editor buttons.
-     * <p>
-     * The undo/redo functionality is critical for managing editor states and supporting
-     * user interactions, such as reverting or reapplying actions.
+     * The following tasks are performed:
+     * - Links the simulation controller to the undo/redo controller.
+     * - Clears and initializes the actions list with a default action.
+     * - Sets the actions list and pointer in the undo/redo controller.
+     * - Updates the editor buttons to reflect the initial state.
      */
     private void setupUndoRedo() {
-        System.out.println("[SimulationController] setupUndoRedo");
         undoRedoController.setSimulationController(this);
         undoRedoController.setController(this);
         actions.clear();
@@ -327,7 +317,6 @@ public abstract class SimulationController {
      *              such as the cursor position and available transfer modes.
      */
     public void handleDragOver(DragEvent event) {
-        System.out.println("[SimulationController] handleDragOver");
         if (dragDropManager != null) {
             dragDropManager.handleDragOver(event);
         }
@@ -341,7 +330,6 @@ public abstract class SimulationController {
      *              about the source and target of the drag-and-drop operation.
      */
     public void handleDragDropped(DragEvent event) {
-        System.out.println("[SimulationController] handleDragDropped");
         if (dragDropManager != null) {
             dragDropManager.handleDragDropped(event);
         }
@@ -373,7 +361,6 @@ public abstract class SimulationController {
      * @return true if the simulation is running, false otherwise.
      */
     public boolean isSimulating() {
-        System.out.println("[SimulationController] isSimulating: " + isSimulating);
         return isSimulating;
     }
 
@@ -390,7 +377,6 @@ public abstract class SimulationController {
      * 4. Updates the editor buttons to match the initial state by calling the {@code updateEditorButtons} method.
      */
     protected void initializeEditorControls() {
-        System.out.println("[SimulationController] initializeEditorControls");
         view.updateUndoRedoButtons(false, false);
         view.setDeletionModeToggle(false);
         updateEditorButtons();
@@ -519,11 +505,9 @@ public abstract class SimulationController {
      * processing when the simulation is not active.
      */
     private void setupPhysicsSimulationLoop() {
-        System.out.println("[SimulationController] setupPhysicsSimulationLoop");
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                System.out.println("[SimulationController] gameLoop handle at " + now);
                 if (!isSimulating) {
                     lastUpdateTime = 0;
                     return;
@@ -562,7 +546,6 @@ public abstract class SimulationController {
      * world's body list and ensures sequential evaluation of all present bodies.
      */
     private void updateBalloons() {
-        System.out.println("[SimulationController] updateBalloons");
         Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
             if (PhysicsFactory.getItemType(body) == ItemType.BALLOON) {
@@ -589,7 +572,6 @@ public abstract class SimulationController {
      * - {@code POSITION_ITERATIONS}: sets the number of iterations for position resolution.
      */
     private void updatePhysics() {
-        System.out.println("[SimulationController] updatePhysics");
         simulationModel.stepWorld(
                 PhysicsConfig.PHYSICS_STEP,
                 PhysicsConfig.VELOCITY_ITERATIONS,
@@ -609,7 +591,6 @@ public abstract class SimulationController {
      * Logging is performed to indicate when this method is invoked.
      */
     protected void createGround() {
-        System.out.println("[SimulationController] createGround");
         float width = (float) (simulationCanvas.getWidth() / PIXELS_PER_METER);
         simulationModel.createGround(
                 width / 2,
@@ -633,7 +614,6 @@ public abstract class SimulationController {
      * complete and accurate representation of the current state of the simulation world.
      */
     protected void renderWorld() {
-        System.out.println("[SimulationController] renderWorld");
         gridRenderer.render(simulationCanvas.getWidth(), simulationCanvas.getHeight());
         Body b = simulationModel.getWorld().getBodyList();
         while (b != null) {
@@ -660,7 +640,6 @@ public abstract class SimulationController {
      * @param mutable Specifies whether the item can be modified after creation (true for mutable, false for immutable).
      */
     public void createPhysicsItem(double x, double y, double angle, ItemType t, String id, boolean mutable) {
-        System.out.println("[SimulationController] createPhysicsItem: type=" + t + ", id=" + id);
         Vec2 pos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
         Body body = simulationModel.createBody(pos.x, pos.y, angle, t, id, mutable);
         createBodyWithOverlay(body);
@@ -678,7 +657,6 @@ public abstract class SimulationController {
      * @param mutable Indicates whether the physics item is mutable or not.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType t, String id, boolean mutable) {
-        System.out.println("[SimulationController] redoPhysicsItem: id=" + id);
         Body body = simulationModel.createBody(x, y, Math.toRadians(angle), t, id, mutable);
         createBodyWithOverlay(body);
         renderWorld();
@@ -692,11 +670,9 @@ public abstract class SimulationController {
      * @param before the reference item specifying the target position and angle
      */
     public void moveItem(Item item, Item before) {
-        System.out.println("[SimulationController] moveItem: from (" + before.getX() + "," + before.getY() + ")");
         Vec2 point = new Vec2(item.getX(), item.getY());
         Body body = findBodyAtPoint(point);
         if (body == null) {
-            System.out.println("[SimulationController] moveItem: Body not found");
             return;
         }
         simulationModel.moveBody(body, before.getX(), before.getY(), before.getAngle());
@@ -711,7 +687,6 @@ public abstract class SimulationController {
      * Additionally, this method enables or disables controls based on the simulation state.
      */
     public void toggleSimulation() {
-        System.out.println("[SimulationController] toggleSimulation -> " + !isSimulating);
         isSimulating = !isSimulating;
         if (isSimulating) {
             gameLoop.start();
@@ -736,7 +711,6 @@ public abstract class SimulationController {
      * false otherwise.
      */
     protected boolean isWorldAtRest() {
-        System.out.println("[SimulationController] isWorldAtRest");
         Body body = simulationModel.getWorld().getBodyList();
         float wMeters = (float) simulationCanvas.getWidth() / PIXELS_PER_METER;
         float hMeters = (float) simulationCanvas.getHeight() / PIXELS_PER_METER;
@@ -744,7 +718,6 @@ public abstract class SimulationController {
             Vec2 pos = body.getPosition();
             boolean inView = pos.x >= 0 && pos.x <= wMeters && pos.y >= 0 && pos.y <= hMeters;
             if (inView && (body.getLinearVelocity().lengthSquared() > GameConfig.WORLD_REST_LINEAR_THRESHOLD || Math.abs(body.getAngularVelocity()) > GameConfig.WORLD_REST_ANGULAR_THRESHOLD)) {
-                System.out.println("[SimulationController] Body active: " + body);
                 return false;
             }
             body = body.getNext();
@@ -763,13 +736,11 @@ public abstract class SimulationController {
      * @return true if the object collides with a NoPlaceZone, false otherwise
      */
     protected boolean isInNoPlaceZone(double x, double y, float width, float height) {
-        System.out.println("[SimulationController] isInNoPlaceZone checks if object wants to enter NoPlaceZone at (" + x + "," + y + ")");
         Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
             if (PhysicsFactory.getItemType(body) == ItemType.NO_PLACE_ZONE) {
                 Vec2 worldPos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
                 if (checkStandardCollision(worldPos, body.getPosition(), width, height)) {
-                    System.out.println("[SimulationController] collision with NO_PLACE_ZONE");
                     return true;
                 }
             }
@@ -810,7 +781,6 @@ public abstract class SimulationController {
      * - Renders the reinitialized world.
      */
     public void resetSimulation() {
-        System.out.println("[SimulationController] resetSimulation");
         stopSimulation();
         initializeWorld();
 
@@ -833,7 +803,6 @@ public abstract class SimulationController {
      * The simulation state is updated to indicate that the simulation is no longer running.
      */
     protected void stopSimulation() {
-        System.out.println("[SimulationController] stopSimulation");
         isSimulating = false;
         if (gameLoop != null) gameLoop.stop();
     }
@@ -848,7 +817,6 @@ public abstract class SimulationController {
      * @param screenY The y-coordinate on the screen where the physics item is to be removed.
      */
     public void removePhysicsItem(double screenX, double screenY) {
-        System.out.println("[SimulationController] removePhysicsItem at (" + screenX + "," + screenY + ")");
         if (isSimulating) return;
         Vec2 worldPoint = new Vec2((float) screenX, (float) screenY);
         Body selectedBody = findBodyAtPoint(worldPoint);
@@ -868,7 +836,6 @@ public abstract class SimulationController {
      * @return the first body found at the given world point, or null if no body is found
      */
     protected Body findBodyAtPoint(Vec2 worldPoint) {
-        System.out.println("[SimulationController] findBodyAtPoint");
         for (Body body = simulationModel.getWorld().getBodyList(); body != null; body = body.getNext()) {
             if (body.getFixtureList().testPoint(worldPoint)) {
                 return body;
@@ -885,7 +852,6 @@ public abstract class SimulationController {
      *             determine the type, size, and position of the overlay.
      */
     protected void createBodyWithOverlay(Body body) {
-        System.out.println("[SimulationController] createBodyWithOverlay");
         ItemType type = PhysicsFactory.getItemType(body);
         List<Float> dims = PhysicsConfig.getItemSize(type);
         double w = dims.get(0), h = dims.get(1);
@@ -926,17 +892,13 @@ public abstract class SimulationController {
      */
 
     public void handleCanvasClick(MouseEvent e) {
-        System.out.println("[SimulationController] handleCanvasClick: " + e);
         if (isSimulating) return;
         if (e.getButton() == MouseButton.SECONDARY) {
             onRotate(e);
-            System.out.println("[SimulationController] Rotating on right-click");
         } else if (e.getButton() == MouseButton.PRIMARY && dragDropManager != null && dragDropManager.isDeletionMode()) {
             onDelete(e);
-            System.out.println("[SimulationController] Deleting on primary-click in deletion mode");
         } else if (e.getButton() == MouseButton.PRIMARY) {
             onPlace(e);
-            System.out.println("[SimulationController] Placing on primary-click");
         }
     }
 
@@ -947,7 +909,6 @@ public abstract class SimulationController {
      *          the x and y coordinates of the mouse pointer at the time of the event.
      */
     public void onDelete(MouseEvent e) {
-        System.out.println("[SimulationController] onDelete: " + e);
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
@@ -975,7 +936,6 @@ public abstract class SimulationController {
      *          the x and y coordinates of the cursor relative to the simulation canvas.
      */
     protected void onRotate(MouseEvent e) {
-        System.out.println("[SimulationController] onRotate: " + e);
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
@@ -1013,7 +973,6 @@ public abstract class SimulationController {
      * of the simulation button depending on whether the simulation is currently running.
      */
     void updateEditorButtons() {
-        System.out.println("[SimulationController] updateEditorButtons");
         view.updateEditorButtonsState(
                 undoRedoController.canUndo(),
                 undoRedoController.canRedo(),
