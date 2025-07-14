@@ -63,6 +63,22 @@ public class InventoryController {
     private ItemTypeCellFactory cellFactory;
 
     /**
+     * Listener interface for handling changes in the amount of a specific item type.
+     * This listener is triggered whenever the quantity of an item is updated within the inventory.
+     * It allows custom behavior to be defined in response to these changes.
+     */
+    private OnAmountChangedListener onAmountChangedListener;
+
+    /**
+     * Listener used to handle selection change events in the inventory controller.
+     * The implementation of this listener is triggered whenever the selection of an
+     * inventory item changes within the user interface.
+     * <p>
+     * This listener is invoked with the {@link ItemType} of the newly selected item.
+     */
+    private OnSelectionChangedListener selectionChangedListener;
+
+    /**
      * Constructs an InventoryController instance, initializing its view, editability state,
      * and setting up a drag and drop controller and cell factory for list management.
      *
@@ -211,17 +227,15 @@ public class InventoryController {
     }
 
 
+    /**
+     * An interface to define a callback method that is triggered when the amount of a specific
+     * item type changes.
+     */
     // Callback-Interface und Setter
     public interface OnAmountChangedListener {
         void onAmountChanged(ItemType type, int newAmount);
     }
 
-    /**
-     * Listener interface for handling changes in the amount of a specific item type.
-     * This listener is triggered whenever the quantity of an item is updated within the inventory.
-     * It allows custom behavior to be defined in response to these changes.
-     */
-    private OnAmountChangedListener onAmountChangedListener;
 
     /**
      * Sets a listener to be notified whenever the amount of an item changes.
@@ -258,18 +272,19 @@ public class InventoryController {
     }
 
 
+    /**
+     * The OnSelectionChangedListener interface provides a callback mechanism to notify
+     * when the selected item type in an inventory changes. This interface is typically
+     * used for scenarios where updates or actions need to be triggered in response
+     * to changes in the inventory selection by the user or programmatically.
+     * <p>
+     * Implementers of this interface should define behavior in the {@code onSelectionChanged}
+     * method, which is invoked whenever the currently selected item type is updated.
+     */
     public interface OnSelectionChangedListener {
         void onSelectionChanged(ItemType itemType);
     }
 
-    /**
-     * Listener used to handle selection change events in the inventory controller.
-     * The implementation of this listener is triggered whenever the selection of an
-     * inventory item changes within the user interface.
-     * <p>
-     * This listener is invoked with the {@link ItemType} of the newly selected item.
-     */
-    private OnSelectionChangedListener selectionChangedListener;
 
     /**
      * Sets a listener that will be notified when the selection in the inventory changes.
