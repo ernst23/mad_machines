@@ -26,7 +26,7 @@ import static org.mockito.Mockito.*;
 /**
  * Smoke tests to boost coverage: ensure key methods run without NPE.
  */
-class SimulationControllerSmokeTest {
+class SimulationControllerTest2 {
 
     private SimulationController ctrl;
     private SimulationView view;

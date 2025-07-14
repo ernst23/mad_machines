@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-class SandboxControllerExtraTest {
+class SandboxControllerTest2 {
 
     private SandboxController ctrl;
 
