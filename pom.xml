@@ -140,6 +140,13 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.6</version>
+                <configuration>
+                    <excludes>
+                        <!-- alles im view-Package und seinen Unterpaketen -->
+                        <exclude>mm/view/**</exclude>
+                        <exclude>mm/view/renderer/**</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <!-- a) Agent an Tests hängen -->
                     <execution>
