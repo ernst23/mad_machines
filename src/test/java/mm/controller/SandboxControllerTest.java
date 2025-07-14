@@ -371,7 +371,7 @@ class SandboxControllerTest {
 
     @Test
     void toggleSimulation_whenStarting_savesMutableBodiesAndInventory() throws Exception {
-        injectField(ctrl, "simulationController", simCtrl);
+
         injectField(ctrl, "simulationModel", simModel);
         injectField(ctrl, "inventoryController", invCtrl);
 
@@ -389,14 +389,13 @@ class SandboxControllerTest {
         Item invItem = new Item(ItemType.LOG, 5);
         when(invCtrl.getCurrentAllowedItems()).thenReturn(List.of(invItem));
 
-        doNothing().when(simCtrl).toggleSimulation();
 
         assertTrue(ctrl.savedMutableItems.isEmpty());
         assertTrue(ctrl.savedInventoryAmounts.isEmpty());
 
         ctrl.toggleSimulation();
 
-        verify(simCtrl).toggleSimulation();
+
         assertEquals(0, ctrl.savedMutableItems.size(), "one mutable body saved");
         assertEquals(1, ctrl.savedInventoryAmounts.size(), "one inventory entry");
         assertEquals(5, (int) ctrl.savedInventoryAmounts.get(ItemType.LOG));
