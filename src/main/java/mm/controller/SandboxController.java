@@ -132,8 +132,9 @@ public class SandboxController extends SimulationController implements OnAmountC
                 if (dragDropManager != null) {
                     dragDropManager.setDeletionMode(false);
                 }
-            } catch (Exception ex) {
-                view.showErrorMessage("Fehler beim Laden des Levels: " + ex.getMessage());
+            } catch (Exception e) {
+                e.printStackTrace();   // ① komplette Spur in die Konsole
+                throw e;               // ② Programm knallt absichtlich ab
             }
         });
     }

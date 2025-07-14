@@ -239,6 +239,7 @@ public class LevelController extends SimulationController {
     @Override
     public void setView(SimulationView view) {
         super.setView(view);
+        this.simulationCanvas = view.getSimulationCanvas();
     }
 
     /**
@@ -446,7 +447,8 @@ public class LevelController extends SimulationController {
 
             createLevelItems();
         } catch (Exception e) {
-            System.err.println("Fehler beim Laden des Levels: " + e.getMessage());
+            e.printStackTrace();   // ① komplette Spur in die Konsole
+            throw e;               // ② Programm knallt absichtlich ab
         }
 
         // ── NEU: Deletion-Mode ausschalten ──

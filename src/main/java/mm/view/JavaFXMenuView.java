@@ -19,6 +19,7 @@ import mm.model.LevelProgress;
 import mm.service.LevelService;
 import mm.service.PathService;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 
@@ -216,7 +217,11 @@ public class JavaFXMenuView {
             lockedLabel.setText("");
             pane.setOnMouseClicked(e -> {
                 System.out.println("Level geladen: " + levelName);
-                navigationService.showLevel(levelName);
+                try {
+                    navigationService.showLevel(levelName);
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                }
             });
         }
         return pane;

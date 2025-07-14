@@ -100,7 +100,7 @@ public class FXMLViewFactory {
      * @return the created scene for the specified level
      * @throws RuntimeException if the FXML file cannot be found, loading the level fails, or any unexpected error occurs
      */
-    public Scene createLevel(String levelName) {
+    public Scene createLevel(String levelName) throws IOException {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Level.fxml"));
             Parent root = loader.load();
@@ -116,10 +116,13 @@ public class FXMLViewFactory {
         } catch (FileNotFoundException e) {
             throw new RuntimeException("Level-Datei nicht gefunden: " + e.getMessage(), e);
         } catch (IOException e) {
-            throw new RuntimeException("Fehler beim Laden des Levels: " + e.getMessage(), e);
+            e.printStackTrace();   // ① komplette Spur in die Konsole
+            throw e;               // ② Programm knallt absichtlich ab
         } catch (Exception e) {
-            throw new RuntimeException("Unerwarteter Fehler beim Laden des Levels: " + e.getMessage(), e);
-        }
+            e.printStackTrace();   // ① komplette Spur in die Konsole
+            throw e;               // ② Programm knallt absichtlich ab
+            // }
 
+        }
     }
 }

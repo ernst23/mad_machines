@@ -1,3 +1,4 @@
+/*  JavaFXSandboxView.java  */
 package mm.view;
 
 import javafx.fxml.FXML;
@@ -19,106 +20,64 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * JavaFX-spezifische Implementierung der Sandbox-Ansicht.
- * Erweitert die JavaFXSimulationView und fügt Sandbox-spezifische UI-Elemente hinzu.
- */
-public class JavaFXSandboxView extends JavaFXSimulationView implements InventoryView {
-    /**
-     * Represents a button within the view that triggers the save action.
-     * This button allows users to save their progress or a specific configuration.
-     * It is typically associated with a dialog or handler that processes
-     * the saving functionality, such as saving levels or settings.
-     */
+public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
+
+    /* ---------- FXML-Controls ---------- */
     @FXML
     private Button saveButton;
-    /**
-     * A Button in the JavaFXSandboxView for loading levels or data.
-     * Represents a UI component associated with actions related to loading
-     * specific resources or configurations within the sandbox view.
-     * <p>
-     * This button is marked with the @FXML annotation, indicating that it is
-     * defined in the corresponding FXML file and is injected during scene
-     * initialization.
-     */
     @FXML
     private Button loadButton;
-    /**
-     * Represents a ListView component in the JavaFX interface, specifically used to display and interact
-     * with a list of {@link ItemType} objects within the sandbox view.
-     * <p>
-     * The list allows users to view and select different item types, which may include items
-     * such as planks, logs, balls, and other game objects defined by the {@link ItemType} enumeration.
-     * The exact behavior and customization of the list can be tailored through its parent class functionality.
-     */
-    @FXML
-    private ListView<ItemType> itemTypeList;
-    /**
-     * Represents the button for setting the target within the JavaFXSandboxView.
-     * This button is typically associated with actions that allow the user to
-     * specify or modify a target in the sandbox view.
-     * <p>
-     * The button is bound to the FXML file of the JavaFXSandboxView and initialized
-     * during the view's setup process.
-     */
     @FXML
     private Button setTargetButton;
 
+    @FXML
+    protected ListView<ItemType> itemTypeList;
 
-    /**
-     * The SandboxController responsible for managing the interactions, logic,
-     * and functionality related to the sandbox feature in the JavaFXSandboxView.
-     * It acts as a bridge between the UI and the underlying logic, handling
-     * user interactions and providing necessary functionality for the sandbox environment.
-     */
     private SandboxController sandboxController;
 
-    /**
-     * Initializes the JavaFX sandbox view by setting up the necessary controllers,
-     * injecting dependencies, configuring button actions, and calling the controller's initialization process.
-     * <p>
-     * This method performs the following steps:
-     * 1. Instantiates the SandboxController and links it to the view.
-     * 2. Injects the current view into the SandboxController as both the simulation and inventory view.
-     * 3. Configures button actions to trigger corresponding event handlers in the SandboxController:
-     * - Save button for handling level save operations.
-     * - Load button for initiating level loading functionality.
-     * - Target button for setting the target condition in the sandbox environment.
-     * 4. Initializes the SandboxController to complete the setup process.
-     */
+    /* ---------- Init ---------- */
     @FXML
     public void initialize() {
         sandboxController = new SandboxController();
 
-        // 1) Simulation-View injizieren
-        setController(sandboxController);
-        sandboxController.setView(this);
+        setController(sandboxController);          // Simulation-Teil
+        sandboxController.setView(this);           // Sandbox-eigene View
+        sandboxController.setInventoryView(this);  // Inventory-Teil
 
-        // 2) Inventory-View injizieren
-        sandboxController.setInventoryView(this);
-
-
-        // 4) Button-Handler
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
 
-        // 5) Controller initialisieren
         sandboxController.initialize();
     }
 
-
-    /**
-     * Sets the navigation service for the current view. If a sandbox controller
-     * is present, it delegates the navigation service injection to the sandbox controller.
-     *
-     * @param navigationService the NavigationService instance responsible for
-     *                          managing navigation between different views.
-     */
+    /* ---------- Navigation ---------- */
     public void setNavigationService(NavigationService navigationService) {
         if (sandboxController != null) {
             sandboxController.setNavigationService(navigationService);
         }
+    }
+
+    /* ---------- Canvas / Drag & Drop ---------- */
+    @Override
+    public void handleCanvasClick(MouseEvent e) {
+        if (sandboxController != null) sandboxController.handleCanvasClick(e);
+    }
+
+    @Override
+    public void handleDragOver(DragEvent event) {
+        if (sandboxController != null) sandboxController.handleDragOver(event);
+    }
+
+    @Override
+    public void handleDragDropped(DragEvent event) {
+        if (sandboxController != null) sandboxController.handleDragDropped(event);
+    }
+
+    /* ---------- Überschreibungen ---------- */
+    @Override
+    public void setAmountEditable(boolean editable) {
+        // Im Sandbox-Modus immer editierbar – ggf. an CellFactory weiterleiten
     }
 
     /**
@@ -345,77 +304,6 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         alert.showAndWait();
     }
 
-
-    /**
-     * Handles mouse click events on the canvas. Delegates the event handling
-     * to the sandbox controller if it is not null.
-     *
-     * @param e the MouseEvent representing the mouse click, containing
-     *          information about the button pressed and the location of the click
-     */
-    @Override
-    public void handleCanvasClick(MouseEvent e) {
-        if (sandboxController != null) {
-            sandboxController.handleCanvasClick(e);
-        }
-    }
-
-    /**
-     * Handles the drag-over event for the sandbox view. This method delegates
-     * the handling of the drag-over event to the sandbox controller if it is
-     * initialized. The drag-over event determines whether a drag-and-drop
-     * operation is allowed to proceed over a specific target area in the sandbox
-     * view.
-     *
-     * @param event The DragEvent containing details about the drag action,
-     *              such as the cursor position and the data being transferred.
-     */
-    @Override
-    public void handleDragOver(DragEvent event) {
-        if (sandboxController != null) {
-            sandboxController.handleDragOver(event);
-        }
-    }
-
-    /**
-     * Handles the drag-and-drop event when an item is dropped within the view.
-     * If the sandbox controller is available, the event is delegated to the controller
-     * for further processing of the drop action.
-     *
-     * @param event the DragEvent triggered upon completing the drag-and-drop operation,
-     *              containing details about the drop target and the transfer data.
-     */
-    @Override
-    public void handleDragDropped(DragEvent event) {
-        if (sandboxController != null) {
-            sandboxController.handleDragDropped(event);
-        }
-    }
-
-    /**
-     * Updates the amount of a specific item type in the inventory and refreshes the display to reflect the change.
-     *
-     * @param itemType the type of the item whose amount is to be updated
-     * @param amount   the new amount to set for the specified item type
-     */
-    @Override
-    public void updateItemAmount(ItemType itemType, int amount) {
-        // Aktualisiere die Anzeige für das Item im itemTypeList
-        itemTypeList.refresh();
-    }
-
-    /**
-     * Sets the editable state for the amount in the sandbox view. In sandbox mode,
-     * the amount is always editable, regardless of the provided parameter value.
-     *
-     * @param editable a boolean indicating whether the amount should be editable or not
-     */
-    @Override
-    public void setAmountEditable(boolean editable) {
-        // Im Sandbox-Modus immer editierbar
-        // Hier könnten wir eine Flag setzen, die bei der Cell-Factory verwendet wird
-    }
-
     /**
      * Clears all items from the itemTypeList in the sandbox view.
      * <p>
@@ -481,7 +369,7 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
      *                 instance to be notified of selection changes, or {@code null}
      *                 if no notification is required
      */
-    @Override
+
     public void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener) {
         itemTypeList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, newValue) -> {
@@ -492,9 +380,9 @@ public class JavaFXSandboxView extends JavaFXSimulationView implements Inventory
         );
     }
 
-    @Override
+
     public void initializeAllowedItemsList(List<Item> items) {
-        
+
     }
 
     /**

@@ -6,6 +6,8 @@ import javafx.stage.Stage;
 import mm.model.Level;
 import mm.service.LevelService;
 
+import java.io.IOException;
+
 /**
  * The NavigationService class is responsible for managing the navigation
  * between different scenes within the application. It uses a primary stage
@@ -87,7 +89,7 @@ public class NavigationService {
      * @param levelName the name of the level to be displayed. This is used to load the appropriate
      *                  level resources and initialize the scene for the specified level.
      */
-    public void showLevel(String levelName) {
+    public void showLevel(String levelName) throws IOException {
         LevelService levelService = new LevelService();
         assert primaryStage != null;
 
@@ -97,10 +99,8 @@ public class NavigationService {
         try {
             level = levelService.loadLevel(levelName);
         } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR,
-                    "Fehler beim Laden des Levels „" + levelName + "“:\n" + e.getMessage())
-                    .showAndWait();
-            return;
+            e.printStackTrace();   // ① komplette Spur in die Konsole
+            throw e;
         }
         if (level == null) {
             new Alert(Alert.AlertType.ERROR,
