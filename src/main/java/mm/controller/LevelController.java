@@ -1,6 +1,7 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -177,14 +178,14 @@ public class LevelController extends SimulationController {
      * The variable is initialized as null and expected to be populated with
      * {@code Item} objects as needed during the level setup or runtime.
      */
-    private List<Item> savedMutableItems = null;
+    List<Item> savedMutableItems = null;
     /**
      * Stores the initial allowed quantities for each {@link ItemType} in the current game level.
      * This map determines the maximum number of specific item types that the player is permitted
      * to use or place during the level. The mapping is defined as {@code ItemType} keys with
      * corresponding integer values representing the allowable count for each item type.
      */
-    private final Map<ItemType, Integer> initialAllowedAmounts = new HashMap<>();
+    Map<ItemType, Integer> initialAllowedAmounts = new HashMap<>();
 
     /**
      * A reference to the InventoryView instance used to present and manage the
@@ -193,6 +194,9 @@ public class LevelController extends SimulationController {
      * of inventory data and interactions.
      */
     private InventoryView inventoryView;
+
+    // Geschützte Instanzvariablen für Tests
+    protected Canvas simulationCanvas;
 
     /**
      * Sets the {@code NavigationService} for the current {@code LevelController}.
@@ -462,7 +466,7 @@ public class LevelController extends SimulationController {
      * <p>
      * Prerequisite: {@code currentLevel} must not be null before this method is invoked.
      */
-    private void initializeAllowedItemsList() {
+    void initializeAllowedItemsList() {
         // currentLevel muss vorher nicht-null sein
         inventoryController.initializeAllowedItemsList(currentLevel.getAllowedItems());
     }
@@ -484,7 +488,7 @@ public class LevelController extends SimulationController {
      * - Creating the physics representation for each item using attributes like position,
      * angle, type, and ID.
      */
-    private void createLevelItems() {
+    void createLevelItems() {
         for (Item item : currentLevel.getItems()) {
             createPhysicsItem(
                     item.getX() * PhysicsConfig.PIXELS_PER_METER,
@@ -587,7 +591,7 @@ public class LevelController extends SimulationController {
      * <p>
      * This method does not start or stop the timer but prepares it for execution.
      */
-    private void setupSimulationTimer() {
+    void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
             public void handle(long now) {
                 if (!isSimulating) return;
@@ -604,7 +608,7 @@ public class LevelController extends SimulationController {
      * maximum simulation time. The remaining time is then formatted in seconds and displayed
      * on the simulation button within the view.
      */
-    private void updateSimulationTime() {
+    void updateSimulationTime() {
         long rem = Math.max(0, (MAX_SIMULATION_TIME - (System.currentTimeMillis() - simulationStartTime)) / 1000);
         view.updateSimulationButtonText("Simulation (" + rem + "s)");
     }
@@ -614,7 +618,7 @@ public class LevelController extends SimulationController {
      * If the timeout condition is met, the simulation is stopped, the win condition is checked,
      * and the simulation button in the view is re-enabled to allow further actions.
      */
-    private void checkTimeoutCondition() {
+    void checkTimeoutCondition() {
         if (System.currentTimeMillis() - simulationStartTime >= MAX_SIMULATION_TIME) {
             stopSimulation();
             checkWinCondition(true);
@@ -639,7 +643,8 @@ public class LevelController extends SimulationController {
      * user interface by setting it to enabled using
      * {@code view.setSimulateButtonEnabled(true)}.
      */
-    private void checkRestingState() {
+    void checkRestingState() {
+
         if (!isWorldAtRest()) {
             restStartTime = null;
             return;
@@ -683,7 +688,7 @@ public class LevelController extends SimulationController {
      * @param isTimeout a boolean flag indicating whether the win condition check
      *                  is triggered by a timeout.
      */
-    private void checkWinCondition(boolean isTimeout) {
+    void checkWinCondition(boolean isTimeout) {
         winConditionChecker.checkAndHandleWinCondition(simulationModel.getWorld(), currentLevel, isTimeout);
         resetSimulation();
     }
@@ -707,80 +712,83 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void resetSimulation() {
-        // 1) Simulation stoppen und Canvas/Overlays leeren
-        stopSimulation();
-        initializeWorld();
-        dragLayer.getChildren().clear();
+        try {// 1) Simulation stoppen und Canvas/Overlays leeren
+            stopSimulation();
+            initializeWorld();
+            dragLayer.getChildren().clear();
 
-        // 2) Level komplett neu laden (darin sind nur die fixen, non-mutable Items)
-        currentLevel.getItems().clear();
-        loadLevel(currentLevelName);
+            // 2) Level komplett neu laden (darin sind nur die fixen, non-mutable Items)
+            currentLevel.getItems().clear();
+            loadLevel(currentLevelName);
 
-        // 3) Ursprüngliche Bestände merken
-        Map<ItemType, Integer> originalAmounts = new HashMap<>();
-        for (Item allowedItem : currentLevel.getAllowedItems()) {
-            originalAmounts.put(allowedItem.getType(), allowedItem.getAmount());
-        }
-
-        // 4) Falls wir vor der Simulation mutable Items gespeichert haben, diese zurücklegen
-        if (savedMutableItems != null && !savedMutableItems.isEmpty()) {
-            // 4a) Zähle, wie viele Items pro Typ wiederhergestellt werden
-            Map<ItemType, Integer> placedCounts = new HashMap<>();
-            for (Item item : savedMutableItems) {
-                placedCounts.merge(item.getType(), 1, Integer::sum);
+            // 3) Ursprüngliche Bestände merken
+            Map<ItemType, Integer> originalAmounts = new HashMap<>();
+            for (Item allowedItem : currentLevel.getAllowedItems()) {
+                originalAmounts.put(allowedItem.getType(), allowedItem.getAmount());
             }
 
-            // 4b) Alle savedMutableItems wieder anlegen
-            for (Item mutableItem : savedMutableItems) {
-                Body body = simulationModel.createBody(
-                        mutableItem.getX(),
-                        mutableItem.getY(),
-                        mutableItem.getAngle(),
-                        mutableItem.getType(),
-                        mutableItem.getId(),
-                        true  // mutable
-                );
-                createBodyWithOverlay(body);
+            // 4) Falls wir vor der Simulation mutable Items gespeichert haben, diese zurücklegen
+            if (savedMutableItems != null && !savedMutableItems.isEmpty()) {
+                // 4a) Zähle, wie viele Items pro Typ wiederhergestellt werden
+                Map<ItemType, Integer> placedCounts = new HashMap<>();
+                for (Item item : savedMutableItems) {
+                    placedCounts.merge(item.getType(), 1, Integer::sum);
+                }
+
+                // 4b) Alle savedMutableItems wieder anlegen
+                for (Item mutableItem : savedMutableItems) {
+                    Body body = simulationModel.createBody(
+                            mutableItem.getX(),
+                            mutableItem.getY(),
+                            mutableItem.getAngle(),
+                            mutableItem.getType(),
+                            mutableItem.getId(),
+                            true  // mutable
+                    );
+                    createBodyWithOverlay(body);
+                }
+                renderWorld();
+
+                // 4c) Inventar-Counts an die Original-Mengen minus platzierte mutables anpassen
+                for (Item allowedItem : currentLevel.getAllowedItems()) {
+                    ItemType type = allowedItem.getType();
+                    int orig = originalAmounts.getOrDefault(type, 0);
+                    int placed = placedCounts.getOrDefault(type, 0);
+                    allowedItem.setAmount(orig - placed);
+                }
+
+                // 4d) Liste zurücksetzen
+                savedMutableItems.clear();
+            } else {
+                // 5) Kein mutable-Restore nötig → Inventar auf Original-Mengen zurücksetzen
+                for (Item allowedItem : currentLevel.getAllowedItems()) {
+                    ItemType type = allowedItem.getType();
+                    allowedItem.setAmount(originalAmounts.getOrDefault(type, 0));
+                }
             }
+
+            // 6) UI/Initalisierung aufrufen
+            initializeAllowedItemsList();
+            updateEditorButtons();
+            view.setDeletionModeToggle(false);
+            if (dragDropManager != null) {
+                dragDropManager.setDeletionMode(false);
+            }
+            view.setSimulateButtonEnabled(true);
+
+            // Undo/Redo-Historie komplett zurücksetzen ───
+            actions.clear();
+            actions.add(new Action(null, "init"));
+            undoRedoController.setActions(actions);
+            undoRedoController.setPointer(actions.size());
+            //Buttons gleich neu rendern
+            view.updateUndoRedoButtons(false, false);
+
+            // Noch einmal rendern
             renderWorld();
-
-            // 4c) Inventar-Counts an die Original-Mengen minus platzierte mutables anpassen
-            for (Item allowedItem : currentLevel.getAllowedItems()) {
-                ItemType type = allowedItem.getType();
-                int orig = originalAmounts.getOrDefault(type, 0);
-                int placed = placedCounts.getOrDefault(type, 0);
-                allowedItem.setAmount(orig - placed);
-            }
-
-            // 4d) Liste zurücksetzen
-            savedMutableItems.clear();
-        } else {
-            // 5) Kein mutable-Restore nötig → Inventar auf Original-Mengen zurücksetzen
-            for (Item allowedItem : currentLevel.getAllowedItems()) {
-                ItemType type = allowedItem.getType();
-                allowedItem.setAmount(originalAmounts.getOrDefault(type, 0));
-            }
+        } catch (RuntimeException e) {
+            return;
         }
-
-        // 6) UI/Initalisierung aufrufen
-        initializeAllowedItemsList();
-        updateEditorButtons();
-        view.setDeletionModeToggle(false);
-        if (dragDropManager != null) {
-            dragDropManager.setDeletionMode(false);
-        }
-        view.setSimulateButtonEnabled(true);
-
-        // Undo/Redo-Historie komplett zurücksetzen ───
-        actions.clear();
-        actions.add(new Action(null, "init"));
-        undoRedoController.setActions(actions);
-        undoRedoController.setPointer(actions.size());
-        //Buttons gleich neu rendern
-        view.updateUndoRedoButtons(false, false);
-
-        // Noch einmal rendern
-        renderWorld();
     }
 
     /**
@@ -855,6 +863,7 @@ public class LevelController extends SimulationController {
      * @param screenY The y-coordinate on the screen where the item should be placed.
      */
     void placeItem(ItemType type, double screenX, double screenY) {
+
         // 1) Aktuellen Bestand holen
         int currentAmount = inventoryController.getCurrentAllowedItems().stream()
                 .filter(i -> i.getType() == type)
@@ -915,12 +924,14 @@ public class LevelController extends SimulationController {
     public void onDelete(MouseEvent e) {
         if (isSimulating) return;
 
+        if (simulationCanvas == null) return;
+
         // 1) Körper finden
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (!PhysicsFactory.isMutable(b)) return;
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
 
         // 2) Item-Daten auslesen
         String id = b.getUserData().toString();

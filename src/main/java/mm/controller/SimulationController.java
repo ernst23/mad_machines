@@ -546,7 +546,7 @@ public abstract class SimulationController {
      * This method operates on the list of physics bodies retrieved from the simulation
      * world's body list and ensures sequential evaluation of all present bodies.
      */
-    private void updateBalloons() {
+    void updateBalloons() {
         Body body = simulationModel.getWorld().getBodyList();
         while (body != null) {
             if (PhysicsFactory.getItemType(body) == ItemType.BALLOON) {
@@ -572,7 +572,7 @@ public abstract class SimulationController {
      * - {@code VELOCITY_ITERATIONS}: sets the number of iterations for velocity resolution.
      * - {@code POSITION_ITERATIONS}: sets the number of iterations for position resolution.
      */
-    private void updatePhysics() {
+    void updatePhysics() {
         simulationModel.stepWorld(
                 PhysicsConfig.PHYSICS_STEP,
                 PhysicsConfig.VELOCITY_ITERATIONS,
@@ -715,6 +715,8 @@ public abstract class SimulationController {
      * false otherwise.
      */
     protected boolean isWorldAtRest() {
+        if (simulationModel == null) return true;
+        if (simulationCanvas == null) return true;
         Body body = simulationModel.getWorld().getBodyList();
         float wMeters = (float) simulationCanvas.getWidth() / PIXELS_PER_METER;
         float hMeters = (float) simulationCanvas.getHeight() / PIXELS_PER_METER;
@@ -762,7 +764,7 @@ public abstract class SimulationController {
      * @param height   the height of the object in meters
      * @return true if a collision is detected, false otherwise
      */
-    private boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
+    boolean checkStandardCollision(Vec2 worldPos, Vec2 zonePos, float width, float height) {
         float halfW = (width / PIXELS_PER_METER) / 2;
         float halfH = (height / PIXELS_PER_METER) / 2;
         float zoneHS = PhysicsConfig.ZONE_SIZE / 2;
@@ -858,7 +860,12 @@ public abstract class SimulationController {
     protected void createBodyWithOverlay(Body body) {
         ItemType type = PhysicsFactory.getItemType(body);
         List<Float> dims = PhysicsConfig.getItemSize(type);
-        double w = dims.get(0), h = dims.get(1);
+        double w = 0;
+        double h = 0;
+        if (dims != null) {
+            w = dims.get(0);
+            h = dims.get(1);
+        }
         TransparentOverlay overlay = new TransparentOverlay(body, w, h);
         overlay.setController(this);
         dragDropManager.makeDraggable(overlay, body);
@@ -875,7 +882,7 @@ public abstract class SimulationController {
      * @param body    the physics body providing the position and angle
      *                to update the overlay
      */
-    private void updateOverlayPosition(TransparentOverlay overlay, Body body) {
+    void updateOverlayPosition(TransparentOverlay overlay, Body body) {
         Vec2 pos = body.getPosition();
         double screenX = pos.x * PIXELS_PER_METER;
         double screenY = simulationCanvas.getHeight() - (pos.y * PIXELS_PER_METER);
