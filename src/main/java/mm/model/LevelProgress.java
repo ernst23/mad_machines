@@ -43,7 +43,6 @@ public class LevelProgress {
      * direkt unter dem höchsten freigeschalteten Level liegt.
      *
      * @param currentLevel Das gerade gewonnene Level
-     * @return true wenn ein neues Level freigeschaltet wurde, false wenn nicht
      */
     public boolean unlockNextLevel(int currentLevel) {
         System.out.println("DEBUG: Versuche Level freizuschalten - Aktuelles Level: " + currentLevel +
@@ -90,4 +89,5 @@ public class LevelProgress {
     public int getHighestUnlockedLevel() {
         return highestUnlockedLevel;
     }
+
 }

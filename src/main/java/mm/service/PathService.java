@@ -54,4 +54,14 @@ public class PathService {
     public String getAssetPath(String assetName) {
         return String.format("/assets/TexturePack%d/%s", currentTexturePackNumber, assetName);
     }
+
+    /**
+     * Resets the current texture pack number to its initial default value.
+     * This method restores the state of the `currentTexturePackNumber` field to `1`.
+     * It is useful for reinitializing the texture pack settings to their default configuration.
+     */
+    public void reset() {
+        currentTexturePackNumber = 1; // Initialwert zurücksetzen
+    }
+
 }

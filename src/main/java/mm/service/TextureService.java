@@ -13,13 +13,14 @@ import java.io.InputStream;
  */
 public class TextureService {
     /**
-     * Retrieves an image associated with the specified item type. The method attempts
-     * to load the image from the current texture pack using the item's type name
-     * concatenated with the `.png` file extension. If the image is not found,
-     * this method returns null.
+     * Attempts to retrieve an image corresponding to a given item type. The method constructs
+     * the file path for the item's image based on the current texture pack, retrieves the file
+     * as a stream, and loads it as an Image object. If the image file is not found, the method
+     * returns null.
      *
      * @param itemType the type of the item for which the image is to be retrieved
-     * @return the Image object if successfully loaded; otherwise, returns null
+     * @return the Image object if the image file is successfully loaded;
+     *         null if the image file is not found or cannot be loaded
      */
     public static Image getImageOrNull(ItemType itemType) {
         // Hole die Bild-Dateiname (z.B. "TENNIS_BALL.png")
@@ -39,8 +40,6 @@ public class TextureService {
         }
     }
 
-    // Neue Methode – Hintergründe (z.B. "LevelBackground.png")
-    // TO-DO Eventuell Startscreen und Levelübersicht auch über diese Methode laufen lassen
 
     /**
      * Attempts to retrieve an image from the specified file name. The method constructs the

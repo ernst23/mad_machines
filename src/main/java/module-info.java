@@ -16,6 +16,7 @@ module mm {
     requires com.fasterxml.jackson.databind;
     requires com.fasterxml.jackson.annotation;
     requires java.desktop;
+    requires java.logging;
 
     // Exports
     exports mm.app;

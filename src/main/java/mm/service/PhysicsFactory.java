@@ -410,7 +410,6 @@ public class PhysicsFactory {
      * @param y      the y
      * @param width  the width
      * @param height the height
-     * @return the body
      */
     public Body createGround(float x, float y, float width, float height) {
         BodyDef bodyDef = new BodyDef();
@@ -423,7 +422,6 @@ public class PhysicsFactory {
         shape.setAsBox(width / 2, height / 2);
 
         ground.createFixture(shape, 0.0f);
-
         return ground;
     }
 
