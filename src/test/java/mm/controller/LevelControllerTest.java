@@ -62,6 +62,68 @@ class LevelControllerTest {
     private Canvas canvas;
     private Pane dragLayer;
 
+    /* ════════════════════════════════════════════════════════════════ *
+     *  Helfer für alle handleObjectDrop-Tests                          *
+     * ════════════════════════════════════════════════════════════════ */
+
+    /**
+     * Canvas + Standard-Stubs, optional No-Place-Zone-Stub.
+     */
+    private void prepareObjectDropEnv(boolean inNoPlaceZone) throws Exception {
+        inject(ctrl, "simulationCanvas", new Canvas(200, 200));
+        doReturn(inNoPlaceZone).when(ctrl)
+                .isInNoPlaceZone(anyDouble(), anyDouble(), anyFloat(), anyFloat());
+        doNothing().when(ctrl).renderWorld();
+    }
+
+    /**
+     * Einfachen Body bauen.
+     */
+    private Body newBody(String id, float x, float y, float angle) {
+        Body b = mock(Body.class);
+        when(b.getUserData()).thenReturn(id);
+        when(b.getPosition()).thenReturn(new Vec2(x, y));
+        when(b.getAngle()).thenReturn(angle);
+        return b;
+    }
+
+    /**
+     * Passenden Overlay-Mock erzeugen.
+     */
+    private TransparentOverlay overlayFor(Body body) {
+        TransparentOverlay ov = mock(TransparentOverlay.class);
+        when(ov.getBody()).thenReturn(body);
+        return ov;
+    }
+
+    /**
+     * DragEvent an gewünschter Bildschirm-Koordinate.
+     */
+    private DragEvent dragEventAt(double x, double y) {
+        DragEvent ev = mock(DragEvent.class);
+        when(ev.getX()).thenReturn(x);
+        when(ev.getY()).thenReturn(y);
+        return ev;
+    }
+
+    /**
+     * PhysicsFactory & -Config simultan mocken.
+     */
+    private AutoCloseable stubPhysics(ItemType type, Body body) {
+        MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class);
+        MockedStatic<PhysicsConfig> pc = Mockito.mockStatic(PhysicsConfig.class);
+
+        pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(type);
+        pc.when(() -> PhysicsConfig.getItemSize(type)).thenReturn(List.of(1f, 1f));
+
+        // ein gemeinsames Closeable, damit wir im Test nur ein try-with-resources brauchen
+        return () -> {
+            pf.close();
+            pc.close();
+        };
+    }
+
+
     // ─────────────────────────────────────────────── setup ───────────────────────────────────────────────
     @BeforeEach
     void setUp() throws Exception {
@@ -454,29 +516,14 @@ class LevelControllerTest {
      */
     @Test
     void handleObjectDrop_ignoredWhileSimulationRuns() throws Exception {
-        // Canvas, damit world-Koordinaten berechnet werden können
-        inject(ctrl, "simulationCanvas", new Canvas(200, 200));
-        inject(ctrl, "isSimulating", true);                 // Simulation aktiv
-        doNothing().when(ctrl).renderWorld();               // NPE-Schutz
+        inject(ctrl, "isSimulating", true);   // Sim läuft
+        prepareObjectDropEnv(false);
 
-        Body body = mock(Body.class);
-        when(body.getPosition()).thenReturn(new Vec2(1, 1));
-        when(body.getAngle()).thenReturn(0f);
-        when(body.getUserData()).thenReturn("id");
+        Body body = newBody("id", 1, 1, 0);
+        TransparentOverlay overlay = overlayFor(body);
+        DragEvent ev = dragEventAt(100, 120);
 
-        TransparentOverlay overlay = mock(TransparentOverlay.class);
-        when(overlay.getBody()).thenReturn(body);
-
-        DragEvent ev = mock(DragEvent.class);
-        when(ev.getX()).thenReturn(100.0);
-        when(ev.getY()).thenReturn(120.0);
-
-        try (MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class);
-             MockedStatic<PhysicsConfig> pc = Mockito.mockStatic(PhysicsConfig.class)) {
-
-            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
-            pc.when(() -> PhysicsConfig.getItemSize(ItemType.BOX)).thenReturn(List.of(1f, 1f));
-
+        try (AutoCloseable ignored = stubPhysics(ItemType.BOX, body)) {
             ctrl.handleObjectDrop(overlay, ev);
         }
 
@@ -484,33 +531,19 @@ class LevelControllerTest {
         verify(ev, never()).setDropCompleted(true);
     }
 
+
     /**
      * Drop wird durch die No-Place-Zone verhindert.
      */
     @Test
     void handleObjectDrop_preventedByNoPlaceZone() throws Exception {
-        inject(ctrl, "simulationCanvas", new Canvas(200, 200));
-        doReturn(true).when(ctrl)
-                .isInNoPlaceZone(anyDouble(), anyDouble(), anyFloat(), anyFloat());
-        doNothing().when(ctrl).renderWorld();
+        prepareObjectDropEnv(true);           // „No-Place-Zone“
 
-        Body body = mock(Body.class);
-        when(body.getPosition()).thenReturn(new Vec2(1, 1));
-        when(body.getAngle()).thenReturn(0f);
-        when(body.getUserData()).thenReturn("id");
-        TransparentOverlay overlay = mock(TransparentOverlay.class);
-        when(overlay.getBody()).thenReturn(body);
+        Body body = newBody("id", 1, 1, 0);
+        TransparentOverlay overlay = overlayFor(body);
+        DragEvent ev = dragEventAt(80, 90);
 
-        DragEvent ev = mock(DragEvent.class);
-        when(ev.getX()).thenReturn(80.0);
-        when(ev.getY()).thenReturn(90.0);
-
-        try (MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class);
-             MockedStatic<PhysicsConfig> pc = Mockito.mockStatic(PhysicsConfig.class)) {
-
-            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
-            pc.when(() -> PhysicsConfig.getItemSize(ItemType.BOX)).thenReturn(List.of(1f, 1f));
-
+        try (AutoCloseable ignored = stubPhysics(ItemType.BOX, body)) {
             ctrl.handleObjectDrop(overlay, ev);
         }
 
@@ -523,31 +556,16 @@ class LevelControllerTest {
      */
     @Test
     void handleObjectDrop_preventedWhenSpaceOccupied() throws Exception {
-        inject(ctrl, "simulationCanvas", new Canvas(200, 200));
-        doReturn(false).when(ctrl)
-                .isInNoPlaceZone(anyDouble(), anyDouble(), anyFloat(), anyFloat());
-        doNothing().when(ctrl).renderWorld();
+        prepareObjectDropEnv(false);
 
-        Body body = mock(Body.class);
-        when(body.getPosition()).thenReturn(new Vec2(1, 1));
-        when(body.getAngle()).thenReturn(0f);
-        when(body.getUserData()).thenReturn("id");
-        TransparentOverlay overlay = mock(TransparentOverlay.class);
-        when(overlay.getBody()).thenReturn(body);
-
-        DragEvent ev = mock(DragEvent.class);
-        when(ev.getX()).thenReturn(60.0);
-        when(ev.getY()).thenReturn(70.0);
+        Body body = newBody("id", 1, 1, 0);
+        TransparentOverlay overlay = overlayFor(body);
+        DragEvent ev = dragEventAt(60, 70);
 
         when(simModel.isSpaceUsedByOtherObject(anyFloat(), anyFloat(),
                 eq(ItemType.BOX), eq(body))).thenReturn(true);
 
-        try (MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class);
-             MockedStatic<PhysicsConfig> pc = Mockito.mockStatic(PhysicsConfig.class)) {
-
-            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
-            pc.when(() -> PhysicsConfig.getItemSize(ItemType.BOX)).thenReturn(List.of(1f, 1f));
-
+        try (AutoCloseable ignored = stubPhysics(ItemType.BOX, body)) {
             ctrl.handleObjectDrop(overlay, ev);
         }
 
@@ -561,35 +579,19 @@ class LevelControllerTest {
      */
     @Test
     void handleObjectDrop_successfulMoveAddsUndoAndRenders() throws Exception {
-        inject(ctrl, "simulationCanvas", new Canvas(200, 200));
-        doReturn(false).when(ctrl)
-                .isInNoPlaceZone(anyDouble(), anyDouble(), anyFloat(), anyFloat());
-        doNothing().when(ctrl).renderWorld();
+        prepareObjectDropEnv(false);
 
-        Body body = mock(Body.class);
-        when(body.getPosition()).thenReturn(new Vec2(2, 2));
-        when(body.getAngle()).thenReturn(0f);
-        when(body.getUserData()).thenReturn("id");
-        TransparentOverlay overlay = mock(TransparentOverlay.class);
-        when(overlay.getBody()).thenReturn(body);
-
-        DragEvent ev = mock(DragEvent.class);
-        when(ev.getX()).thenReturn(150.0);
-        when(ev.getY()).thenReturn(50.0);
+        Body body = newBody("id", 2, 2, 0);
+        TransparentOverlay overlay = overlayFor(body);
+        DragEvent ev = dragEventAt(150, 50);
 
         when(simModel.isSpaceUsedByOtherObject(anyFloat(), anyFloat(),
                 eq(ItemType.BOX), eq(body))).thenReturn(false);
 
-        try (MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class);
-             MockedStatic<PhysicsConfig> pc = Mockito.mockStatic(PhysicsConfig.class)) {
-
-            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
-            pc.when(() -> PhysicsConfig.getItemSize(ItemType.BOX)).thenReturn(List.of(1f, 1f));
-
+        try (AutoCloseable ignored = stubPhysics(ItemType.BOX, body)) {
             ctrl.handleObjectDrop(overlay, ev);
         }
 
-        //verify(simModel).moveBody(eq(body), anyFloat(), anyFloat(), anyFloat());
         verify(undoCtrl).addAction(argThat(a -> "move".equals(a.getActionType())));
         verify(ev).setDropCompleted(true);
         verify(ctrl).renderWorld();
