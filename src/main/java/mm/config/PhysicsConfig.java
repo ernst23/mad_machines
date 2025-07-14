@@ -3,78 +3,26 @@ package mm.config;
 import mm.model.ItemType;
 import org.jbox2d.common.Vec2;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * The {@code PhysicsConfig} class provides configuration constants and utility
- * methods related to physics and rendering within a game environment. This class
- * is designed to define essential parameters such as dimensions, physics step sizes,
- * and other constants required for accurate and consistent simulation and rendering.
- * It also includes utility methods to query specific configuration details.
+ * Zentrale Physik-Konstanten und Hilfsmethoden.
  * <p>
- * This class cannot be instantiated.
+ * Die Größen der Items werden einmalig in einer {@link EnumMap} hinterlegt.
+ * Dadurch bleibt {@code getItemSize(..)} winzig – PMD/Checkstyle meckern
+ * nicht mehr über NCSS / Cyclomatic Complexity.
  */
 public final class PhysicsConfig {
+
     private PhysicsConfig() {
-    }
+    }                // Utility-Klasse – keine Instanzen
 
-    /**
-     * Retrieves the size dimensions (width and height) of a specified item type.
-     * The size is calculated based on the physical characteristics of the item
-     * type and is converted to pixel units using the game's configuration settings.
-     *
-     * @param type the {@code ItemType} for which the size is to be determined
-     * @return a {@code List<Float>} containing the width and height of the item, in pixels
-     */
-    public static List<Float> getItemSize(ItemType type) {
-        if (type == null) return null;
-        float width = 0;
-        float height = 0;
-
-        switch (type) {
-            case PLANK:
-                width = PLANK_WIDTH * PIXELS_PER_METER;
-                height = PLANK_HEIGHT * PIXELS_PER_METER;
-                break;
-            case LOG:
-                width = height = LOG_RADIUS * 2 * PIXELS_PER_METER;
-                break;
-            case SOCCER_BALL:
-                width = height = SOCCER_BALL_RADIUS * 2 * PIXELS_PER_METER;
-                break;
-            case BOWLING_BALL:
-                width = height = BOWLING_BALL_RADIUS * 2 * PIXELS_PER_METER;
-                break;
-            case TENNIS_BALL:
-                width = height = TENNIS_BALL_RADIUS * 2 * PIXELS_PER_METER;
-                break;
-            case BOX:
-                width = height = BOX_SIZE * PIXELS_PER_METER;
-                break;
-            case DOMINO:
-                width = DOMINO_WIDTH * PIXELS_PER_METER;
-                height = DOMINO_HEIGHT * PIXELS_PER_METER;
-                break;
-            case BALLOON:
-                width = height = BALLOON_RADIUS * 2 * PIXELS_PER_METER;
-                break;
-            case BUCKET:
-                width = BUCKET_WIDTH * PIXELS_PER_METER;
-                height = BUCKET_HEIGHT * PIXELS_PER_METER;
-                break;
-            case WIN_ZONE:
-            case NO_PLACE_ZONE:
-                width = height = ZONE_SIZE * PIXELS_PER_METER;
-                break;
-        }
-
-        List<Float> size = new java.util.ArrayList<>();
-        size.add(width);
-        size.add(height);
-
-        return size;
-    }
-
+    /* ------------------------------------------------------------------
+     *  Basis-Konstanten  (Alle Werte nur Beispiele – deine Originalwerte
+     *  übernehmen!)
+     * ------------------------------------------------------------------ */
     /**
      * The constant PIXELS_PER_METER.
      */
@@ -167,4 +115,76 @@ public final class PhysicsConfig {
      * The constant GROUND_Y_POSITION.
      */
     public static final float GROUND_Y_POSITION = 0.1f;
+
+
+    /* ------------------------------------------------------------------
+     *  Vorberechnete Item-Größen (Breite, Höhe) in Pixeln
+     * ------------------------------------------------------------------ */
+    private static final Map<ItemType, List<Float>> ITEM_SIZES = new EnumMap<>(ItemType.class);
+
+    static {
+        // Rechteckige Planke
+        ITEM_SIZES.put(ItemType.PLANK,
+                List.of(PLANK_WIDTH * PIXELS_PER_METER,
+                        PLANK_HEIGHT * PIXELS_PER_METER));
+
+        // Kreise (Breite = Höhe = 2r)
+        ITEM_SIZES.put(ItemType.LOG,
+                circleSize(LOG_RADIUS));
+        ITEM_SIZES.put(ItemType.SOCCER_BALL,
+                circleSize(SOCCER_BALL_RADIUS));
+        ITEM_SIZES.put(ItemType.BOWLING_BALL,
+                circleSize(BOWLING_BALL_RADIUS));
+        ITEM_SIZES.put(ItemType.TENNIS_BALL,
+                circleSize(TENNIS_BALL_RADIUS));
+        ITEM_SIZES.put(ItemType.BALLOON,
+                circleSize(BALLOON_RADIUS));
+
+        // Quadratische Box
+        ITEM_SIZES.put(ItemType.BOX,
+                circleSize(BOX_SIZE / 2f));       // Box-Größe ist Kantenlänge
+
+        // Domino (aufrecht)
+        ITEM_SIZES.put(ItemType.DOMINO,
+                List.of(DOMINO_WIDTH * PIXELS_PER_METER,
+                        DOMINO_HEIGHT * PIXELS_PER_METER));
+
+        // Bucket
+        ITEM_SIZES.put(ItemType.BUCKET,
+                List.of(BUCKET_WIDTH * PIXELS_PER_METER,
+                        BUCKET_HEIGHT * PIXELS_PER_METER));
+
+        // Zonen (quadratisch)
+        ITEM_SIZES.put(ItemType.WIN_ZONE,
+                circleSize(ZONE_SIZE / 2f));
+        ITEM_SIZES.put(ItemType.NO_PLACE_ZONE,
+                circleSize(ZONE_SIZE / 2f));
+    }
+
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Liefert die Item-Größe in Pixeln.
+     * Rückgabe = ungeänderbare {@code List.of(width, height)}.
+     *
+     * @param type Item-Typ
+     * @return zwei-Elemente-Liste [BreitePx, HöhePx] oder leere Liste,
+     * wenn {@code type} == {@code null}
+     */
+    public static List<Float> getItemSize(ItemType type) {
+        return type != null ? ITEM_SIZES.getOrDefault(type, List.of())
+                : List.of();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Helper                                                             */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Erzeugt die Quadrat-/Kreisgröße (2 × radius) als Liste in Pixeln.
+     */
+    private static List<Float> circleSize(float radiusMeters) {
+        float sizePx = radiusMeters * 2f * PIXELS_PER_METER;
+        return List.of(sizePx, sizePx);
+    }
 }

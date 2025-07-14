@@ -23,6 +23,11 @@ public class DragAndDropController {
     private final SimulationController simulationController;
     private boolean deletionMode = false;
 
+    /**
+     * Constructs a DragAndDropController instance with the specified SimulationController.
+     *
+     * @param simulationController the SimulationController instance that manages the simulation logic
+     */
     public DragAndDropController(SimulationController simulationController) {
         this.simulationController = simulationController;
     }
@@ -175,6 +180,15 @@ public class DragAndDropController {
 
     }
 
+    /**
+     * Handles the drop event for an object represented by a TransparentOverlay during
+     * a drag-and-drop operation. This method processes the drop interaction, using
+     * the overlay and relevant event data to modify the simulation or environment
+     * appropriately.
+     *
+     * @param overlay the TransparentOverlay instance representing the object being dropped.
+     * @param ev      the DragEvent containing details about the drop operation.
+     */
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent ev) {
     }
 }

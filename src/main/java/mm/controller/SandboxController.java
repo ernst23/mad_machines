@@ -1,8 +1,10 @@
 package mm.controller;
 
+import javafx.scene.canvas.Canvas;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import mm.config.PhysicsConfig;
 import mm.controller.InventoryController.OnAmountChangedListener;
 import mm.model.Action;
@@ -50,6 +52,9 @@ public class SandboxController extends SimulationController implements OnAmountC
     // → Controller fürs Inventar
     private InventoryController inventoryController;
 
+    private Canvas simulationCanvas;
+    private Pane dragLayer;
+
     // Das Sandbox-“Level” speichert gemutete Items
     Level currentLevel = new Level("sandbox");
 
@@ -59,6 +64,8 @@ public class SandboxController extends SimulationController implements OnAmountC
     public void setView(SimulationView view) {
         super.setView(view);
         this.view = view;
+        this.simulationCanvas = view.getSimulationCanvas();
+        this.dragLayer = view.getDragLayer();
     }
 
     /**
@@ -419,7 +426,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
 
         // 2) Basis-Logik (start/stop AnimationTimer + Button-Text) aufrufen
-        simulationController.toggleSimulation();
+        super.toggleSimulation();
 
         // 3) Wenn wir gerade *stoppen*, Zustand wiederherstellen
         if (!isSimulating) {
@@ -453,6 +460,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             // d) UI-Modi und Buttons zurücksetzen
             view.setDeletionModeToggle(false);
             updateEditorButtons();
+            view.updateSimulationButtonText("Simulate");
         }
     }
 
@@ -495,6 +503,7 @@ public class SandboxController extends SimulationController implements OnAmountC
 
         // 5) Neu rendern
         renderWorld();
+        view.updateSimulationButtonText("Simulate");
     }
 
 

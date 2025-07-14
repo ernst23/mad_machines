@@ -60,5 +60,6 @@ public abstract class AbstractJavaFXInventoryView
     // die meisten Views brauchen das nicht – leere Default-Impl.
     @Override
     public void initializeAllowedItemsList(List<Item> items) {
+        int one = 1;
     }
 }

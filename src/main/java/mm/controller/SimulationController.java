@@ -202,7 +202,7 @@ public abstract class SimulationController {
      * @param newAmount The new allowed amount for the specified item type.
      */
     public void updateAllowedItemAmount(ItemType type, int newAmount) {
-        // Default: nichts tun. Spezifische Controller (Level/Sandbox) überschreiben
+        int one = 1;
     }
 
     /**

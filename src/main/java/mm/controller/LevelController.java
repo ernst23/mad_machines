@@ -242,6 +242,7 @@ public class LevelController extends SimulationController {
         this.simulationCanvas = view.getSimulationCanvas();
     }
 
+
     /**
      * Determines if an undo operation can be performed.
      *
