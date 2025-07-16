@@ -1,80 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.canvas.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="mm.view.JavaFXSandboxView" prefWidth="900" prefHeight="600">
+
+<BorderPane prefHeight="600" prefWidth="1200" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mm.view.JavaFXSandboxView">
 
     <center>
-        <StackPane style="-fx-padding: 0;" prefWidth="600" prefHeight="500">
-            <Canvas fx:id="simulationCanvas"/>
-            <Pane fx:id="dragLayer"
-                  prefWidth="600"
-                  prefHeight="500"
-                  pickOnBounds="false"
-                  style="-fx-background-color: transparent;"/>
-        </StackPane>
+        <SplitPane dividerPositions="0.5" style="-fx-padding: 0;">
+            <VBox>
+                <TextArea fx:id="jsonEditor" prefHeight="521.0" prefWidth="479.0" />
+                <Label fx:id="statusLabel" prefHeight="100" />
+            </VBox>
+            <StackPane fx:id="canvasContainer" prefHeight="500" prefWidth="600" style="-fx-padding: 0;">
+                <Canvas fx:id="simulationCanvas" />
+                <Pane fx:id="dragLayer" pickOnBounds="false" prefHeight="500" prefWidth="600" style="-fx-background-color: transparent;" />
+            </StackPane>
+        </SplitPane>
+
     </center>
 
     <right>
         <VBox spacing="10" style="-fx-padding: 20 30 10 5;">
-            <ListView fx:id="itemTypeList" prefWidth="200" prefHeight="700"/>
-            <HBox spacing="10" alignment="CENTER" style="-fx-padding:10;">
-                <Button fx:id="undoButton"
-                        text="↺"
-                        mnemonicParsing="false"
-                        prefWidth="40" prefHeight="40"
-                        style="-fx-background-color:white; -fx-font-size:18;">
+            <ListView fx:id="itemTypeList" prefHeight="700" prefWidth="200" />
+            <HBox alignment="CENTER" spacing="10" style="-fx-padding:10;">
+                <Button fx:id="undoButton" mnemonicParsing="false" prefHeight="40" prefWidth="40" style="-fx-background-color:white; -fx-font-size:18;" text="↺">
                     <tooltip>
-                        <Tooltip text="Rückgängig"/>
+                        <Tooltip text="Rückgängig" />
                     </tooltip>
                 </Button>
-                <Button fx:id="redoButton"
-                        text="↻"
-                        mnemonicParsing="false"
-                        prefWidth="40" prefHeight="40"
-                        style="-fx-background-color:white; -fx-font-size:18;">
+                <Button fx:id="redoButton" mnemonicParsing="false" prefHeight="40" prefWidth="40" style="-fx-background-color:white; -fx-font-size:18;" text="↻">
                     <tooltip>
-                        <Tooltip text="Wiederholen"/>
+                        <Tooltip text="Wiederholen" />
                     </tooltip>
                 </Button>
-                <ToggleButton fx:id="deletionModeToggle"
-                              text="🗑 delete"
-                              prefWidth="80" prefHeight="40"
-                              style="-fx-background-color:white; -fx-font-size:10;">
+                <ToggleButton fx:id="deletionModeToggle" prefHeight="40" prefWidth="80" style="-fx-background-color:white; -fx-font-size:10;" text="🗑 delete">
                     <tooltip>
-                        <Tooltip text="Lösch-Modus"/>
+                        <Tooltip text="Lösch-Modus" />
                     </tooltip>
                 </ToggleButton>
             </HBox>
-            <Button fx:id="setTargetButton" text="WIN_ZONE Target setzen"
-                    styleClass="bottom-button"
-                    maxWidth="Infinity"/>
-            <Button fx:id="saveButton" text="Level speichern"
-                    styleClass="bottom-button"
-                    maxWidth="Infinity"/>
-            <Button fx:id="loadButton" text="Level laden"
-                    styleClass="bottom-button"
-                    maxWidth="Infinity"/>
+            <Button fx:id="setTargetButton" maxWidth="Infinity" styleClass="bottom-button" text="WIN_ZONE Target setzen" />
+            <Button fx:id="saveButton" maxWidth="Infinity" styleClass="bottom-button" text="Level speichern" />
+            <Button fx:id="loadButton" maxWidth="Infinity" styleClass="bottom-button" text="Level laden" />
         </VBox>
     </right>
 
     <bottom>
-        <HBox
-                alignment="CENTER_LEFT"
-                spacing="10"
-                style="-fx-padding:0 0 30 40;">
+        <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding:0 0 30 40;">
 
-            <Button fx:id="simulateButton"
-                    text="Simulate"
-                    styleClass="bottom-button"/>
-            <Button fx:id="resetButton"
-                    text="⟳ Reset"
-                    styleClass="bottom-button"/>
-            <Button fx:id="backButton"
-                    text="🏠 Menü"
-                    styleClass="bottom-button"/>
+           <Button fx:id="updateButton" styleClass="bottom-button" text="Update Level" />
+            <Button fx:id="simulateButton" styleClass="bottom-button" text="Simulate" />
+            <Button fx:id="resetButton" styleClass="bottom-button" text="⟳ Reset" />
+            <Button fx:id="backButton" styleClass="bottom-button" text="🏠 Menü" />
+
 
         </HBox>
     </bottom>

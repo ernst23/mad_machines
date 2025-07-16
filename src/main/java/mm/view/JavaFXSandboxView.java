@@ -1,19 +1,28 @@
 /*  JavaFXSandboxView.java  */
 package mm.view;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.util.Pair;
 import javafx.util.StringConverter;
+import mm.config.PhysicsConfig;
 import mm.controller.InventoryController;
 import mm.controller.SandboxController;
 import mm.model.Item;
 import mm.model.ItemType;
+import mm.model.Level;
+import mm.service.LevelDeserializer;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,11 +38,20 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     private Button loadButton;
     @FXML
     private Button setTargetButton;
+    @FXML
+    private Button updateButton;
 
     @FXML
     protected ListView<ItemType> itemTypeList;
+    @FXML
+    private TextArea jsonEditor;
 
     private SandboxController sandboxController;
+    @FXML
+    private Label statusLabel = new Label(); // Für Fehlerausgaben
+
+    private ObjectMapper mapper = new ObjectMapper();
+    private SimpleModule module = new SimpleModule();
 
     /* ---------- Init ---------- */
     @FXML
@@ -43,12 +61,66 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         setController(sandboxController);          // Simulation-Teil
         sandboxController.setView(this);           // Sandbox-eigene View
         sandboxController.setInventoryView(this);  // Inventory-Teil
+        //erste Version an json ausgeben
+        updateJsonEditor();
 
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
+        updateButton.setOnAction(e -> {
+            try {
+                String jsonText = jsonEditor.getText();
+                Level level = parseJsonToLevel(jsonText); // Methode um json zu parsen
+                List<Item> items = level.getItems();
+                //alte Items rausnehmen
+                sandboxController.resetSimulation();
+                //Items aus der json platzieren
+                for (Item item : items) {
+                    sandboxController.placeItem(item.getType(), item.getX()* PhysicsConfig.PIXELS_PER_METER, simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER));
+                }
+                //Inventory Anzahl updaten
+
+
+
+                statusLabel.setText("Level erfolgreich geladen.");
+            } catch (Exception ex) {
+                statusLabel.setText("Fehler im JSON: " + ex.getMessage());
+            }
+        });
 
         sandboxController.initialize();
+    }
+
+    public void updateJsonEditor(){
+        jsonEditor.setText(parseLevelToJson());
+    }
+
+    private String parseLevelToJson() {
+        try {
+            Level level = sandboxController.createCurrentLevel("New Level");
+            return mapper.writeValueAsString(level);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+            statusLabel.setText("Fehler bei der JSON-Konvertierung: " + e.getMessage());
+            return null;
+        }
+    }
+
+
+    private Level parseJsonToLevel(String jsonText) {
+
+        module.addDeserializer(Level.class, new LevelDeserializer());
+        mapper.registerModule(module);
+
+        try {
+            Level level = mapper.readValue(jsonText, Level.class);
+            return level;
+        } catch (JsonProcessingException e) {
+            // Hier sollten Sie eine angemessene Fehlerbehandlung implementieren
+            e.printStackTrace();
+            return null; // oder throw new RuntimeException("Fehler beim Deserialisieren des Levels", e);
+        }
+
     }
 
     /* ---------- Navigation ---------- */

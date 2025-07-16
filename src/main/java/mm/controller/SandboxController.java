@@ -241,7 +241,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param x    the x-coordinate where the item should be placed in screen coordinates
      * @param y    the y-coordinate where the item should be placed in screen coordinates
      */
-    void placeItem(ItemType type, double x, double y) {
+    public void placeItem(ItemType type, double x, double y) {
         // 1) aktuellen Bestand holen und prüfen entfällt
 
         // 2) Physics-Koord. + Raumprüfung
@@ -266,6 +266,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         // 6) UI neu zeichnen
         renderWorld();
         updateEditorButtons();
+
     }
 
 
@@ -614,7 +615,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a Level object representing the state of the sandbox, populated with
      * allowed items and current items
      */
-    Level createCurrentLevel(String levelName) {
+    public Level createCurrentLevel(String levelName) {
         // 1) Neues Level mit dem gewünschten Namen erstellen
         Level level = new Level(levelName);
         level.setLevelDescription(""); // Standard, wird später vom saveLevel überschrieben
