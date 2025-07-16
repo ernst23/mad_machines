@@ -49,7 +49,6 @@
     <bottom>
         <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding:0 0 30 40;">
 
-           <Button fx:id="updateButton" styleClass="bottom-button" text="Update Level" />
             <Button fx:id="simulateButton" styleClass="bottom-button" text="Simulate" />
             <Button fx:id="resetButton" styleClass="bottom-button" text="⟳ Reset" />
             <Button fx:id="backButton" styleClass="bottom-button" text="🏠 Menü" />

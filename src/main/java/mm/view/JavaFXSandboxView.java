@@ -4,6 +4,7 @@ package mm.view;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -26,6 +27,11 @@ import mm.service.LevelDeserializer;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -39,19 +45,17 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     @FXML
     private Button setTargetButton;
     @FXML
-    private Button updateButton;
-
-    @FXML
     protected ListView<ItemType> itemTypeList;
     @FXML
     private TextArea jsonEditor;
-
     private SandboxController sandboxController;
     @FXML
     private Label statusLabel = new Label(); // Für Fehlerausgaben
 
     private ObjectMapper mapper = new ObjectMapper();
     private SimpleModule module = new SimpleModule();
+    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
 
     /* ---------- Init ---------- */
     @FXML
@@ -67,28 +71,41 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
-        updateButton.setOnAction(e -> {
-            try {
-                String jsonText = jsonEditor.getText();
-                Level level = parseJsonToLevel(jsonText); // Methode um json zu parsen
-                List<Item> items = level.getItems();
-                //alte Items rausnehmen
-                sandboxController.resetSimulation();
-                //Items aus der json platzieren
-                for (Item item : items) {
-                    sandboxController.placeItem(item.getType(), item.getX()* PhysicsConfig.PIXELS_PER_METER, simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER));
-                }
-                //Inventory Anzahl updaten
+        jsonEditor.textProperty().addListener((obs, oldText, newText) -> {
+            // Cancel previously scheduled update
+            ScheduledFuture<?> oldFuture = futureRef.getAndSet(null);
+            if (oldFuture != null) oldFuture.cancel(false);
 
-
-
-                statusLabel.setText("Level erfolgreich geladen.");
-            } catch (Exception ex) {
-                statusLabel.setText("Fehler im JSON: " + ex.getMessage());
-            }
+            // Schedule a new update in 500ms
+            ScheduledFuture<?> future = scheduler.schedule(() -> {
+                Platform.runLater(() -> {
+                    try {
+                        updateLevel();
+                        statusLabel.setText("Level aktualisiert!");
+                    } catch (Exception ex) {
+                        statusLabel.setText("Fehler beim Parsen: " + ex.getMessage());
+                    }
+                });
+            }, 500, TimeUnit.MILLISECONDS);
+            futureRef.set(future);
         });
 
         sandboxController.initialize();
+    }
+
+    private void updateLevel() throws Exception {
+        String jsonText = jsonEditor.getText();
+        Level level = parseJsonToLevel(jsonText); // Methode um json zu parsen
+        List<Item> items = level.getItems();
+        //alte Items rausnehmen
+        sandboxController.resetSimulation();
+        //Items aus der json platzieren
+        for (Item item : items) {
+            sandboxController.placeItem(item.getType(), item.getX()* PhysicsConfig.PIXELS_PER_METER, simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER));
+        }
+        //Inventory Anzahl updaten
+        List<Item> allowedItems = level.getAllowedItems();
+
     }
 
     public void updateJsonEditor(){
