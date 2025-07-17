@@ -106,70 +106,91 @@ public class InventoryController {
 
 
     /**
-     * Initializes the list of allowed items for the inventory based on the provided list.
-     * If the inventory is editable, missing item types are added with a default amount of zero.
-     * If the inventory is not editable, only the provided items are used.
-     * Additionally, updates the inventory view and item amounts in the associated cell factory.
+     * Initializes the list of allowed items in the inventory based on the provided list.
+     * The method updates the internal allowed items list and refreshes the inventory view
+     * accordingly. Depending on the editability mode, it either initializes a default sandbox
+     * setup, uses the provided allowed items for the sandbox, or configures the level mode.
      *
-     * @param allowedItems the list of items to initialize the inventory with. If null or empty
-     *                     and the inventory is editable, all item types are initialized with
-     *                     default values.
+     * @param allowedItems the list of {@code Item} objects to initialize the inventory with.
+     *                     If the list is null or empty and the inventory is editable,
+     *                     a default sandbox setup is used.
      */
     public void initializeAllowedItemsList(List<Item> allowedItems) {
         inventoryView.clearItems();
+        currentAllowedItems = new ArrayList<>();
 
         if (editable) {
             if (allowedItems == null || allowedItems.isEmpty()) {
-                // Sandbox-Modus mit Standardwerten (alle ItemTypes mit Anzahl 0)
-                this.currentAllowedItems = new ArrayList<>();
-
-                for (ItemType type : ItemType.values()) {
-                    inventoryView.addItem(type);
-
-                    // Standard-Item mit 0 Stück erstellen
-                    Item item = new Item(type, 0);
-                    item.setIsMutable(true);
-                    this.currentAllowedItems.add(item);
-                }
+                initSandboxDefaults();
             } else {
-                // Sandbox-Modus mit vordefinierten Items aus geladenem Level
-                this.currentAllowedItems = new ArrayList<>(allowedItems);
-
-                // Alle ItemTypes hinzufügen, auch solche, die nicht in allowedItems sind
-                for (ItemType type : ItemType.values()) {
-                    inventoryView.addItem(type);
-
-                    // Prüfe, ob der Typ bereits in den allowedItems vorhanden ist
-                    boolean found = false;
-                    for (Item item : this.currentAllowedItems) {
-                        if (item.getType() == type) {
-                            // Item ist bereits vorhanden, stellen wir sicher, dass es editierbar ist
-                            item.setIsMutable(true);
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    // Wenn der Typ nicht gefunden wurde, füge ihn mit Anzahl 0 hinzu
-                    if (!found) {
-                        Item item = new Item(type, 0);
-                        item.setIsMutable(true);
-                        this.currentAllowedItems.add(item);
-                    }
-                }
+                initSandboxWith(allowedItems);
             }
         } else {
-            // Level-Modus - nur die vorgegebenen Items anzeigen
-            this.currentAllowedItems = new ArrayList<>(allowedItems);
-
-            for (Item item : allowedItems) {
-                inventoryView.addItem(item.getType());
-            }
+            initLevelMode(allowedItems);
         }
 
-        // Wichtig: Die Anzahlen an die CellFactory übergeben
-        cellFactory.updateItemAmounts(this.currentAllowedItems);
+        cellFactory.updateItemAmounts(currentAllowedItems);
         inventoryView.initializeAllowedItemsList(currentAllowedItems);
+    }
+
+    /**
+     * Initializes default values for the sandbox mode.
+     * <p>
+     * This method sets up the inventory with all item types, each with a default amount
+     * of zero. The items are marked as mutable and added to the list of currently allowed items.
+     * The inventory view is updated to include all item types.
+     * <p>
+     * It ensures that all item types defined in the {@code ItemType} enum are represented
+     * in the sandbox mode, serving as a starting template or default configuration
+     * for editable scenarios.
+     */
+    private void initSandboxDefaults() {
+        // alle ItemTypes mit Menge 0 anlegen
+        for (ItemType type : ItemType.values()) {
+            inventoryView.addItem(type);
+            Item item = new Item(type, 0);
+            item.setIsMutable(true);
+            currentAllowedItems.add(item);
+        }
+    }
+
+    /**
+     * Initializes the sandbox mode with a specified list of allowed items.
+     * This method adds the given items to the current allowed items list while
+     * also supplementing it to ensure all item types are represented.
+     * If an item type is not already present in the allowed items, it is added
+     * with a default mutable item. The inventory view is updated to reflect the changes.
+     *
+     * @param allowedItems the list of {@code Item} objects to initialize the sandbox with.
+     */
+    private void initSandboxWith(List<Item> allowedItems) {
+        // vorgegebene plus fehlende Typen ergänzen
+        currentAllowedItems.addAll(allowedItems);
+        for (ItemType type : ItemType.values()) {
+            if (currentAllowedItems.stream().noneMatch(i -> i.getType() == type)) {
+                inventoryView.addItem(type);
+                Item item = new Item(type, 0);
+                item.setIsMutable(true);
+                currentAllowedItems.add(item);
+            } else {
+                inventoryView.addItem(type);
+            }
+        }
+    }
+
+    /**
+     * Initializes the level mode by displaying only the allowed items.
+     * This method updates the inventory view to include the specified items
+     * and maintains a record of the allowed items.
+     *
+     * @param allowedItems the list of {@code Item} objects that are allowed and should be displayed in the inventory view
+     */
+    private void initLevelMode(List<Item> allowedItems) {
+        // nur die gelieferten Items anzeigen
+        for (Item item : allowedItems) {
+            inventoryView.addItem(item.getType());
+            currentAllowedItems.add(item);
+        }
     }
 
 
