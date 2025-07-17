@@ -78,6 +78,11 @@ import java.util.Map;
  * - placeItem: Places a specific type of item on the simulation screen at given coordinates.
  * - onDelete: Handles the deletion of items within the simulation (overridden from the superclass).
  */
+@SuppressWarnings({
+        "PMD.TooManyMethods",          // Zentraler Spiel-/UI-Controller: viele Event-Hooks bewusst gebündelt.
+        "PMD.CyclomaticComplexity",   // Komplexe Level-Logik (Timer, Win-Check, Undo/Redo) muss zusammenbleiben;
+        "PMD.TooManyFields"           // Aggregiert Subsysteme (Inventory, WinCheck, Timer, LevelModel, View...).
+})
 public class LevelController extends SimulationController {
 
     private final String simu = "Simulate";
@@ -223,7 +228,6 @@ public class LevelController extends SimulationController {
      * @param inventoryView the InventoryView instance to be associated with this controller
      */
     public void setInventoryView(InventoryView inventoryView) {
-        this.inventoryController = new InventoryController(inventoryView, false);
         this.inventoryView = inventoryView;
         this.inventoryController = new InventoryController(inventoryView, false);
     }
@@ -341,7 +345,7 @@ public class LevelController extends SimulationController {
      *                including the drop location and state of the event.
      */
     @Override
-    public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
+    public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) { // NOPMD - CyclomaticComplexity: Regel-Checks + Undo-Setup bewusst inline
         if (isitSimulating) return;
 
         Body body = overlay.getBody();
@@ -410,9 +414,9 @@ public class LevelController extends SimulationController {
         updateEditorButtons();
         // Level-Ansicht zeigt i.d.R. kein JSON; falls doch:
         try {
-            view.updateJsonEditor(); // nur wenn deine View das hat; andernfalls löschen.
-        } catch (Throwable ignore) {
-            // Ignorieren falls LevelView kein Json-Editor hat
+            view.updateJsonEditor(); // optional, nicht jede Level-View hat einen JSON-Editor
+        } catch (Throwable t) { // NOPMD - EmptyCatchBlock: UI optional, Failure ignorierbar
+            // Optionales Feature fehlt -> ignorieren (kein Fehlerpfad für Gameplay).
         }
     }
 
@@ -578,9 +582,10 @@ public class LevelController extends SimulationController {
         }
         view.setControlsEnabled(!isitSimulating);
 
-        if (isitSimulating){
+        if (isitSimulating) {
             startLevelSimulation();
-        }else{ stopLevelSimulation();
+        } else {
+            stopLevelSimulation();
         }
     }
 
@@ -774,8 +779,9 @@ public class LevelController extends SimulationController {
      * disabling deletion mode, enabling the simulation button, and resetting the undo/redo history.
      * 7. Re-renders the world and updates UI components such as undo/redo buttons.
      */
+    @SuppressWarnings({"PMD.NcssCount", "PMD.CyclomaticComplexity"})
     @Override
-    public void resetSimulation() {
+    public void resetSimulation() { // NOPMD - NcssCount - CyclomaticComplexity: Mehrschritt-Reset (Stop, Reload, Restore, UI) bewusst linear für Nachvollziehbarkeit
         try {// 1) Simulation stoppen und Canvas/Overlays leeren
             stopSimulation();
             initializeWorld();
@@ -1038,7 +1044,7 @@ public class LevelController extends SimulationController {
 
     @Override
     protected void onRotate(MouseEvent e) {
-        if (isSimulating) return;
+        if (isSimulating()) return;
 
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
         Body b = findBodyAtPoint(wp);
