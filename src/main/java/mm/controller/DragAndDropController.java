@@ -171,13 +171,14 @@ public class DragAndDropController {
         return deletionMode;
     }
 
-    /**
-     * Setzt den Löschmodus.
-     *
-     * @param deletionMode true, um den Löschmodus zu aktivieren, false um ihn zu deaktivieren
-     */
     public void setDeletionMode(boolean deletionMode) {
+        this.deletionMode = deletionMode;
+        System.out.println("[DragAndDropController] deletionMode=" + deletionMode);
 
+        // Optional: Cursor ändern oder visuelles Feedback geben
+        if (simulationController != null && simulationController.view != null) {
+            simulationController.view.setDeletionModeToggle(deletionMode); // falls View-Methode
+        }
     }
 
     /**

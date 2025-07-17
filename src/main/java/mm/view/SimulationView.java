@@ -128,4 +128,9 @@ public interface SimulationView {
      */
     default void showSuccessMessage(String message) {
     }
+
+    default void updateJsonEditor() {
+    }
+
+
 }

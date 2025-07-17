@@ -161,6 +161,7 @@ public class UndoRedoController {
                     action.getItemType(),
                     action.getNewAmount()
             );
+
         }
     }
 
@@ -170,24 +171,24 @@ public class UndoRedoController {
      * @param item Das zu platzierende Item
      */
     private void place(Item item) {
+        // 1) Physik-Objekt neu erstellen
         simulationController.redoPhysicsItem(
                 item.getX(),
                 item.getY(),
-                item.getAngle(),
+                Math.toRadians(item.getAngle()), // interne Physik erwartet Radian
                 item.getType(),
                 item.getId(),
                 true
         );
 
-        // Aktualisiere das Modell
+        // 2) Modell aktualisieren (ID-basiert, Duplikate vermeiden)
         if (currentLevel != null) {
-            currentLevel.addItem(item);
+            currentLevel.getItems().removeIf(i -> item.getId().equals(i.getId()));
+            currentLevel.addItem(cloneItem(item));
         }
 
-        // Benachrichtige den Controller, dass eine Änderung stattgefunden hat
-        if (controller != null) {
-            notifyControllerOfChange();
-        }
+        // 3) UI
+        notifyControllerOfChange();
     }
 
     /**
@@ -196,57 +197,69 @@ public class UndoRedoController {
      * @param item Das zu entfernende Item
      */
     private void remove(Item item) {
-        // Null-Check hinzufügen
         if (item == null) {
             System.err.println("Warnung: Versuch, ein nicht existierendes Item zu entfernen");
             return;
         }
 
+        // 1) Physik entfernen (Koords in Welt-Metern → passt zur Methode)
         simulationController.removePhysicsItem(item.getX(), item.getY());
 
-        // Aktualisiere das Modell
+        // 2) Modell: ID-basiert löschen
         if (currentLevel != null) {
-            currentLevel.removeItem(item);
+            currentLevel.getItems().removeIf(i -> item.getId().equals(i.getId()));
         }
 
-        // Benachrichtige den Controller, dass eine Änderung stattgefunden hat
-        if (controller != null) {
-            notifyControllerOfChange();
-        }
+        // 3) UI
+        notifyControllerOfChange();
     }
 
 
     /**
-     * Bewegt ein Item in der Simulation.
+     * Undo/Redo MOVE: verschiebt den Body (über SimulationController) und aktualisiert das Modell in-place.
      *
-     * @param from Das Quell-Item (aktuelle Position)
-     * @param to   Das Ziel-Item (neue Position)
+     * @param from Zustand VOR der Bewegung
+     * @param to   Zustand NACH der Bewegung
      */
     private void move(Item from, Item to) {
         if (simulationController == null) {
             System.err.println("Fehler: simulationController ist nicht initialisiert");
             return;
         }
-
         if (from == null || to == null) {
             System.err.println("Fehler: Eines der Items ist null");
             return;
         }
 
-        try {
-            // Verwende die Methode des simulationControllers zum Bewegen des Items
-            simulationController.moveItem(from, to);
+        // 1) Physik verschieben (SimulationController macht screen->phys selber? Nein:
+        //    SimulationController.moveItem erwartet 'to' als Ziel im FROM-Param; dort werden
+        //    phys-Koords direkt verwendet. Wir nutzen SimulationController.moveItem(from, to).)
+        simulationController.moveItem(from, to);
 
-            // Aktualisiere die UI nach der Änderung
-            notifyControllerOfChange();
-        } catch (Exception e) {
-            System.err.println("Fehler beim Bewegen des Items: " + e.getMessage());
+        // 2) Modell aktualisieren
+        if (currentLevel != null) {
+            currentLevel.getItems().stream()
+                    .filter(i -> i.getId().equals(from.getId()))
+                    .findFirst()
+                    .ifPresent(i -> {
+                        i.setX(to.getX());
+                        i.setY(to.getY());
+                        i.setAngle(to.getAngle());
+                        i.setTargetId(to.getTargetId());
+                    });
         }
+
+        // 3) UI
+        notifyControllerOfChange();
     }
 
+
     /**
-     * Benachrichtigt den Controller über Änderungen, die durch Undo/Redo-Operationen entstanden sind.
-     * Der Controller kann dann entscheiden, wie er die UI aktualisiert.
+     * Zentrale UI-Aktualisierung nach Undo/Redo/Modelländerungen.
+     * - LevelController: delegiere an updateUIAfterUndoRedo()
+     * - SandboxController: render + Buttons
+     * - Fallback: render
+     * - IMMER: JsonEditor refreshen (falls View vorhanden)
      */
     private void notifyControllerOfChange() {
         if (controller == null) {
@@ -258,21 +271,51 @@ public class UndoRedoController {
             if (controller instanceof LevelController) {
                 ((LevelController) controller).updateUIAfterUndoRedo();
             } else if (controller instanceof SandboxController) {
-                // Für SandboxController aktualisieren wir die Welt und die Buttons
                 if (simulationController != null) {
                     simulationController.renderWorld();
                     controller.updateEditorButtons();
                 }
             } else {
-                // Für andere Controller-Typen
                 if (simulationController != null) {
                     simulationController.renderWorld();
                 }
             }
+
+            // --- NEU: Json-Editor IMMER refreshen (FX-Thread!) ---
+            if (simulationController != null && simulationController.view != null) {
+                // Wir wissen nicht in welchem Thread wir sind → sicherheitshalber FX-Dispatch.
+                javafx.application.Platform.runLater(() -> {
+                    try {
+                        simulationController.view.updateJsonEditor();
+                    } catch (Exception ex) {
+                        System.err.println("Fehler beim Json-Refresh nach Undo/Redo: " + ex.getMessage());
+                    }
+                });
+            }
+            // ----------------------------------------------------
+
         } catch (Exception e) {
             System.err.println("Fehler beim Aktualisieren der UI: " + e.getMessage());
         }
     }
+
+    /**
+     * Hilfsfunktion: tiefe Kopie eines Items (verhindert Referenz-Sharing)
+     */
+    private Item cloneItem(Item src) {
+        Item copy = new Item(
+                src.getType(),
+                src.getX(),
+                src.getY(),
+                src.getAngle(),
+                src.getId()
+        );
+        copy.setIsMutable(src.isMutable());
+        copy.setAmount(src.getAmount());
+        copy.setTargetId(src.getTargetId());
+        return copy;
+    }
+
 
     /**
      * Gibt zurück, ob eine Undo-Operation möglich ist.

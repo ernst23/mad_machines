@@ -1,6 +1,7 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
@@ -171,6 +172,7 @@ public abstract class SimulationController {
      * A higher FPS results in a lower target time per frame to achieve smoother simulation.
      */
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
+    protected boolean isSimulating = false;
 
     /**
      * Handles the event when an object is placed in the simulation canvas.
@@ -179,6 +181,55 @@ public abstract class SimulationController {
      *          information about the mouse position and state during the event.
      */
     public abstract void onPlace(MouseEvent e);
+
+    /**
+     * Normalizes the given angle in degrees to a value within the range [0, 360).
+     *
+     * @param deg the angle in degrees to be normalized
+     * @return the normalized angle in degrees within the range [0, 360)
+     */
+    protected static double normDeg(double deg) {
+        double n = deg % 360.0;
+        if (n < 0) n += 360.0;
+        return n;
+    }
+
+    // --- PATCH: SimulationController -------------------------------------------------
+
+    /**
+     * Sucht einen Body anhand seiner Item-ID (UserData).
+     * Unterstützt sowohl PhysicsFactory.ItemInfo als auch einfache String-UserData.
+     */
+    protected Body findBodyById(String id) {
+        if (id == null || simulationModel == null || simulationModel.getWorld() == null) return null;
+        for (Body b = simulationModel.getWorld().getBodyList(); b != null; b = b.getNext()) {
+            Object ud = b.getUserData();
+            if (ud instanceof PhysicsFactory.ItemInfo) {
+                if (id.equals(((PhysicsFactory.ItemInfo) ud).getId())) {
+                    return b;
+                }
+            } else if (ud != null && id.equals(ud.toString())) {
+                return b;
+            }
+        }
+        return null;
+    }
+
+
+    /**
+     * Moves a body identified by its ID to the specified coordinates with a given rotation angle.
+     *
+     * @param id       the unique identifier of the body to be moved
+     * @param x        the new x-coordinate to move the body to
+     * @param y        the new y-coordinate to move the body to
+     * @param angleDeg the new rotation angle in degrees to apply to the body
+     */
+    public void moveBodyById(String id, float x, float y, double angleDeg) {
+        Body b = findBodyById(id);
+        if (b == null) return;
+        simulationModel.moveBody(b, x, y, (float) Math.toRadians(angleDeg));
+        renderWorld();
+    }
 
     /**
      * Sets the simulation view for the simulation controller. This method establishes
@@ -462,6 +513,17 @@ public abstract class SimulationController {
             dragDropManager.setDeletionMode(newMode);
             view.setDeletionModeToggle(newMode);
             updateEditorButtons();
+
+            // Cursor umschalten je nach Löschmodus:
+            boolean del = dragDropManager.isDeletionMode();
+            Cursor c = del
+                    // Du kannst hier jeden beliebigen Cursor nehmen, z.B. Cursor.CROSSHAIR oder ein eigenes Icon:
+                    ? Cursor.CROSSHAIR
+                    : Cursor.DEFAULT;
+
+            // Sowohl das Canvas als auch die Overlay‑Ebene
+            view.getSimulationCanvas().setCursor(c);
+            view.getDragLayer().setCursor(c);
         }
     }
 
@@ -661,27 +723,41 @@ public abstract class SimulationController {
      * @param mutable Indicates whether the physics item is mutable or not.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType t, String id, boolean mutable) {
-        Body body = simulationModel.createBody(x, y, Math.toRadians(angle), t, id, mutable);
+        Body body = simulationModel.createBody(x, y, angle, t, id, mutable);
         createBodyWithOverlay(body);
         renderWorld();
     }
 
     /**
-     * Moves the specified item to the position of the reference item provided.
-     * Updates the simulation model and re-renders the world.
-     *
-     * @param item   the item to be moved, containing its current coordinates
-     * @param before the reference item specifying the target position and angle
+     * Undo/Redo-Helfer: bewege Item FROM → TO (beide Item = Grad-Werte!).
+     * Wir identifizieren den Body bevorzugt per ID; Fallback: Punkt-Test an FROM.
      */
-    public void moveItem(Item item, Item before) {
-        Vec2 point = new Vec2(item.getX(), item.getY());
-        Body body = findBodyAtPoint(point);
+    public void moveItem(Item from, Item to) {
+        if (from == null || to == null) return;
+
+        // 1) Body bevorzugt per ID suchen
+        Body body = findBodyById(from.getId());
+
+        // 2) Fallback: per Position
         if (body == null) {
+            Vec2 point = new Vec2(from.getX(), from.getY());
+            body = findBodyAtPoint(point);
+        }
+        if (body == null) {
+            System.err.println("[SimulationController] moveItem: Body nicht gefunden (id=" + from.getId() + ").");
             return;
         }
-        simulationModel.moveBody(body, before.getX(), before.getY(), before.getAngle());
+
+        // 3) Zielwinkel: 'to' speichert Grad → in Radian konvertieren
+        float newAngleRad = (float) Math.toRadians(to.getAngle());
+
+        // 4) Physikalisch bewegen
+        simulationModel.moveBody(body, to.getX(), to.getY(), newAngleRad);
+
+        // 5) Welt neu zeichnen
         renderWorld();
     }
+
 
     /**
      * Toggles the simulation state between running and stopped.
@@ -946,35 +1022,7 @@ public abstract class SimulationController {
      * @param e The MouseEvent representing the rotation trigger. Contains information such as
      *          the x and y coordinates of the cursor relative to the simulation canvas.
      */
-    protected void onRotate(MouseEvent e) {
-        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
-                e.getX(), e.getY(), simulationCanvas.getHeight()
-        );
-        Body b = findBodyAtPoint(wp);
-        if (!PhysicsFactory.isMutable(b)) return;
-
-        Vec2 pos = b.getPosition();
-        float oldA = b.getAngle();
-        float newA = (float) (oldA + Math.toRadians(22.5));
-        Item before = new Item(
-                PhysicsFactory.getItemType(b),
-                pos.x, pos.y, oldA,
-                b.getUserData().toString()
-        );
-
-        simulationModel.moveBody(b, pos.x, pos.y, newA);
-
-        Item after = new Item(
-                PhysicsFactory.getItemType(b),
-                pos.x, pos.y, newA,
-                b.getUserData().toString()
-        );
-        undoRedoController.addAction(new Action(after, before, "move"));
-
-        updateEditorButtons();
-        renderWorld();
-    }
-
+    protected abstract void onRotate(MouseEvent e);
 
     /**
      * Updates the state of editor buttons and simulation-related UI elements.
@@ -990,5 +1038,6 @@ public abstract class SimulationController {
                 dragDropManager != null && dragDropManager.isDeletionMode()
         );
     }
+
 
 }

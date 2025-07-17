@@ -112,6 +112,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             try {
                 // 1) Leveldaten laden
                 currentLevel = levelService.loadLevel(levelName);
+                undoRedoController.setCurrentLevel(currentLevel);
 
                 // 2) Simulation/Welt komplett zurücksetzen
                 stopSimulation();
@@ -132,7 +133,7 @@ public class SandboxController extends SimulationController implements OnAmountC
                             item.getAngle(),      // Winkel in Grad, so wie ihr ihn speichert
                             item.getType(),
                             item.getId(),
-                            item.isMutable()
+                            true
                     );
                 }
 
@@ -140,6 +141,9 @@ public class SandboxController extends SimulationController implements OnAmountC
                 if (dragDropManager != null) {
                     dragDropManager.setDeletionMode(false);
                 }
+
+                //6 Json anpassen
+                view.updateJsonEditor();
             } catch (Exception e) {
                 e.printStackTrace();   // ① komplette Spur in die Konsole
                 throw e;               // ② Programm knallt absichtlich ab
@@ -190,6 +194,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void undo() {
         undoRedoController.undo();
+        view.updateJsonEditor();
     }
 
     /**
@@ -199,6 +204,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void redo() {
         undoRedoController.redo();
+        view.updateJsonEditor();
     }
 
     /**
@@ -231,7 +237,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             return;
         }
         placeItem(sel, e.getX(), e.getY());
-
+        view.updateJsonEditor();
     }
 
     /**
@@ -243,7 +249,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param x    the x-coordinate where the item should be placed in screen coordinates
      * @param y    the y-coordinate where the item should be placed in screen coordinates
      */
-    void placeItem(ItemType type, double x, double y) {
+    public void placeItem(ItemType type, double x, double y) {
         // 1) aktuellen Bestand holen und prüfen entfällt
 
         // 2) Physics-Koord. + Raumprüfung
@@ -287,28 +293,67 @@ public class SandboxController extends SimulationController implements OnAmountC
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isitSimulating) return;
 
-        ItemType type = PhysicsFactory.getItemType(overlay.getBody());
-        // NoPlaceZone prüfen entfällt hier
-
-        // Raumprüfung
         Body body = overlay.getBody();
+        ItemType type = PhysicsFactory.getItemType(body);
+
+        // --- ID aus dem Body ziehen (ItemInfo empfohlen) ---
+        String id;
+        Object ud = body.getUserData();
+        if (ud instanceof PhysicsFactory.ItemInfo) {
+            id = ((PhysicsFactory.ItemInfo) ud).getId();
+        } else {
+            id = String.valueOf(ud);
+        }
+
+        // --- Zielkoordinaten (Weltmeter) berechnen ---
         float wx = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
         float wy = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
+
+        // --- Platzprüfung: kein anderes Objekt (Zones ignorieren -> wie gehabt) ---
         if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
-            System.out.println("[Sandbox] Space occupied");
+            System.out.println("[Sandbox] Space occupied → Drop abgebrochen.");
+            event.setDropCompleted(false);
             return;
         }
 
-        // Move + Undo
-        Vec2 old = body.getPosition();
-        Item before = new Item(type, old.x, old.y, body.getAngle(), body.getUserData().toString());
+        // --- Vorher-Snapshot (Grad!) ---
+        Vec2 oldPos = body.getPosition();
+        double oldDeg = Math.toDegrees(body.getAngle());
+        Item before = new Item(type, oldPos.x, oldPos.y, oldDeg, id);
+
+        // --- Physik verschieben (Winkel unverändert) ---
         simulationModel.moveBody(body, wx, wy, body.getAngle());
-        Item after = new Item(type, wx, wy, body.getAngle(), body.getUserData().toString());
+
+        // --- Nachher-Snapshot ---
+        double newDeg = Math.toDegrees(body.getAngle());
+        Item after = new Item(type, wx, wy, newDeg, id);
+
+        // --- Modell *in-place* updaten (ID-basiert!) ---
+        currentLevel.getItems().stream()
+                .filter(it -> id.equals(it.getId()))
+                .findFirst()
+                .ifPresent(it -> {
+                    it.setX(wx);
+                    it.setY(wy);
+                    it.setAngle(newDeg);
+                });
+
+        // (Falls das Item wider Erwarten nicht im Modell war → hinzufügen, damit Undo funktioniert)
+        if (currentLevel.getItems().stream().noneMatch(it -> id.equals(it.getId()))) {
+            Item copy = new Item(type, wx, wy, newDeg, id);
+            copy.setIsMutable(true);
+            currentLevel.addItem(copy);
+            System.out.println("[Sandbox] handleObjectDrop: Item war nicht im Modell → hinzugefügt.");
+        }
+
+        // --- Undo/Redo eintragen ---
         undoRedoController.addAction(new Action(after, before, "move"));
 
+        // --- UI ---
         event.setDropCompleted(true);
         renderWorld();
         updateEditorButtons();
+        view.updateJsonEditor();
     }
 
 
@@ -329,9 +374,47 @@ public class SandboxController extends SimulationController implements OnAmountC
             ItemType type = ItemType.valueOf(event.getDragboard().getString());
             placeItem(type, event.getX(), event.getY());
             event.setDropCompleted(true);
+            view.updateJsonEditor();
         } catch (IllegalArgumentException ignored) {
             // ungültiger Typ im Dragboard
         }
+    }
+
+    /**
+     * Handles the rotation of an object in the simulation when a mouse event occurs.
+     * Updates the physics rotation, maintains undo/redo actions, and synchronizes
+     * the rotation angle of the object with the current level in the sandbox context.
+     *
+     * @param e the MouseEvent that triggered the rotation operation. Includes information
+     *          about the cursor's position and other event-related data.
+     */
+    @Override
+    protected void onRotate(MouseEvent e) {
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+        Body b = findBodyAtPoint(wp);
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
+
+        PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) b.getUserData();
+        String id = info.getId();
+        Vec2 pos = b.getPosition();
+
+        double oldDeg = Math.toDegrees(b.getAngle());
+        double newDeg = normDeg(oldDeg + 22.5);
+
+        simulationModel.moveBody(b, pos.x, pos.y, (float) Math.toRadians(newDeg));
+
+        Item before = new Item(PhysicsFactory.getItemType(b), pos.x, pos.y, oldDeg, id);
+        Item after = new Item(PhysicsFactory.getItemType(b), pos.x, pos.y, newDeg, id);
+        undoRedoController.addAction(new Action(after, before, "move"));
+
+        currentLevel.getItems().stream()
+                .filter(it -> id.equals(it.getId()))
+                .findFirst()
+                .ifPresent(it -> it.setAngle(newDeg));
+
+        updateEditorButtons();
+        view.updateJsonEditor();
+        renderWorld();
     }
 
 
@@ -365,6 +448,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
         currentLevel.setAllowedItems(defaults);
         inventoryController.initializeAllowedItemsList(defaults);
+        undoRedoController.setCurrentLevel(currentLevel);
     }
 
     /**
@@ -377,12 +461,28 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void onAmountChanged(ItemType type, int newAmount) {
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            if (allowed.getType() == type) {
-                allowed.setAmount(newAmount);
-                break;
+        List<Item> allowed = currentLevel.getAllowedItems();
+        // 1) Versuch, das Item zu finden
+        Item existing = allowed.stream()
+                .filter(i -> i.getType() == type)
+                .findFirst()
+                .orElse(null);
+
+        if (existing != null) {
+            // 2a) Update oder Entfernen
+            if (newAmount > 0) {
+                existing.setAmount(newAmount);
+            } else {
+                allowed.remove(existing);
             }
+        } else if (newAmount > 0) {
+            // 2b) Neu anlegen, wenn’s vorher nicht da war
+            Item fresh = new Item(type, newAmount);
+            fresh.setIsMutable(true);
+            allowed.add(fresh);
         }
+        // 3) JSON neu rendern
+        view.updateJsonEditor();
     }
 
     /**
@@ -481,11 +581,17 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void resetSimulation() {
+
+        currentLevel.getItems().clear();
+        currentLevel.getAllowedItems().clear();
+
+
         // 1) Undo/Redo-Stack clearen
         actions.clear();
         actions.add(new Action(null, "init"));
         undoRedoController.setActions(actions);
         undoRedoController.setPointer(actions.size());
+        undoRedoController.setCurrentLevel(currentLevel);
         view.updateUndoRedoButtons(false, false);
 
         // 2) Simulation & Welt neu beginnen
@@ -505,6 +611,7 @@ public class SandboxController extends SimulationController implements OnAmountC
 
         // 5) Neu rendern
         renderWorld();
+        view.updateJsonEditor();
         view.updateSimulationButtonText("Simulate");
     }
 
@@ -546,6 +653,52 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
         return winZones;
     }
+
+    @Override
+    public void onDelete(MouseEvent e) {
+        if (isSimulating) return;
+        if (simulationCanvas == null) return;
+
+        // 1) Body finden (Screen -> Physics)
+        Vec2 wp = mm.service.CoordinateConverter.screenToPhysicsCoordinates(
+                e.getX(), e.getY(), simulationCanvas.getHeight()
+        );
+        Body b = findBodyAtPoint(wp);
+        if (b == null) {
+            return;
+        }
+
+        // Nur mutable löschen? → Sandbox darf ALLES mutable machen; prüfe aber:
+        if (!mm.service.PhysicsFactory.isMutable(b)) {
+            return;
+        }
+
+        // 2) Item-Daten sichern (für Undo)
+        mm.model.ItemType type = mm.service.PhysicsFactory.getItemType(b);
+        String id = ((mm.service.PhysicsFactory.ItemInfo) b.getUserData()).getId();
+        Vec2 pos = b.getPosition();
+        double deg = Math.toDegrees(b.getAngle());
+
+        Item deleted = new Item(type, pos.x, pos.y, deg, id);
+
+        // 3) Undo/Redo-Action
+        undoRedoController.addAction(new mm.model.Action(deleted, "remove"));
+
+        // 4) Aus currentLevel entfernen (nach ID)
+        currentLevel.getItems().removeIf(it -> id.equals(it.getId()));
+
+        // 5) Physikalisch entfernen + Overlay weg
+        dragLayer.getChildren().removeIf(n ->
+                n instanceof mm.view.renderer.TransparentOverlay
+                        && ((mm.view.renderer.TransparentOverlay) n).getBody() == b);
+        simulationModel.removeBody(b);
+
+        // 6) UI aktualisieren
+        renderWorld();
+        updateEditorButtons();
+        view.updateJsonEditor();
+    }
+
 
     /**
      * Retrieves a list of potential target items from the current level.
@@ -616,7 +769,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a Level object representing the state of the sandbox, populated with
      * allowed items and current items
      */
-    Level createCurrentLevel(String levelName) {
+    public Level createCurrentLevel(String levelName) {
         // 1) Neues Level mit dem gewünschten Namen erstellen
         Level level = new Level(levelName);
         level.setLevelDescription(""); // Standard, wird später vom saveLevel überschrieben
@@ -669,6 +822,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             for (Item item : currentLevel.getItems()) {
                 if (item.getType() == ItemType.WIN_ZONE && winZoneId.equals(item.getId())) {
                     item.setTargetId(targetId);
+                    view.updateJsonEditor();
                     System.out.println("[SandboxController] Target für WIN_ZONE " + winZoneId + " gesetzt auf " + targetId);
                     break;
                 }
@@ -690,6 +844,11 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     public void placeItem(double x, double y) {
         placeItem(x, y);
+    }
+
+    @Override
+    public void updateAllowedItemAmount(ItemType type, int newAmount) {
+        inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
     }
 
 

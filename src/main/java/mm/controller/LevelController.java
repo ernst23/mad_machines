@@ -344,33 +344,78 @@ public class LevelController extends SimulationController {
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isitSimulating) return;
 
-        // 1) NoPlaceZone-Check
-        List<Float> dims = PhysicsConfig.getItemSize(PhysicsFactory.getItemType(overlay.getBody()));
-        float width = dims.get(0);
-        float height = dims.get(1);
+        Body body = overlay.getBody();
+        ItemType type = PhysicsFactory.getItemType(body);
+
+        // --- Screen→Physics Koordinaten ---
+        float wx = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
+        float wy = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
+
+        // --- NoPlaceZone-Check (Screen-Koords, wie bisher) ---
+        List<Float> dims = PhysicsConfig.getItemSize(type);
+        float width = dims != null ? dims.get(0) : 0;
+        float height = dims != null ? dims.get(1) : 0;
         if (isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
-            System.out.println("[LevelController] Cannot move into NoPlaceZone");
+            System.out.println("[LevelController] Cannot move into NoPlaceZone.");
+            event.setDropCompleted(false);
             return;
         }
 
-        // 2) Platz-Verfügbarkeit prüfen
-        Body body = overlay.getBody();
-        float worldX = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-        float worldY = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
-        ItemType type = PhysicsFactory.getItemType(body);
-        if (simulationModel.isSpaceUsedByOtherObject(worldX, worldY, type, body)) return;
+        // --- Kollision / Platzprüfung (Body ausklammern) ---
+        if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
+            System.out.println("[LevelController] Space occupied at (" + wx + "," + wy + ").");
+            event.setDropCompleted(false);
+            return;
+        }
 
-        // 3) Move + Undo-Action
+        // --- ID sichern ---
+        String id;
+        Object ud = body.getUserData();
+        if (ud instanceof PhysicsFactory.ItemInfo) {
+            id = ((PhysicsFactory.ItemInfo) ud).getId();
+        } else {
+            id = String.valueOf(ud);
+        }
+
+        // --- Snapshot vorher (Grad!) ---
         Vec2 oldPos = body.getPosition();
-        Item before = new Item(type, oldPos.x, oldPos.y, body.getAngle(), body.getUserData().toString());
-        simulationModel.moveBody(body, worldX, worldY, body.getAngle());
-        Item after = new Item(type, worldX, worldY, body.getAngle(), body.getUserData().toString());
+        double oldDeg = Math.toDegrees(body.getAngle());
+        Item before = new Item(type, oldPos.x, oldPos.y, oldDeg, id);
+
+        // --- Physikalisch verschieben, Winkel unverändert ---
+        simulationModel.moveBody(body, wx, wy, body.getAngle());
+
+        // --- Snapshot nachher (Grad!) ---
+        double newDeg = Math.toDegrees(body.getAngle());
+        Item after = new Item(type, wx, wy, newDeg, id);
+
+        // --- Level-Modell IN-PLACE updaten (ID-basiert) ---
+        if (currentLevel != null && currentLevel.getItems() != null) {
+            currentLevel.getItems().stream()
+                    .filter(it -> id.equals(it.getId()))
+                    .findFirst()
+                    .ifPresent(it -> {
+                        it.setX(wx);
+                        it.setY(wy);
+                        it.setAngle(newDeg);
+                    });
+        }
+
+        // --- Undo/Redo ---
         undoRedoController.addAction(new Action(after, before, "move"));
 
-        // 4) Finish
+        // --- UI ---
         event.setDropCompleted(true);
         renderWorld();
+        updateEditorButtons();
+        // Level-Ansicht zeigt i.d.R. kein JSON; falls doch:
+        try {
+            view.updateJsonEditor(); // nur wenn deine View das hat; andernfalls löschen.
+        } catch (Throwable ignore) {
+            // Ignorieren falls LevelView kein Json-Editor hat
+        }
     }
+
 
     /**
      * Handles the dropping of an inventory item during a drag-and-drop event in the level controller.
@@ -435,6 +480,7 @@ public class LevelController extends SimulationController {
             this.currentLevelName = levelName;
             Level level = levelService.loadLevel(levelName);
             this.currentLevel = level;
+            undoRedoController.setCurrentLevel(currentLevel);
 
             // Puffer für initiale Mengen …
             initialAllowedAmounts.clear();
@@ -989,6 +1035,51 @@ public class LevelController extends SimulationController {
         // 8) Buttons updaten
         updateEditorButtons();
     }
+
+    @Override
+    protected void onRotate(MouseEvent e) {
+        if (isSimulating) return;
+
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(e.getX(), e.getY(), simulationCanvas.getHeight());
+        Body b = findBodyAtPoint(wp);
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
+
+        ItemType type = PhysicsFactory.getItemType(b);
+
+        // ID
+        Object ud = b.getUserData();
+        String id;
+        if (ud instanceof PhysicsFactory.ItemInfo) {
+            id = ((PhysicsFactory.ItemInfo) ud).getId();
+        } else {
+            id = ud != null ? ud.toString() : null;
+        }
+
+        Vec2 pos = b.getPosition();
+        double oldDeg = Math.toDegrees(b.getAngle());
+        double newDeg = normDeg(oldDeg + 22.5);
+
+        // Physik
+        simulationModel.moveBody(b, pos.x, pos.y, (float) Math.toRadians(newDeg));
+
+        // Undo/Redo
+        Item before = new Item(type, pos.x, pos.y, oldDeg, id);
+        Item after = new Item(type, pos.x, pos.y, newDeg, id);
+        undoRedoController.addAction(new Action(after, before, "move"));
+
+        // Modell in-place
+        if (currentLevel != null && id != null) {
+            currentLevel.getItems().stream()
+                    .filter(it -> id.equals(it.getId()))
+                    .findFirst()
+                    .ifPresent(it -> it.setAngle(newDeg));
+        }
+
+        updateEditorButtons();
+        view.updateJsonEditor();
+        renderWorld();
+    }
+
 
     /**
      * Liefert den Namen des aktuell geladenen Levels.

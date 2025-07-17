@@ -28,7 +28,7 @@ public class JavaFXSimulationView implements SimulationView {
      * It is part of the JavaFX UI and managed within the associated controller.
      */
     @FXML
-    private Canvas simulationCanvas;
+    protected Canvas simulationCanvas;
     /**
      * Represents a transparent overlay layer used for managing drag-and-drop interactions
      * within the simulation view. This layer is placed on top of other UI components

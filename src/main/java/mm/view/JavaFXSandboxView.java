@@ -1,6 +1,12 @@
 /*  JavaFXSandboxView.java  */
 package mm.view;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -10,11 +16,22 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.util.Pair;
 import javafx.util.StringConverter;
+import mm.config.PhysicsConfig;
+import mm.controller.InventoryController;
 import mm.controller.SandboxController;
 import mm.model.Item;
+import mm.model.ItemType;
+import mm.model.Level;
+import mm.service.LevelDeserializer;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -54,6 +71,10 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      */
     @FXML
     private Button setTargetButton;
+    @FXML
+    protected ListView<ItemType> itemTypeList;
+    @FXML
+    private TextArea jsonEditor;
 
     /**
      * Manages the logic and interactions related to the sandbox operations
@@ -65,6 +86,16 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      * item types, and handling user interactions within the sandbox context.
      */
     private SandboxController sandboxController;
+    @FXML
+    private TextArea statusLabel;
+    ; // Für Fehlerausgaben
+
+    private ObjectMapper mapper = new ObjectMapper();
+    private SimpleModule module = new SimpleModule();
+    private Boolean isSyncing = false;
+    private Boolean error = false;
+    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
 
     /**
      * A constant that represents an unknown or undefined value.
@@ -91,12 +122,166 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         setController(sandboxController);          // Simulation-Teil
         sandboxController.setView(this);           // Sandbox-eigene View
         sandboxController.setInventoryView(this);  // Inventory-Teil
+        //erste Version an json ausgeben
+        updateJsonEditor();
 
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
+        jsonEditor.textProperty().addListener((obs, oldText, newText) -> {
+            if (isSyncing) return;
+
+            // Cancel previously scheduled update
+            ScheduledFuture<?> oldFuture = futureRef.getAndSet(null);
+            if (oldFuture != null) oldFuture.cancel(false);
+
+            isSyncing = true;
+            // Schedule a new update in 500ms
+            ScheduledFuture<?> future = scheduler.schedule(() -> {
+                Platform.runLater(() -> {
+                    try {
+                        updateLevel();
+                        if (!error) {
+                            statusLabel.setText("Level aktualisiert!");
+                        }
+
+                    } catch (Exception ex) {
+                        statusLabel.setText("Fehler beim Parsen: " + ex.getMessage());
+                    } finally {
+                        isSyncing = false; // <<< HIER korrekt beenden
+                    }
+                });
+            }, 1000, TimeUnit.MILLISECONDS);
+            futureRef.set(future);
+        });
 
         sandboxController.initialize();
+    }
+
+    private void updateLevel() throws Exception {
+        error = false;
+        String jsonText = jsonEditor.getText();
+
+        // 1) JSON parsen
+        Level parsed = parseJsonToLevel(jsonText);
+        if (parsed == null) {
+            statusLabel.setText("Fehler beim Parsen des JSON");
+            return;
+        }
+
+        // 2) Metadaten übernehmen
+        Level curr = sandboxController.getCurrentLevel();
+        curr.setLevelName(parsed.getLevelName());
+        curr.setLevelDescription(parsed.getLevelDescription());
+        curr.setLevelId(parsed.getLevelId());
+
+        // 3) Alte Items aus dem Level-Model entfernen
+        curr.getItems().clear();
+
+        // 4) Welt zurücksetzen (Physics & Overlays)
+        sandboxController.resetSimulation();
+
+        // 5) Items aus dem JSON in die Physics-Welt + ins Level-Model packen
+        for (Item item : parsed.getItems()) {
+            // Bounds-Check…
+            if (item.getX() < 0 || item.getY() < 0
+                    || item.getX() > PhysicsConfig.CANVAS_WIDTH
+                    || item.getY() > PhysicsConfig.CANVAS_HEIGHT) {
+                statusLabel.setText("Platzierung nicht möglich! ID: " + item.getId());
+                error = true;
+                break;
+            }
+            // Physics-Body erzeugen und Overlay
+            sandboxController.redoPhysicsItem(
+                    item.getX(),
+                    item.getY(),
+                    item.getAngle(),
+                    item.getType(),
+                    item.getId(),
+                    true
+            );
+            // **WICHTIG**: auch ins currentLevel eintragen
+            curr.addItem(item);
+        }
+
+        if (error) return;
+
+        // 6) Inventory‑Mengen übernehmen
+        curr.getAllowedItems().clear();
+        for (Item inv : parsed.getAllowedItems()) {
+            inv.setIsMutable(true);      // Sandbox‑Mode
+            curr.getAllowedItems().add(inv);
+            sandboxController.updateAllowedItemAmount(inv.getType(), inv.getAmount());
+        }
+
+        statusLabel.setText("Level aktualisiert!");
+    }
+
+
+
+    public void updateJsonEditor() {
+        if (isSyncing) return;
+
+        isSyncing = true; // Synchronisierung beginnt
+        Platform.runLater(() -> {
+            try {
+                jsonEditor.setText(formatJson(parseLevelToJson()));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            isSyncing = false; // Synchronisierung abgeschlossen
+        });
+    }
+
+    public void forceUpdateJsonEditor() {
+        Platform.runLater(() -> {
+            try {
+                jsonEditor.setText(formatJson(parseLevelToJson()));
+                statusLabel.setText("Level aktualisiert!");
+            } catch (Exception e) {
+                statusLabel.setText("Fehler bei der JSON-Konvertierung: " + e.getMessage());
+            } finally {
+                isSyncing = false; // wir erzwingen Sync-Ende
+            }
+        });
+    }
+
+
+    public String formatJson(String rawJson) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode tree = mapper.readTree(rawJson); // wandelt in strukturierte Form um
+        ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
+        return writer.writeValueAsString(tree); // schön formatiert
+    }
+
+    private String parseLevelToJson() {
+        try {
+            // 1) aktuellen Level kopieren – Name, Description, Id, alle Items & allowedItems>0
+            Level orig = sandboxController.getCurrentLevel();
+            // hier der Trick: gib ihm exakt den richtigen Namen mit
+            Level levelToSave = sandboxController.createCurrentLevel(orig.getLevelName());
+            levelToSave.setLevelDescription(orig.getLevelDescription());
+            levelToSave.setLevelId(orig.getLevelId());
+
+            // 2) pretty‐print
+            return mapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(levelToSave);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+            statusLabel.setText("Fehler bei der JSON-Konvertierung: " + e.getMessage());
+            return "{}";
+        }
+    }
+
+
+    private Level parseJsonToLevel(String jsonText) throws IOException {
+        // Deserializer nur einmal registrieren (nicht bei jedem Aufruf)
+        if (!mapper.getRegisteredModuleIds().contains(module.getModuleName())) {
+            module.addDeserializer(Level.class, new LevelDeserializer());
+            mapper.registerModule(module);
+        }
+        // Jackson wirft bei ungültigem JSON hier eine JsonParseException
+        return mapper.readValue(jsonText, Level.class);
     }
 
     /* ---------- Navigation ---------- */
@@ -169,6 +354,11 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      */
     @Override
     public void showSaveLevelDialog(BiConsumer<String, String> callback) {
+        // --- HIER VORBELEGUNG HOLEN ---
+        Level curr = sandboxController.getCurrentLevel();
+        String defaultName = curr != null ? curr.getLevelName() : "";
+        String defaultDesc = curr != null ? curr.getLevelDescription() : "";
+
         Dialog<Pair<String, String>> dialog = new Dialog<>();
         dialog.setTitle("Level speichern");
         dialog.setHeaderText("Geben Sie Name und Beschreibung für das Level ein:");
@@ -181,9 +371,10 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         grid.setVgap(10);
         grid.setPadding(new Insets(20, 150, 10, 10));
 
-        TextField nameField = new TextField();
+        // TextFields mit Vorbelegung
+        TextField nameField = new TextField(defaultName);
         nameField.setPromptText("Name");
-        TextArea descArea = new TextArea();
+        TextArea descArea = new TextArea(defaultDesc);
         descArea.setPromptText("Beschreibung");
         descArea.setPrefRowCount(3);
 
@@ -196,7 +387,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
 
         // "Speichern"-Button nur aktiv, wenn Name nicht leer ist
         Node saveBtn = dialog.getDialogPane().lookupButton(saveType);
-        saveBtn.setDisable(true);
+        saveBtn.setDisable(nameField.getText().trim().isEmpty());
         nameField.textProperty().addListener((obs, old, neu) ->
                 saveBtn.setDisable(neu.trim().isEmpty())
         );
