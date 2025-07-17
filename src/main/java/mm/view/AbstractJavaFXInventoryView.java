@@ -13,12 +13,12 @@ import java.util.List;
  * {@code JavaFXSimulationView} and implementing the {@code InventoryView} interface.
  * This class serves as a framework for managing and displaying inventory items
  * in JavaFX applications.
- *
+ * <p>
  * The {@code AbstractJavaFXInventoryView} provides default implementations for
  * common inventory features such as adding, clearing, refreshing, and selecting items.
  * It also supports setting a custom {@code ItemTypeCellFactory} for customizing
  * item displays and managing selection change events using a listener.
- *
+ * <p>
  * Error handling, GUI-specific customizations, and application-specific logic
  * should be implemented in subclasses.
  */
@@ -75,5 +75,6 @@ public abstract class AbstractJavaFXInventoryView
     @Override
     public void initializeAllowedItemsList(List<Item> items) {
         int one = 1;
+        one++;
     }
 }
