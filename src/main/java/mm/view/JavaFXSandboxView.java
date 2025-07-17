@@ -10,10 +10,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.util.Pair;
 import javafx.util.StringConverter;
-import mm.controller.InventoryController;
 import mm.controller.SandboxController;
 import mm.model.Item;
-import mm.model.ItemType;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,23 +56,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     private Button setTargetButton;
 
     /**
-     * The {@code itemTypeList} is a ListView that displays items of type {@link ItemType}.
-     * This component is used within the sandbox view for managing and interacting with
-     * a list of item types.
-     *
-     * <ul>
-     *     <li>Each item in the list represents a specific type of in-game object.</li>
-     *     <li>The {@code itemTypeList} allows users to view and interact with available item types.</li>
-     *     <li>It supports selection, rendering customization, and dynamic updates.</li>
-     * </ul>
-     *
-     * This field is connected to an FXML-defined UI element and may be initialized
-     * or modified via controller methods.
-     */
-    @FXML
-    protected ListView<ItemType> itemTypeList;
-
-    /**
      * Manages the logic and interactions related to the sandbox operations
      * within the sandbox view. This controller serves as the primary handler
      * for communication and coordination of sandbox functionalities, including
@@ -92,6 +73,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      */
     private final String unbekannt = "unbekannt";
     /* ---------- Init ---------- */
+
     /**
      * Initializes the {@code JavaFXSandboxView} by setting up its controller, establishing view-controller
      * relationships, and configuring UI event handlers.
@@ -118,6 +100,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /* ---------- Navigation ---------- */
+
     /**
      * Sets the navigation service for the sandbox view. The navigation service is passed
      * to the {@code sandboxController} if it is initialized. This method helps delegate
@@ -429,82 +412,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
-    }
-
-    /**
-     * Clears all items from the itemTypeList in the sandbox view.
-     * <p>
-     * This method removes all currently displayed item types from the
-     * inventory list, effectively resetting the list to an empty state.
-     */
-    @Override
-    public void clearItems() {
-        itemTypeList.getItems().clear();
-    }
-
-    /**
-     * Adds a new item of the specified type to the item list in the sandbox view.
-     *
-     * @param itemType the type of the item to be added to the item list
-     */
-    @Override
-    public void addItem(ItemType itemType) {
-        itemTypeList.getItems().add(itemType);
-    }
-
-    /**
-     * Sets the cell factory for the item type list view.
-     * The cell factory is responsible for customizing the rendering
-     * and behavior of each cell within the list.
-     *
-     * @param cellFactory the ItemTypeCellFactory instance to be set as the cell factory
-     *                    responsible for creating and managing the list cell representations
-     */
-    @Override
-    public void setCellFactory(ItemTypeCellFactory cellFactory) {
-        itemTypeList.setCellFactory(cellFactory);
-    }
-
-    /**
-     * Refreshes the display of the item type list to reflect the most recent state or changes.
-     * <p>
-     * This method triggers an update of the visual representation of item types
-     * within the sandbox view by refreshing the associated list view, ensuring
-     * that any modifications to item data are properly displayed to the user.
-     */
-    @Override
-    public void refreshDisplay() {
-        itemTypeList.refresh();
-    }
-
-    /**
-     * Retrieves the currently selected item type from the itemTypeList's selection model.
-     *
-     * @return the {@link ItemType} currently selected in the itemTypeList, or null if no item is selected
-     */
-    @Override
-    public ItemType getSelectedItemType() {
-        return itemTypeList.getSelectionModel().getSelectedItem();
-    }
-
-    /**
-     * Sets the listener to be notified when the selection of an item type in the
-     * inventory changes. The listener's {@code onSelectionChanged} method will
-     * be called whenever the selection changes, providing the newly selected item.
-     *
-     * @param listener the {@link InventoryController.OnSelectionChangedListener}
-     *                 instance to be notified of selection changes, or {@code null}
-     *                 if no notification is required
-     */
-    @Override
-    public void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener) {
-        itemTypeList.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, newValue) -> {
-                    if (listener != null) {
-                        listener.onSelectionChanged(newValue);
-                    }
-                }
-        );
     }
 
 
