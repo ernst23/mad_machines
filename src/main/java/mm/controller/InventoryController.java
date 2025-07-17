@@ -70,15 +70,6 @@ public class InventoryController {
     private OnAmountChangedListener onAmountChangedListener;
 
     /**
-     * Listener used to handle selection change events in the inventory controller.
-     * The implementation of this listener is triggered whenever the selection of an
-     * inventory item changes within the user interface.
-     * <p>
-     * This listener is invoked with the {@link ItemType} of the newly selected item.
-     */
-    private OnSelectionChangedListener selectionChangedListener;
-
-    /**
      * Constructs an InventoryController instance, initializing its view, editability state,
      * and setting up a drag and drop controller and cell factory for list management.
      *
@@ -94,26 +85,12 @@ public class InventoryController {
 
 
     /**
-     * Configures the {@code ListCell} factory for the {@code inventoryView} to define how individual cells in the list
-     * are displayed and interacted with. This method serves as a setup for creating custom cell behavior and appearance
-     * for items represented in the {@code inventoryView}.
-     * <p>
-     * The configuration leverages an instance of {@code ItemTypeCellFactory}, which is used to create dynamic and
-     * customizable list cells. This factory is initialized with the following components:
-     * <p>
-     * 1. An editing mode flag ({@code editable}) which determines whether the cells are editable.
-     * 2. An {@code AmountChangeListener}, responsible for updating item quantities when an amount change event occurs.
-     * 3. A {@code DragSetupHandler}, enabling drag-and-drop functionalities on list cells.
-     * <p>
-     * The method internally performs the following actions:
-     * <p>
-     * - Implements an {@code AmountChangeListener} interface that listens to changes in item quantities. When an item
-     * amount is modified, it updates the allowed item amounts and refreshes relevant data via the
-     * {@link #updateAllowedItemAmount} method.
-     * - Implements a {@code DragSetupHandler} for configuring drag-and-drop behavior via the
-     * {@link dragAndDropController#setupDragDetection(ListCell)} method.
-     * - Initializes an {@code ItemTypeCellFactory} instance with the above configurations and sets it
-     * as the cell factory for the {@code inventoryView} using {@link inventoryView#setCellFactory}.
+     * Configures the cell factory for the inventory view, enabling integration with
+     * the drag-and-drop controller and item amount editing functionality.
+     * This method initializes the behaviors for each cell in the inventory list. It
+     * sets up a listener to handle changes in item amounts and a handler to configure
+     * drag-and-drop functionality on individual cells. The configured cell factory
+     * is then applied to the inventory view.
      */
     private void setupListCellFactory() {
         ItemTypeCellFactory.AmountChangeListener amountChangeListener = (itemType, newAmount) -> {
@@ -233,6 +210,12 @@ public class InventoryController {
      */
     // Callback-Interface und Setter
     public interface OnAmountChangedListener {
+        /**
+         * Called whenever the amount of a specific item type changes.
+         *
+         * @param type      The type of item whose amount has changed. It must be a valid {@link ItemType}.
+         * @param newAmount The new amount of the specified item type. This value represents the updated quantity.
+         */
         void onAmountChanged(ItemType type, int newAmount);
     }
 
@@ -255,7 +238,6 @@ public class InventoryController {
      * @param type   The type of the item whose amount display needs to be updated.
      * @param amount The new amount of the specified item type to be displayed.
      */
-    // Methode zum expliziten Aktualisieren der Anzahl eines Items
     public void updateItemAmountDisplay(ItemType type, int amount) {
         cellFactory.setItemAmount(type, amount);
         inventoryView.refreshDisplay();
@@ -282,6 +264,13 @@ public class InventoryController {
      * method, which is invoked whenever the currently selected item type is updated.
      */
     public interface OnSelectionChangedListener {
+        /**
+         * This method is invoked when the selected item type changes.
+         * It serves as a callback to handle updates or actions based on
+         * the newly selected item type.
+         *
+         * @param itemType the newly selected item type, represented as an instance of {@code ItemType}.
+         */
         void onSelectionChanged(ItemType itemType);
     }
 
@@ -294,15 +283,21 @@ public class InventoryController {
      *                 Must implement the {@link OnSelectionChangedListener} interface.
      */
     public void setOnSelectionChangedListener(OnSelectionChangedListener listener) {
-        this.selectionChangedListener = listener;
+        /*
+         * Listener used to handle selection change events in the inventory controller.
+         * The implementation of this listener is triggered whenever the selection of an
+         * inventory item changes within the user interface.
+         * <p>
+         * This listener is invoked with the {@link ItemType} of the newly selected item.
+         */
         inventoryView.setOnSelectionChangedListener(listener);
     }
 
 
     /**
-     * Retrieves the current list of allowed items.
+     * Retrieves the current list of items that are allowed in the inventory.
      *
-     * @return a list of {@code Item} objects representing the currently allowed items
+     * @return a list of {@code Item} objects representing the currently allowed items in the inventory.
      */
     public List<Item> getCurrentAllowedItems() {
         return this.currentAllowedItems;

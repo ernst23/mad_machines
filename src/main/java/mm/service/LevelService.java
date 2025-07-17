@@ -43,6 +43,13 @@ public class LevelService {
     private final ObjectMapper mapper;
 
     /**
+     * A constant representing the file extension for JSON files.
+     * This variable is used to specify or identify JSON files, typically
+     * in operations involving file loading and saving within the application.
+     */
+    private final String json = ".json";
+
+    /**
      * Default constructor for the LevelService class. Initializes an instance of ObjectMapper
      * with certain configurations to handle JSON serialization and deserialization.
      * <p>
@@ -71,9 +78,9 @@ public class LevelService {
      * @throws RuntimeException if the level file cannot be found or loaded
      */
     public Level loadLevel(String levelName) {
-        try (var is = getClass().getResourceAsStream("/level/" + levelName + ".json")) {
+        try (var is = getClass().getResourceAsStream("/level/" + levelName + json)) {
             if (is == null) {
-                throw new IOException("Level-Datei nicht gefunden: " + levelName + ".json");
+                throw new IOException("Level-Datei nicht gefunden: " + levelName + json);
             }
             return mapper.readValue(is, Level.class);
         } catch (IOException e) {
@@ -113,7 +120,7 @@ public class LevelService {
         // 2) schreiben
         try {
             Files.createDirectories(outDir);
-            Path target = outDir.resolve(level.getLevelName() + ".json");
+            Path target = outDir.resolve(level.getLevelName() + json);
             mapper.writeValue(target.toFile(), level);
         } catch (IOException e) {
             throw new RuntimeException("Fehler beim Speichern des Levels: " + level.getLevelName(), e);
@@ -133,7 +140,7 @@ public class LevelService {
                 Path dir = Paths.get(res.toURI());
                 try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.json")) {
                     for (Path f : ds) {
-                        result.add(f.getFileName().toString().replace(".json", ""));
+                        result.add(f.getFileName().toString().replace(json, ""));
                     }
                 }
                 return result;

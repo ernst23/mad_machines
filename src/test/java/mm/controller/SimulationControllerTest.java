@@ -299,11 +299,11 @@ class SimulationControllerTest {
     void handleCanvasClick_variousButtons() {
         MouseEvent me = mock(MouseEvent.class);
         // simulating
-        ctrl.isSimulating = true;
+        ctrl.isitSimulating = true;
         ctrl.handleCanvasClick(me);
 
         // secondary button → rotate
-        ctrl.isSimulating = false;
+        ctrl.isitSimulating = false;
         when(me.getButton()).thenReturn(MouseButton.SECONDARY);
         ctrl.handleCanvasClick(me);
 

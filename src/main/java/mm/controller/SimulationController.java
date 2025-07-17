@@ -68,7 +68,7 @@ public abstract class SimulationController {
      * It is used to determine if simulation-related operations should proceed or be halted.
      * The value is {@code true} when the simulation is actively running, and {@code false} otherwise.
      */
-    protected boolean isSimulating = false;
+    protected boolean isitSimulating = false;
     /**
      * The gameLoop is an {@code AnimationTimer} responsible for driving the main update loop
      * in the simulation. It continuously updates the simulation state, processes game physics,
@@ -362,7 +362,7 @@ public abstract class SimulationController {
      * @return true if the simulation is running, false otherwise.
      */
     public boolean isSimulating() {
-        return isSimulating;
+        return isitSimulating;
     }
 
     /**
@@ -509,7 +509,7 @@ public abstract class SimulationController {
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (!isSimulating) {
+                if (!isitSimulating) {
                     lastUpdateTime = 0;
                     return;
                 }
@@ -691,8 +691,8 @@ public abstract class SimulationController {
      * Additionally, this method enables or disables controls based on the simulation state.
      */
     public void toggleSimulation() {
-        isSimulating = !isSimulating;
-        if (isSimulating) {
+        isitSimulating = !isitSimulating;
+        if (isitSimulating) {
             gameLoop.start();
             view.updateSimulationButtonText("Stop Simulation");
 
@@ -701,7 +701,7 @@ public abstract class SimulationController {
             view.updateSimulationButtonText("Stop Simulation");
 
         }
-        view.setControlsEnabled(!isSimulating);
+        view.setControlsEnabled(!isitSimulating);
     }
 
     /**
@@ -809,7 +809,7 @@ public abstract class SimulationController {
      * The simulation state is updated to indicate that the simulation is no longer running.
      */
     protected void stopSimulation() {
-        isSimulating = false;
+        isitSimulating = false;
         if (gameLoop != null) gameLoop.stop();
     }
 
@@ -823,7 +823,7 @@ public abstract class SimulationController {
      * @param screenY The y-coordinate on the screen where the physics item is to be removed.
      */
     public void removePhysicsItem(double screenX, double screenY) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
         Vec2 worldPoint = new Vec2((float) screenX, (float) screenY);
         Body selectedBody = findBodyAtPoint(worldPoint);
         if (PhysicsFactory.isMutable(selectedBody)) {
@@ -903,7 +903,7 @@ public abstract class SimulationController {
      */
 
     public void handleCanvasClick(MouseEvent e) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
         if (e.getButton() == MouseButton.SECONDARY) {
             onRotate(e);
         } else if (e.getButton() == MouseButton.PRIMARY && dragDropManager != null && dragDropManager.isDeletionMode()) {

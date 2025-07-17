@@ -163,7 +163,7 @@ public class SimulationModelImpl implements SimulationModel {
      */
     private float calculateBalloonForce(float mass) {
         // Die Kraft soll die Schwerkraft überwinden und einen zusätzlichen Auftrieb bieten
-        return (mass * Math.abs(PhysicsConfig.GRAVITY.y) * GameConfig.BALLOON_FORCE_MULTIPLIER);
+        return mass * Math.abs(PhysicsConfig.GRAVITY.y) * GameConfig.BALLOON_FORCE_MULTIPLIER;
     }
 
 

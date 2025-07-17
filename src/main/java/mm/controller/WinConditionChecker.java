@@ -75,6 +75,12 @@ public class WinConditionChecker {
     public static class WinCheckResult {
         private final SimulationResult result;
 
+        /**
+         * Constructs a new instance of WinCheckResult with the specified simulation result.
+         *
+         * @param result the simulation result representing the outcome of the game level
+         *               evaluation. It determines if the level was won, timed out, or failed.
+         */
         public WinCheckResult(SimulationResult result) {
             this.result = result;
         }
@@ -83,6 +89,11 @@ public class WinConditionChecker {
             return result;
         }
 
+        /**
+         * Determines if the result of the simulation represents a win condition.
+         *
+         * @return true if the simulation result is WIN, false otherwise
+         */
         public boolean isWin() {
             return result == SimulationResult.WIN;
         }
@@ -90,6 +101,20 @@ public class WinConditionChecker {
 
     }
 
+    /**
+     * Checks the win status of the current level in the game simulation.
+     * This method evaluates the conditions for completing the level, including verifying
+     * if all win zones in the level contain their respective target objects. Additionally,
+     * it considers whether the level failed due to a timeout or incomplete objectives.
+     *
+     * @param world        the {@code World} representing the physics simulation state. It contains
+     *                     all entities and their current states in the game.
+     * @param currentLevel the {@code Level} representing the current game level, including its items
+     *                     and configurations that define the win conditions.
+     * @param isTimeout    a boolean flag indicating whether the simulation ended because of a timeout.
+     * @return a {@code WinCheckResult} containing the simulation result, which represents whether the
+     *         level was won, timed out, or failed.
+     */
     public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {
         // Liste für alle Win-Zonen und ihre Ziel-IDs
         List<Pair<Body, String>> winZones = new ArrayList<>();

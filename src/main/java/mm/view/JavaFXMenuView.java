@@ -26,10 +26,28 @@ import java.util.Objects;
 import static mm.config.PhysicsConfig.PIXELS_PER_METER;
 import static mm.config.PhysicsConfig.getItemSize;
 
+
 /**
- * The {@code JavaFXMenuView} class is responsible for managing the display and interactivity
- * of the main menu view in the application. It serves as the controller for the menu interface,
- * handling initialization, user interactions, and navigation to different sections of the application.
+ * The JavaFXMenuView class is a JavaFX-based view component responsible for managing the UI
+ * representation and functionality of the application's main menu. This includes displaying
+ * navigation buttons, applying themes, and dynamically generating level buttons based on
+ * available files.
+ * Fields:
+ * - `exitBtn`: A JavaFX Button to terminate the application when clicked.
+ * - `tilePane`: A JavaFX TilePane used for displaying dynamically generated level UI components.
+ * - `backgroundImage`: An ImageView that serves as the menu's background.
+ * - `themeButton`: A Button for switching between texture packs and updating the UI theme.
+ * - `navigationService`: A service for managing navigation between different application views.
+ * - `pathService`: A service for managing file paths, used for accessing level files and assets.
+ * Methods:
+ * - `setNavigationService`: Sets the navigation service used to manage view transitions.
+ * - `initialize`: Initializes the UI components and sets their event handlers.
+ * - `createPane`: Generates a JavaFX Pane representing a level, including preview, name, and lock status.
+ * - `createLevelPreview`: Generates a detailed graphical preview of a level using JavaFX Pane.
+ * - `updateTheme`: Updates the background image and UI theme based on the current texture pack.
+ * - `initializeAllowedItemsList`: Initializes the internal state to define the permitted items in the application.
+ * This class relies on JavaFX FXML for linking to the UI elements and on external services
+ * for navigation and file path management.
  */
 public class JavaFXMenuView {
     /**

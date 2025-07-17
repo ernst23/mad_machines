@@ -41,7 +41,7 @@ public class PathService {
      * between 1 and 2 based on its previous state.
      */
     public void switchToNextPack() {
-        currentTexturePackNumber = (currentTexturePackNumber % 2) + 1;  // Wechselt zwischen 1-2
+        currentTexturePackNumber = currentTexturePackNumber % 2 + 1;  // Wechselt zwischen 1-2
     }
 
     /**

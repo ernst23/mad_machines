@@ -20,22 +20,88 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+/**
+ * The JavaFXSandboxView class extends {@code AbstractJavaFXInventoryView} and provides a sandbox
+ * environment where users can interact with various game components, manage item types,
+ * and perform actions such as saving, loading, and configuring levels. This class incorporates
+ * functionality for displaying dialogs, handling drag-and-drop operations, and managing a list
+ * of item types available in the sandbox inventory. It acts as the primary user interface for
+ * sandbox-related actions.
+ */
 public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
-
     /* ---------- FXML-Controls ---------- */
+    /**
+     * Represents the "Save" button in the JavaFX sandbox view.
+     * This button is used to trigger the save operation, typically
+     * to save a level or state. Its functionality and behavior
+     * are defined in the associated event handlers within the sandbox view.
+     */
     @FXML
     private Button saveButton;
+    /**
+     * Represents the "Load" button in the JavaFX sandbox view.
+     * This button is intended to trigger actions related to loading levels or data
+     * within the context of the sandbox view.
+     * Typically, it is associated with event handling logic defined in the containing class.
+     */
     @FXML
     private Button loadButton;
+    /**
+     * A button in the JavaFX sandbox view that allows the user to
+     * set a target during specific operations or workflows.
+     * This button may trigger a dialog or action related to selecting
+     * or assigning a target object within the application.
+     * The button is typically used to establish relationships or define
+     * target parameters as part of sandbox functionality.
+     */
     @FXML
     private Button setTargetButton;
 
+    /**
+     * The {@code itemTypeList} is a ListView that displays items of type {@link ItemType}.
+     * This component is used within the sandbox view for managing and interacting with
+     * a list of item types.
+     *
+     * <ul>
+     *     <li>Each item in the list represents a specific type of in-game object.</li>
+     *     <li>The {@code itemTypeList} allows users to view and interact with available item types.</li>
+     *     <li>It supports selection, rendering customization, and dynamic updates.</li>
+     * </ul>
+     *
+     * This field is connected to an FXML-defined UI element and may be initialized
+     * or modified via controller methods.
+     */
     @FXML
     protected ListView<ItemType> itemTypeList;
 
+    /**
+     * Manages the logic and interactions related to the sandbox operations
+     * within the sandbox view. This controller serves as the primary handler
+     * for communication and coordination of sandbox functionalities, including
+     * item management, events, and customizable sandbox behavior.
+     * The sandboxController is responsible for bridging the view and the underlying
+     * sandbox model, enabling actions such as saving and loading levels, managing
+     * item types, and handling user interactions within the sandbox context.
+     */
     private SandboxController sandboxController;
 
+    /**
+     * A constant that represents an unknown or undefined value.
+     * Used in instances where an unspecified value is needed
+     * or employed as a placeholder for missing data.
+     */
+    private final String unbekannt = "unbekannt";
     /* ---------- Init ---------- */
+    /**
+     * Initializes the {@code JavaFXSandboxView} by setting up its controller, establishing view-controller
+     * relationships, and configuring UI event handlers.
+     * This method:
+     * - Creates and assigns a new instance of {@link SandboxController}.
+     * - Sets the controller for simulation and inventory views.
+     * - Connects the relevant UI elements to controller logic via action listeners.
+     * - Delegates the initialization process to the {@code sandboxController}.
+     * This method ensures that the view and its controller are properly linked and ready for user interaction.
+     */
     @FXML
     public void initialize() {
         sandboxController = new SandboxController();
@@ -52,23 +118,52 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /* ---------- Navigation ---------- */
+    /**
+     * Sets the navigation service for the sandbox view. The navigation service is passed
+     * to the {@code sandboxController} if it is initialized. This method helps delegate
+     * navigation-related functionality to the appropriate controller.
+     *
+     * @param navigationService the {@link NavigationService} instance to be set, enabling
+     *                          navigation capabilities within the sandbox view
+     */
     public void setNavigationService(NavigationService navigationService) {
         if (sandboxController != null) {
             sandboxController.setNavigationService(navigationService);
         }
     }
 
-    /* ---------- Canvas / Drag & Drop ---------- */
+    /**
+     * Handles mouse click events on the canvas within the sandbox view.
+     * This method delegates the handling of the click event to the
+     * {@code sandboxController} if it is available.
+     *
+     * @param e the {@link MouseEvent} representing the mouse click, containing
+     *          details such as the button pressed and the location of the click
+     */
     @Override
     public void handleCanvasClick(MouseEvent e) {
         if (sandboxController != null) sandboxController.handleCanvasClick(e);
     }
 
+    /**
+     * Handles the drag-over event during a drag-and-drop operation in the sandbox view.
+     * Delegates the handling of the event to the sandboxController if it is available.
+     *
+     * @param event the DragEvent that contains details about the drag operation,
+     *              such as the current cursor position and the transfer modes offered.
+     */
     @Override
     public void handleDragOver(DragEvent event) {
         if (sandboxController != null) sandboxController.handleDragOver(event);
     }
 
+    /**
+     * Handles the event when a drag-and-drop operation is completed within the sandbox view.
+     * This method delegates the processing of the drop event to the sandboxController if it is available.
+     *
+     * @param event the {@link DragEvent} that triggers the drop action, containing details
+     *              about the source and target of the drag-and-drop operation
+     */
     @Override
     public void handleDragDropped(DragEvent event) {
         if (sandboxController != null) sandboxController.handleDragDropped(event);
@@ -89,6 +184,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      * @param callback a {@link BiConsumer} to handle the name and description entered by the user.
      *                 The first parameter is the level name, and the second parameter is the level description.
      */
+    @Override
     public void showSaveLevelDialog(BiConsumer<String, String> callback) {
         Dialog<Pair<String, String>> dialog = new Dialog<>();
         dialog.setTitle("Level speichern");
@@ -141,6 +237,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      * @param availableLevels a list of level names that can be selected to load
      * @param callback        a callback function to handle the selected level name; invoked only if a level is selected
      */
+    @Override
     public void showLoadLevelDialog(List<String> availableLevels, Consumer<String> callback) {
         if (availableLevels.isEmpty()) {
             showErrorMessage("Keine Level zum Laden verfügbar.");
@@ -168,6 +265,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      *                         the first parameter corresponds to the WIN_ZONE ID,
      *                         and the second parameter corresponds to the target's ID
      */
+    @Override
     public void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> callback) {
         if (winZones.isEmpty()) {
             showErrorMessage("Keine WIN_ZONEs gefunden. Platzieren Sie zuerst eine WIN_ZONE.");
@@ -195,14 +293,28 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         winZoneComboBox.getItems().addAll(winZones);
         winZoneComboBox.setConverter(new StringConverter<>() {
 
+            /**
+             * Converts the given Item object into its string representation.
+             *
+             * @param item the Item object to be converted; if null, an empty string is returned
+             * @return a formatted string representing the WIN_ZONE, including its coordinates and ID;
+             *         if the ID is null, "unbekannt" will be displayed instead
+             */
+            @Override
             public String toString(Item item) {
                 if (item == null) return "";
                 return String.format("WIN_ZONE (%.1f, %.1f) - ID: %s",
                         item.getX(), item.getY(),
-                        item.getId() != null ? item.getId() : "unbekannt");
+                        item.getId() != null ? item.getId() : unbekannt);
             }
 
-
+            /**
+             * Converts the given string representation into an Item object.
+             *
+             * @param string the string to be converted into an Item object
+             * @return the Item object represented by the given string, or null if the string cannot be converted
+             */
+            @Override
             public Item fromString(String string) {
                 return null;
             }
@@ -214,14 +326,28 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         targetComboBox.getItems().addAll(potentialTargets);
         targetComboBox.setConverter(new StringConverter<>() {
 
+            /**
+             * Converts the given Item object into its string representation.
+             *
+             * @param item the Item object to be converted; if null, an empty string is returned
+             * @return a string formatted to represent the Item's type, coordinates, and ID;
+             *         if the ID is null, "unbekannt" is returned as the placeholder for the ID
+             */
+            @Override
             public String toString(Item item) {
                 if (item == null) return "";
                 return String.format("%s (%.1f, %.1f) - ID: %s",
                         item.getType().toString(), item.getX(), item.getY(),
-                        item.getId() != null ? item.getId() : "unbekannt");
+                        item.getId() != null ? item.getId() : unbekannt);
             }
 
-
+            /**
+             * Converts the given string representation into an Item object.
+             *
+             * @param string the string to be converted into an Item object
+             * @return the Item object represented by the given string, or null if the string cannot be converted
+             */
+            @Override
             public Item fromString(String string) {
                 return null;
             }
@@ -279,9 +405,9 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
                 confirmation.setHeaderText("WIN_ZONE Target erfolgreich gesetzt!");
                 confirmation.setContentText(String.format(
                         "WIN_ZONE %s ist jetzt mit %s %s verknüpft.",
-                        winZoneId != null ? winZoneId : "unbekannt",
+                        winZoneId != null ? winZoneId : unbekannt,
                         selectedTarget.getType().toString(),
-                        targetId != null ? targetId : "unbekannt"
+                        targetId != null ? targetId : unbekannt
                 ));
                 confirmation.showAndWait();
 
@@ -296,6 +422,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      *
      * @param message the error message to be displayed in the dialog box
      */
+    @Override
     public void showErrorMessage(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Fehler");
@@ -369,7 +496,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      *                 instance to be notified of selection changes, or {@code null}
      *                 if no notification is required
      */
-
+    @Override
     public void setOnSelectionChangedListener(InventoryController.OnSelectionChangedListener listener) {
         itemTypeList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, newValue) -> {
@@ -381,6 +508,15 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
 
+    /**
+     * Initializes the list of allowed items in the sandbox view.
+     * This method configures the items that can be displayed or interacted with
+     * in the sandbox view's inventory list.
+     *
+     * @param items the list of {@link Item} instances to be set as the allowed items
+     *              available for manipulation or display in the inventory
+     */
+    @Override
     public void initializeAllowedItemsList(List<Item> items) {
 
     }
@@ -391,6 +527,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
      *
      * @param message the success message to be displayed in the dialog box
      */
+    @Override
     public void showSuccessMessage(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Erfolgreich");

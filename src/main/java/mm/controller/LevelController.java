@@ -79,6 +79,8 @@ import java.util.Map;
  * - onDelete: Handles the deletion of items within the simulation (overridden from the superclass).
  */
 public class LevelController extends SimulationController {
+
+    private final String simu = "Simulate";
     /**
      * The InventoryController is responsible for managing the inventory within the LevelController.
      * It handles operations related to inventory management, interacting with the inventory view,
@@ -310,11 +312,11 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void onBack() {
-        if (isSimulating) {
+        if (isitSimulating) {
             // Laufende Simulation abbrechen
-            isSimulating = false;
+            isitSimulating = false;
             gameLoop.stop();
-            view.updateSimulationButtonText("Simulate");
+            view.updateSimulationButtonText(simu);
             view.setSimulateButtonEnabled(true);
             view.setControlsEnabled(true);
         }
@@ -340,7 +342,7 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
 
         // 1) NoPlaceZone-Check
         List<Float> dims = PhysicsConfig.getItemSize(PhysicsFactory.getItemType(overlay.getBody()));
@@ -384,14 +386,14 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void handleInventoryDrop(DragEvent event) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
         if (!event.getDragboard().hasString()) return;
         try {
             ItemType type = ItemType.valueOf(event.getDragboard().getString());
             placeItem(type, event.getX(), event.getY());
             event.setDropCompleted(true);
         } catch (IllegalArgumentException ignore) {
-            // ungültiger ItemType im Dragboard
+            throw ignore;
         }
     }
 
@@ -518,20 +520,22 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void toggleSimulation() {
-        isSimulating = !isSimulating;
-        if (isSimulating) {
+        isitSimulating = !isitSimulating;
+        if (isitSimulating) {
             gameLoop.start();
             view.updateSimulationButtonText("Simulation läuft...");
             view.setSimulateButtonEnabled(false); // Button sperren
         } else {
             gameLoop.stop();
-            view.updateSimulationButtonText("Simulate");
+            view.updateSimulationButtonText(simu);
             view.setSimulateButtonEnabled(true); // Button wieder aktivieren
         }
-        view.setControlsEnabled(!isSimulating);
+        view.setControlsEnabled(!isitSimulating);
 
-        if (isSimulating) startLevelSimulation();
-        else stopLevelSimulation();
+        if (isitSimulating){
+            startLevelSimulation();
+        }else{ stopLevelSimulation();
+        }
     }
 
     /**
@@ -555,7 +559,7 @@ public class LevelController extends SimulationController {
         for (Body b = simulationModel.getWorld().getBodyList(); b != null; b = b.getNext()) {
             if (PhysicsFactory.isMutable(b)) {
                 Vec2 p = b.getPosition();
-                savedMutableItems.add(new Item(PhysicsFactory.getItemType(b), p.x, p.y, Math.toDegrees((b.getAngle())), b.getUserData().toString()));
+                savedMutableItems.add(new Item(PhysicsFactory.getItemType(b), p.x, p.y, Math.toDegrees(b.getAngle()), b.getUserData().toString()));
             }
         }
         gameLoop.start();
@@ -574,7 +578,7 @@ public class LevelController extends SimulationController {
      * - Re-enables the simulate button for starting the simulation again.
      */
     void stopLevelSimulation() {
-        view.updateSimulationButtonText("Simulate");
+        view.updateSimulationButtonText(simu);
         gameLoop.stop();
         timerAnimation.stop();
         view.setControlsEnabled(true);
@@ -596,8 +600,19 @@ public class LevelController extends SimulationController {
      */
     void setupSimulationTimer() {
         timerAnimation = new AnimationTimer() {
+            /**
+             * Handles the periodic animation updates for the simulation.
+             * This method is invoked automatically during each frame of the {@code AnimationTimer}.
+             * It includes the following operations:
+             * 1. Stops execution if the simulation is not active.
+             * 2. Updates the current simulation time using the {@code updateSimulationTime()} method.
+             * 3. Checks if the simulation has exceeded its time limit using the {@code checkTimeoutCondition()} method.
+             * 4. Evaluates whether the simulation has reached its resting state using the {@code checkRestingState()} method.
+             * @param now The current time in nanoseconds, provided automatically by the {@code AnimationTimer}.
+             */
+            @Override
             public void handle(long now) {
-                if (!isSimulating) return;
+                if (!isitSimulating) return;
                 updateSimulationTime();
                 checkTimeoutCondition();
                 checkRestingState();
@@ -679,7 +694,7 @@ public class LevelController extends SimulationController {
     protected void stopSimulation() {
         super.stopSimulation();
         timerAnimation.stop();
-        view.updateSimulationButtonText("Simulate");
+        view.updateSimulationButtonText(simu);
     }
 
     /**
@@ -844,7 +859,7 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void onPlace(MouseEvent e) {
-        if (isSimulating || e.getButton() != MouseButton.PRIMARY) return;
+        if (isitSimulating || e.getButton() != MouseButton.PRIMARY) return;
         ItemType selectedType = inventoryController.getSelectedItemType();
         if (selectedType == null) {
             System.out.println("[LevelController] onPlace: Kein Objekttyp ausgewählt.");
@@ -925,7 +940,7 @@ public class LevelController extends SimulationController {
      */
     @Override
     public void onDelete(MouseEvent e) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
 
         if (simulationCanvas == null) return;
 

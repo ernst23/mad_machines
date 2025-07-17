@@ -436,6 +436,14 @@ public class PhysicsFactory {
         private final boolean isMutable;
         private final String targetId; // Für WIN_ZONE
 
+        /**
+         * Constructs a new ItemInfo instance with the specified type, identifier, and mutability.
+         * The target ID for the item will be set to null.
+         *
+         * @param type      the type of the item, represented as an instance of ItemType
+         * @param id        the unique identifier for this item
+         * @param isMutable a boolean indicating whether the item is mutable
+         */
         public ItemInfo(ItemType type, String id, boolean isMutable) {
             this.type = type;
             this.id = id;
@@ -443,6 +451,14 @@ public class PhysicsFactory {
             this.targetId = null;
         }
 
+        /**
+         * Constructs a new ItemInfo instance with the specified properties.
+         *
+         * @param type      the type of the item, represented as an instance of ItemType
+         * @param id        the unique identifier for this item
+         * @param isMutable a boolean indicating whether the item is mutable
+         * @param targetId  the target ID associated with this item; may be null if not applicable
+         */
         public ItemInfo(ItemType type, String id, boolean isMutable, String targetId) {
             this.type = type;
             this.id = id;
@@ -450,18 +466,40 @@ public class PhysicsFactory {
             this.targetId = targetId;
         }
 
+        /**
+         * Retrieves the type of the item.
+         *
+         * @return the type of the item as an instance of ItemType
+         */
         public ItemType getType() {
             return type;
         }
 
+        /**
+         * Retrieves the unique identifier of the item.
+         *
+         * @return the unique identifier of the item as a String
+         */
         public String getId() {
             return id;
         }
 
+        /**
+         * Indicates whether the item is mutable.
+         *
+         * @return true if the item is mutable, false otherwise
+         */
         public boolean isMutable() {
             return isMutable;
         }
 
+        /**
+         * Retrieves the target ID associated with this item, if any.
+         * The target ID is typically used for specific item types that require
+         * association with a target, such as WIN_ZONE items.
+         *
+         * @return the target ID of the item, or null if no target ID is defined
+         */
         public String getTargetId() {
             return targetId;
         }
@@ -577,6 +615,15 @@ public class PhysicsFactory {
         return true;
     }
 
+    /**
+     * Checks whether there is enough space available at the specified position for adding a new object
+     * of the given type. This method uses predefined collision rules to determine if the area is free.
+     *
+     * @param x    the X-coordinate of the position to check
+     * @param y    the Y-coordinate of the position to check
+     * @param type the type of the object to be placed
+     * @return true if the space is free, false if the space is already occupied
+     */
     public static boolean isSpaceFree(float x, float y, ItemType type) {
         return isSpaceFree(x, y, type, null);
     }

@@ -106,6 +106,14 @@ public class JavaFXSimulationView implements SimulationView {
     protected SimulationController controller;
 
     /**
+     * Represents a string format specifier for floating-point numbers, ensuring they are formatted
+     * to two decimal places when converted to a string.
+     * This constant is primarily used to standardize numerical output formatting within the
+     * simulation view, providing a consistent visual representation of floating-point values.
+     */
+    private final String runden = "%.2f";
+
+    /**
      * Sets the controller for the simulation view, establishing the connection between the view and the controller.
      * It also sets this view as the controller's view and initializes event handlers for user interactions.
      *
@@ -335,6 +343,7 @@ public class JavaFXSimulationView implements SimulationView {
      *                 where the first parameter is the level name and the second
      *                 parameter is the level description
      */
+    @Override
     public void showSaveLevelDialog(BiConsumer<String, String> callback) {
 
     }
@@ -382,8 +391,8 @@ public class JavaFXSimulationView implements SimulationView {
                 if (empty || item == null) {
                     setText(null);
                 } else {
-                    setText("WIN_ZONE bei (" + String.format("%.2f", item.getX()) +
-                            ", " + String.format("%.2f", item.getY()) + ")");
+                    setText("WIN_ZONE bei (" + String.format( runden, item.getX()) +
+                            ", " + String.format(runden, item.getY()) + ")");
                 }
             }
         });
@@ -395,8 +404,8 @@ public class JavaFXSimulationView implements SimulationView {
                 if (empty || item == null) {
                     setText(null);
                 } else {
-                    setText(item.getType() + " bei (" + String.format("%.2f", item.getX()) +
-                            ", " + String.format("%.2f", item.getY()) + ")");
+                    setText(item.getType() + " bei (" + String.format(runden, item.getX()) +
+                            ", " + String.format(runden, item.getY()) + ")");
                 }
             }
         });
@@ -433,11 +442,11 @@ public class JavaFXSimulationView implements SimulationView {
 
                 // Benutzer informieren
                 showAlert("Target gesetzt",
-                        "WIN_ZONE bei (" + String.format("%.2f", winZone.getX()) +
-                                ", " + String.format("%.2f", winZone.getY()) +
+                        "WIN_ZONE bei (" + String.format(runden, winZone.getX()) +
+                                ", " + String.format(runden, winZone.getY()) +
                                 ") ist jetzt mit dem " + target.getType() +
-                                " bei (" + String.format("%.2f", target.getX()) +
-                                ", " + String.format("%.2f", target.getY()) + ") verknüpft.");
+                                " bei (" + String.format(runden, target.getX()) +
+                                ", " + String.format(runden, target.getY()) + ") verknüpft.");
             }
         });
     }

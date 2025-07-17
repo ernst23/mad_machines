@@ -61,6 +61,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     /**
      * Wird von der View aufgerufen, um die SimulationView zu setzen.
      */
+    @Override
     public void setView(SimulationView view) {
         super.setView(view);
         this.view = view;
@@ -221,8 +222,9 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param e the mouse event that triggered the item placement. Contains information such as
      *          the mouse button used and the x, y coordinates of the cursor.
      */
+    @Override
     public void onPlace(MouseEvent e) {
-        if (isSimulating || e.getButton() != MouseButton.PRIMARY) return;
+        if (isitSimulating || e.getButton() != MouseButton.PRIMARY) return;
         ItemType sel = inventoryController.getSelectedItemType();
         if (sel == null) {
             System.out.println("[Sandbox] onPlace: kein Typ ausgewählt");
@@ -283,7 +285,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
-        if (isSimulating) return;
+        if (isitSimulating) return;
 
         ItemType type = PhysicsFactory.getItemType(overlay.getBody());
         // NoPlaceZone prüfen entfällt hier
@@ -322,7 +324,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void handleInventoryDrop(DragEvent event) {
         if (event == null || event.getDragboard() == null) return;
-        if (isSimulating || !event.getDragboard().hasString()) return;
+        if (isitSimulating || !event.getDragboard().hasString()) return;
         try {
             ItemType type = ItemType.valueOf(event.getDragboard().getString());
             placeItem(type, event.getX(), event.getY());
@@ -403,7 +405,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void toggleSimulation() {
         // 1) Wenn wir gerade *starten*, Zustand sichern
-        if (!isSimulating) {
+        if (!isitSimulating) {
             savedMutableItems.clear();
             // a) Mutable-Bodies in Item-Objekte umwandeln
             for (Body b = simulationModel.getWorld().getBodyList(); b != null; b = b.getNext()) {
@@ -429,7 +431,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         super.toggleSimulation();
 
         // 3) Wenn wir gerade *stoppen*, Zustand wiederherstellen
-        if (!isSimulating) {
+        if (!isitSimulating) {
             // a) Physik-Welt und Overlays neu initialisieren
             initializeWorld();
             dragLayer.getChildren().clear();
@@ -522,7 +524,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         // 1) Aus der laufenden Physik-Welt
         if (simulationModel != null && simulationModel.getWorld() != null) {
             org.jbox2d.dynamics.World world = simulationModel.getWorld();
-            org.jbox2d.dynamics.Body body = world.getBodyList();
+            Body body = world.getBodyList();
             while (body != null) {
                 Object ud = body.getUserData();
                 if (ud instanceof Item) {
@@ -674,6 +676,11 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
     }
 
+    /**
+     * Sets the simulation controller for this instance.
+     *
+     * @param simCtrl the SimulationController instance to be set
+     */
     public void setSimulationController(SimulationController simCtrl) {
         this.simulationController = simCtrl;
     }

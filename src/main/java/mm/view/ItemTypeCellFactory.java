@@ -66,11 +66,37 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
      */
     private final Map<ItemType, Integer> itemAmounts = new HashMap<>();
 
+    /**
+     * Represents a listener interface for monitoring and responding to changes
+     * in the quantity of a specific {@link ItemType}. Implementations of this
+     * interface are invoked whenever the amount of an item is updated.
+     */
     public interface AmountChangeListener {
+        /**
+         * Invoked when the amount of a specific item type changes. This method is typically
+         * called to notify that the inventory or quantity of an item has been updated.
+         *
+         * @param itemType the type of the item whose amount has changed
+         * @param newAmount the new amount of the specified item type
+         */
         void onAmountChanged(ItemType itemType, int newAmount);
     }
 
+    /**
+     * Interface used to define behavior for setting up drag-and-drop functionality
+     * within a {@link ListCell}. Implementations of this interface provide the
+     * logic required to enable drag detection for cells in a {@link ListView}
+     * with items of type {@link ItemType}.
+     */
     public interface DragSetupHandler {
+        /**
+         * Sets up drag-and-drop functionality for the specified {@link ListCell}.
+         * This method enables dragging of items represented by the given cell,
+         * allowing for interaction and manipulation of items of type {@link ItemType}.
+         *
+         * @param cell the {@link ListCell} for which drag detection is to be set up;
+         *             represents a single item in the {@link ListView} of type {@link ItemType}
+         */
         void setupDragDetection(ListCell<ItemType> cell);
     }
 

@@ -17,6 +17,7 @@ import java.util.Objects;
  */
 public class FXMLViewFactory {
     private final NavigationService navigationService;
+    private final String stylePfad = "/styles/styles.css";
 
     /**
      * Instantiates a new Fxml view factory.
@@ -41,7 +42,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(stylePfad)).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load start screen", e);
@@ -62,7 +63,7 @@ public class FXMLViewFactory {
             controller.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(stylePfad)).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load menu", e);
@@ -83,7 +84,7 @@ public class FXMLViewFactory {
             view.setNavigationService(navigationService);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(stylePfad)).toExternalForm());
             return scene;
         } catch (Exception e) {
             throw new RuntimeException("Failed to load level editor", e);
@@ -110,18 +111,18 @@ public class FXMLViewFactory {
             view.loadLevel(levelName);
 
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/styles.css")).toExternalForm());
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(stylePfad)).toExternalForm());
             return scene;
 
         } catch (FileNotFoundException e) {
             throw new RuntimeException("Level-Datei nicht gefunden: " + e.getMessage(), e);
         } catch (IOException e) {
-            e.printStackTrace();   // ① komplette Spur in die Konsole
-            throw e;               // ② Programm knallt absichtlich ab
+            e.printStackTrace();
+            throw e;
         } catch (Exception e) {
-            e.printStackTrace();   // ① komplette Spur in die Konsole
-            throw e;               // ② Programm knallt absichtlich ab
-            // }
+            e.printStackTrace();
+            throw e;
+
 
         }
     }

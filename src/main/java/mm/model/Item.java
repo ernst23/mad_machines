@@ -274,12 +274,24 @@ public class Item {
         this.isMutable = isMutable;
     }
 
+    /**
+     * Creates and returns a clone of the current Item object.
+     * The cloned object will have the same type, position, angle,
+     * unique identifier, and mutability state as the original Item.
+     *
+     * @return a new {@code Item} object that is a copy of the current Item
+     */
     public Item cloneItem() {
         Item cloned = new Item(this.getType(), this.getX(), this.getY(), this.getAngle(), this.getId());
         cloned.setMutable(this.isMutable());
         return cloned;
     }
 
+    /**
+     * Sets whether the item is mutable.
+     *
+     * @param mutable true to mark the item as mutable, false to mark it as immutable
+     */
     public void setMutable(boolean mutable) {
         this.isMutable = mutable;
     }

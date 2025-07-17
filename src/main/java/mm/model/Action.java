@@ -124,6 +124,11 @@ public class Action {
     }
 
 
+    /**
+     * Retrieves the type of the action.
+     *
+     * @return a String representing the type of the action
+     */
     public String getType() {
         return actionType;
     }

@@ -297,7 +297,7 @@ class SandboxControllerTest {
 
     @Test
     void testHandleInventoryDrop_validType_callsPlaceItemAndCompletes() throws Exception {
-        injectField(ctrl, "isSimulating", false);
+        injectField(ctrl, "isitSimulating", false);
         doNothing().when(ctrl).placeItem(any(), anyDouble(), anyDouble());
 
         Dragboard db = mock(Dragboard.class);
@@ -322,7 +322,7 @@ class SandboxControllerTest {
         when(ev1.getDragboard()).thenReturn(null);
         ctrl.handleInventoryDrop(ev1);
 
-        injectField(ctrl, "isSimulating", true);
+        injectField(ctrl, "isitSimulating", true);
         Dragboard db2 = mock(Dragboard.class);
         when(db2.hasString()).thenReturn(true);
         when(db2.getString()).thenReturn("BOX");
@@ -330,7 +330,7 @@ class SandboxControllerTest {
         when(ev2.getDragboard()).thenReturn(db2);
         ctrl.handleInventoryDrop(ev2);
 
-        injectField(ctrl, "isSimulating", false);
+        injectField(ctrl, "isitSimulating", false);
         Dragboard db3 = mock(Dragboard.class);
         when(db3.hasString()).thenReturn(true);
         when(db3.getString()).thenReturn("UNKNOWN");
@@ -415,7 +415,7 @@ class SandboxControllerTest {
         when(undoCtrl.canUndo()).thenReturn(false);
         when(undoCtrl.canRedo()).thenReturn(false);
 
-        injectField(ctrl, "isSimulating", true);
+        injectField(ctrl, "isitSimulating", true);
         Item saved = new Item(ItemType.BALLOON, 3, 4, 15, "ID42");
         injectField(ctrl, "savedMutableItems", new ArrayList<>(List.of(saved)));
         var invMap = new HashMap<ItemType, Integer>();
@@ -423,7 +423,7 @@ class SandboxControllerTest {
         injectField(ctrl, "savedInventoryAmounts", invMap);
 
         doAnswer(inv -> {
-            injectField(ctrl, "isSimulating", false);
+            injectField(ctrl, "isitSimulating", false);
             return null;
         }).when(simCtrl).toggleSimulation();
 

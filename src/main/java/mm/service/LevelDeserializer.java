@@ -48,6 +48,9 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
      * @return a {@code Level} object populated with data from the JSON input
      * @throws IOException if there is an error during JSON parsing or data access
      */
+
+    private final String typ = "type";
+
     @Override
     public Level deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         JsonNode node = p.getCodec().readTree(p);
@@ -81,8 +84,8 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         if (allowedItemsNode != null && allowedItemsNode.isArray()) {
             List<Item> allowedItems = new ArrayList<>();
             for (JsonNode itemNode : allowedItemsNode) {
-                if (itemNode.has("type") && itemNode.has("amount")) {
-                    ItemType type = ItemType.valueOf(itemNode.get("type").asText());
+                if (itemNode.has(typ) && itemNode.has("amount")) {
+                    ItemType type = ItemType.valueOf(itemNode.get(typ).asText());
                     int amount = itemNode.get("amount").asInt();
                     Item item = new Item(type, amount);
                     item.setIsMutable(true); // Erlaubte Items sind immer modifizierbar
@@ -96,9 +99,9 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
         JsonNode itemsNode = node.get("items");
         if (itemsNode != null && itemsNode.isArray()) {
             for (JsonNode itemNode : itemsNode) {
-                if (!itemNode.has("type")) continue;
+                if (!itemNode.has(typ)) continue;
 
-                ItemType type = ItemType.valueOf(itemNode.get("type").asText());
+                ItemType type = ItemType.valueOf(itemNode.get(typ).asText());
                 float x = itemNode.has("x") ? (float) itemNode.get("x").asDouble() : 0;
                 float y = itemNode.has("y") ? (float) itemNode.get("y").asDouble() : 0;
                 float angle = itemNode.has("angle") ? (float) itemNode.get("angle").asDouble() : 0;
