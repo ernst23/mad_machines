@@ -29,15 +29,25 @@ public interface SimulationModel {
 
     /**
      * Erstellt einen physikalischen Körper an der angegebenen Position und mit den angegebenen Eigenschaften.
+     * <p>
+     * Diese Low‑Level‑Methode spiegelt direkt die notwendigen Parameter des zugrunde liegenden
+     * Physik‑Backends (JBox2D / {@link mm.service.PhysicsFactory}) wider. Eine künstliche
+     * Parameterbündelung (z.B. BodySpec/DTO) würde zusätzlichen Boilerplate, Garbage und
+     * Quellcode‑Rauschen erzeugen, ohne die Verständlichkeit zu erhöhen – insbesondere, da
+     * die Parameter semantisch unabhängig sind (Position, Orientierung, Typ, Identität, Mutierbarkeit).
+     * <p>
+     * **PMD-Hinweis:** Die Regel *ExcessiveParameterList* wird hier bewusst unterdrückt; siehe obige Begründung.
      *
-     * @param x         die x-Koordinate der Position in der Welt
-     * @param y         die y-Koordinate der Position in der Welt
-     * @param angle     der Drehwinkel des Körpers in Radiant
+     * @param x         die x-Koordinate der Position in der Welt (Meter)
+     * @param y         die y-Koordinate der Position in der Welt (Meter)
+     * @param angle     der Drehwinkel des Körpers in Grad (wird in der Factory in Radiant umgerechnet)
      * @param type      der Typ des zu erstellenden Körpers
-     * @param itemId    die eindeutige ID des Körpers
-     * @param isMutable gibt an, ob der Körper veränderbar ist
+     * @param itemId    die eindeutige ID des Körpers (darf {@code null} sein)
+     * @param isMutable gibt an, ob der Körper veränderbar ist (Drag/Rotate/Remove)
      * @return der erstellte physikalische Körper
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    // Engine-nahe API: x,y,angle,type,id,mutability sind eigenständige Pflichtparameter; Bündelung würde Tests und Aufrufer unnötig brechen.
     Body createBody(float x, float y, double angle, ItemType type, String itemId, boolean isMutable);
 
     /**

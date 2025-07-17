@@ -458,6 +458,26 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     // Dialog-Helfer: Ziel für WIN_ZONE setzen (aus PMD-größerer Methode ausgelagert)
     // ---------------------------------------------------------------------
 
+    /**
+     * Represents a selection of a "Win Zone" and a target within the context
+     * of operations executed in the {@code JavaFXSandboxView}.
+     * <p>
+     * This class is a static nested class used internally to encapsulate
+     * the selected "Win Zone" ID and target ID when performing target selection
+     * processes. Both IDs are immutable once the instance is created.
+     * <p>
+     * Instances of this class are created as a result of user interactions
+     * with selection dialogs or other UI controls in the view.
+     * <p>
+     * Fields:
+     * - winZoneId: The unique identifier of the selected "Win Zone".
+     * - targetId: The unique identifier of the selected target.
+     * <p>
+     * Usage:
+     * Provides a structured response for methods that allow selecting
+     * a "Win Zone" and target pair, ensuring the selected IDs are managed
+     * together as a single object.
+     */
     private static final class TargetSelection {
         final String winZoneId;
         final String targetId;
@@ -607,7 +627,10 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Zeigt einen Fehlerdialog.
+     * Displays an error message to the user in a modal dialog box.
+     * The dialog has an "Error" alert type and remains modal until confirmed.
+     *
+     * @param message the error message to be displayed in the dialog
      */
     @Override
     public void showErrorMessage(String message) {

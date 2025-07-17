@@ -65,18 +65,18 @@ public class SimulationModelImpl implements SimulationModel {
     }
 
     /**
-     * Creates a new physics body in the simulation at the specified position, with the given orientation, type,
-     * item identifier, and mutability settings.
+     * Delegiert an {@link PhysicsFactory#createBody(float, float, double, mm.model.ItemType, String, boolean)}.
+     * <p>
+     * Diese Implementierung reicht die Parameter 1:1 durch; die Konvertierung des Winkels von Grad nach Radiant
+     * erfolgt innerhalb der Factory. Die Parameterliste ist lang, aber durch das Physik‑Backend vorgegeben
+     * (Position, Orientierung, Typ, ID, Mutierbarkeit). Ein Wrapper‑Objekt würde lediglich Boilerplate hinzufügen
+     * und würde bestehende Tests (Mockito‑Verifications auf Parameter) brechen – daher gezielte PMD‑Unterdrückung.
      *
-     * @param x         the x-coordinate in the simulation world where the body is to be created
-     * @param y         the y-coordinate in the simulation world where the body is to be created
-     * @param angle     the angle (in degrees) at which the body is oriented
-     * @param type      the type of the body, determining its physical properties and behavior
-     * @param itemId    the unique identifier for the body being created
-     * @param isMutable a flag indicating whether the body can be moved or modified in the simulation
-     * @return the newly created {@link Body} instance
+     * @see SimulationModel#createBody(float, float, double, ItemType, String, boolean)
      */
     @Override
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    // Siehe Kommentar: Low-Level Durchreiche zur PhysicsFactory; API-Stabilität wichtiger als künstliche Parameterreduktion.
     public Body createBody(float x, float y, double angle, ItemType type, String itemId, boolean isMutable) {
         return physicsFactory.createBody(x, y, angle, type, itemId, isMutable);
     }
