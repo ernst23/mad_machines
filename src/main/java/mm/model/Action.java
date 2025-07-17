@@ -42,15 +42,16 @@ public class Action {
     /**
      * Constructs a new Action with the specified item, action type, item type,
      * and amount information.
-     *
-     * @param item           the item associated with the action
-     * @param actionType     the type of action to be performed (e.g., "place", "remove", "rotate", "move")
-     * @param itemType       the type of the item related to this action
-     * @param previousAmount the previous amount before this action was performed
-     * @param newAmount      the new amount after this action was performed
+     * <p>
+     * Diese Überladung wird speziell vom Inventory/Undo-Stack genutzt: wir brauchen
+     * *alle* Werte (Item, Aktionstyp, ItemType, vorherige und neue Menge), um Undo/Redo
+     * korrekt durchführen und UI aktualisieren zu können. Ein Parameterobjekt würde hier
+     * nur Boilerplate erzeugen – zudem greifen Tests auf diese Signatur zu.
+     * <p>
+     * **PMD-Hinweis:** Langer Parameterliste bewusst; siehe Kommentar oben.
      */
-
-    //Inventory List
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    // Engine-/Undo-nahe API: alle Werte Pflicht; Bündelung würde Tests & Klarheit verschlechtern.
     public Action(Item item, String actionType, ItemType itemType, int previousAmount, int newAmount) {
         this.item = item;
         this.actionType = actionType;

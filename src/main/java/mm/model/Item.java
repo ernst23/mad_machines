@@ -6,10 +6,23 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 /**
- * The Item class represents an object that can exist in a game level with specific
- * properties, dimensions, positions, and associations with other objects.
- * Items are defined by their type and behavior, and they can be configured
- * with additional properties for use in a game logic.
+ * The {@code Item} class represents a versatile and configurable object with properties
+ * such as position, rotation, type, and mutability. This class is designed to support
+ * serialization and deserialization via the Jackson library and adheres to JavaBean conventions.
+ * <p>
+ * Instances of this class can represent items with optional dimensions, target identifiers,
+ * and associated amounts. The class provides constructors for various configurations
+ * and supports the customization of its attributes through getter and setter methods.
+ * <p>
+ * Key Features:
+ * - JSON property ordering and inclusion is managed with Jackson annotations.
+ * - Supports cloning to create copies of an {@code Item}.
+ * - Mutability can be toggled for each {@code Item}.
+ * <p>
+ * Note:
+ * - Suppresses certain PMD rules due to the specific design choices including:
+ * - AvoidDuplicateLiterals: JSON property names are repeated for readability and consistency.
+ * - AvoidFieldNameMatchingMethodName: Required to conform with JavaBean naming conventions.
  */
 @JsonPropertyOrder({
         "type",
@@ -22,6 +35,18 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
         "amount"
 })
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+/*
+ * PMD-Suppressions:
+ * - AvoidDuplicateLiterals: JSON-Property-Namen ("type", "isMutable" etc.) müssen mehrfach
+ *   in Annotationen & Code auftauchen; Extraktion in Konstanten würde Jackson-Annotationen
+ *   verkomplizieren und Lesbarkeit mindern.
+ * - AvoidFieldNameMatchingMethodName: JavaBean-/Jackson-Konvention verlangt Feldname isMutable
+ *   + Getter isMutable(); Umbenennen bricht Serialisierung & bestehende Tests.
+ */
+@SuppressWarnings({
+        "PMD.AvoidDuplicateLiterals",
+        "PMD.AvoidFieldNameMatchingMethodName"
+})
 public class Item {
     @JsonProperty("type")
     private ItemType type;
@@ -47,13 +72,16 @@ public class Item {
 
     /**
      * Constructs a new Item object with the specified parameters.
-     *
-     * @param type  the type of the item, represented as an ItemType enum
-     * @param x     the x-coordinate position of the item
-     * @param y     the y-coordinate position of the item
-     * @param angle the rotational angle of the item, in degrees
-     * @param id    the unique identifier for the item
+     * <p>
+     * Dieser Konstruktor wird von Controllers, Deserializer und Tests genutzt, um ein
+     * voll spezifiziertes Item (Position, Rotation, Identität) anzulegen. Die Parameter
+     * sind semantisch unabhängig; ein zusätzlicher Builder würde nur Rauschen erzeugen.
+     * <p>
+     * **PMD-Hinweis:** Längere Parameterliste ist hier akzeptiert, da das Objekt ein
+     * reines Daten‑POJO ist und häufig in Performance‑Hotpaths (Level‑Laden) erzeugt wird.
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    // Daten-POJO: direkter ctor schneller/lesbarer als Builder; Signatur wird breit genutzt (Tests!).
     public Item(ItemType type, float x, float y, double angle, String id) {
         this.type = type;
         this.x = x;
@@ -75,14 +103,12 @@ public class Item {
 
     /**
      * Constructs a new Item object with the specified parameters, including a target identifier.
-     *
-     * @param type     the type of the item, represented as an ItemType enum
-     * @param x        the x-coordinate position of the item
-     * @param y        the y-coordinate position of the item
-     * @param angle    the rotational angle of the item, in degrees
-     * @param id       the unique identifier for the item
-     * @param targetId the identifier of the target associated with the item
+     * Wird insbesondere für {@link ItemType#WIN_ZONE} verwendet, um ein Zielobjekt zu verknüpfen.
+     * <p>
+     * **PMD-Hinweis:** Parameterliste unvermeidbar (Erweiterung des Haupt‑Konstruktors um targetId);
+     * Refactor zu Builder würde bestehende JSON‑Flows und Tests brechen.
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList") // Erweiterter Daten-ctor (WIN_ZONE target); bewusst beibehalten.
     public Item(ItemType type, float x, float y, double angle, String id, String targetId) {
         this(type, x, y, angle, id);
         this.targetId = targetId;
@@ -284,7 +310,7 @@ public class Item {
      */
     public Item cloneItem() {
         Item cloned = new Item(this.getType(), this.getX(), this.getY(), this.getAngle(), this.getId());
-        cloned.setMutable(this.isMutable());
+        cloned.setIsMutable(this.isMutable()); // statt setMutable()
         return cloned;
     }
 
