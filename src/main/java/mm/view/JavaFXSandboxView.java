@@ -35,39 +35,24 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * The JavaFXSandboxView class extends {@code AbstractJavaFXInventoryView} and provides a sandbox
- * environment where users can interact with various game components, manage item types,
- * and perform actions such as saving, loading, and configuring levels. This class incorporates
- * functionality for displaying dialogs, handling drag-and-drop operations, and managing a list
- * of item types available in the sandbox inventory. It acts as the primary user interface for
- * sandbox-related actions.
+ * JavaFX-Implementierung der Sandbox-View.
+ * <p>
+ * Diese Klasse ist relativ umfangreich, weil sie zahlreiche FXML-Controls hält,
+ * User-Interaktionen entgegennimmt, Dialoge anzeigt und JSON-Import/-Export
+ * des aktuellen Levels ermöglicht. PMD-meldepflichtige Breite ist bei FXML-Views
+ * üblich; wir unterdrücken daher einige PMD-Regeln (siehe {@link SuppressWarnings}).
  */
+@SuppressWarnings({
+        "PMD.TooManyMethods",
+        "PMD.TooManyFields"
+})
 public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
+
     /* ---------- FXML-Controls ---------- */
-    /**
-     * Represents the "Save" button in the JavaFX sandbox view.
-     * This button is used to trigger the save operation, typically
-     * to save a level or state. Its functionality and behavior
-     * are defined in the associated event handlers within the sandbox view.
-     */
     @FXML
     private Button saveButton;
-    /**
-     * Represents the "Load" button in the JavaFX sandbox view.
-     * This button is intended to trigger actions related to loading levels or data
-     * within the context of the sandbox view.
-     * Typically, it is associated with event handling logic defined in the containing class.
-     */
     @FXML
     private Button loadButton;
-    /**
-     * A button in the JavaFX sandbox view that allows the user to
-     * set a target during specific operations or workflows.
-     * This button may trigger a dialog or action related to selecting
-     * or assigning a target object within the application.
-     * The button is typically used to establish relationships or define
-     * target parameters as part of sandbox functionality.
-     */
     @FXML
     private Button setTargetButton;
     @FXML
@@ -75,44 +60,26 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     @FXML
     private TextArea jsonEditor;
 
-    /**
-     * Manages the logic and interactions related to the sandbox operations
-     * within the sandbox view. This controller serves as the primary handler
-     * for communication and coordination of sandbox functionalities, including
-     * item management, events, and customizable sandbox behavior.
-     * The sandboxController is responsible for bridging the view and the underlying
-     * sandbox model, enabling actions such as saving and loading levels, managing
-     * item types, and handling user interactions within the sandbox context.
-     */
     private SandboxController sandboxController;
     @FXML
-    private TextArea statusLabel;
-    ; // Für Fehlerausgaben
+    private TextArea statusLabel; // Für Fehlerausgaben
 
-    private ObjectMapper mapper = new ObjectMapper();
-    private SimpleModule module = new SimpleModule();
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final SimpleModule module = new SimpleModule();
     private Boolean isSyncing = false;
     private Boolean error = false;
-    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
 
     /**
-     * A constant that represents an unknown or undefined value.
-     * Used in instances where an unspecified value is needed
-     * or employed as a placeholder for missing data.
+     * Platzhalter-Text für Fälle ohne ID.
      */
     private final String unbekannt = "unbekannt";
+
     /* ---------- Init ---------- */
 
     /**
-     * Initializes the {@code JavaFXSandboxView} by setting up its controller, establishing view-controller
-     * relationships, and configuring UI event handlers.
-     * This method:
-     * - Creates and assigns a new instance of {@link SandboxController}.
-     * - Sets the controller for simulation and inventory views.
-     * - Connects the relevant UI elements to controller logic via action listeners.
-     * - Delegates the initialization process to the {@code sandboxController}.
-     * This method ensures that the view and its controller are properly linked and ready for user interaction.
+     * Initialisiert Controller & View-Interaktionen und richtet Listener für den JSON-Editor ein.
      */
     @FXML
     public void initialize() {
@@ -121,12 +88,14 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         setController(sandboxController);          // Simulation-Teil
         sandboxController.setView(this);           // Sandbox-eigene View
         sandboxController.setInventoryView(this);  // Inventory-Teil
-        //erste Version an json ausgeben
+
+        // erste Version an JSON ausgeben
         updateJsonEditor();
 
         saveButton.setOnAction(e -> sandboxController.onSaveButtonClicked());
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
+
         jsonEditor.textProperty().addListener((obs, oldText, newText) -> {
             if (isSyncing) return;
 
@@ -135,7 +104,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
             if (oldFuture != null) oldFuture.cancel(false);
 
             isSyncing = true;
-            // Schedule a new update in 500ms
+            // Schedule a new update in 1s
             ScheduledFuture<?> future = scheduler.schedule(() -> {
                 Platform.runLater(() -> {
                     try {
@@ -143,11 +112,10 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
                         if (!error) {
                             statusLabel.setText("Level aktualisiert!");
                         }
-
                     } catch (Exception ex) {
                         statusLabel.setText("Fehler beim Parsen: " + ex.getMessage());
                     } finally {
-                        isSyncing = false; // <<< HIER korrekt beenden
+                        isSyncing = false;
                     }
                 });
             }, 1000, TimeUnit.MILLISECONDS);
@@ -181,8 +149,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         sandboxController.resetSimulation();
 
         // 5) Items aus dem JSON in die Physics-Welt + ins Level-Model packen
-
-        /* ----- 5a: Alle Items vorab validieren (Meter vs Canvas) ----- */
         double worldW = getSimulationCanvas().getWidth() / PhysicsConfig.PIXELS_PER_METER;
         double worldH = getSimulationCanvas().getHeight() / PhysicsConfig.PIXELS_PER_METER;
         for (Item it : parsed.getItems()) {
@@ -196,12 +162,11 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
                                 + "  (Einheit: Welt-Meter; y=0 ist unten)."
                 );
                 error = true;
-                return; // --> Abbruch: NICHTS wird übernommen
+                return;
             }
         }
 
-        /* ----- 5b: Alles gültig → Welt resetten & Items anlegen ----- */
-        sandboxController.resetSimulation();  // (vorher stand das weiter oben – jetzt hier NACH der Validation)
+        sandboxController.resetSimulation();  // nach Validation
 
         for (Item item : parsed.getItems()) {
             sandboxController.redoPhysicsItem(
@@ -214,7 +179,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
             );
             curr.addItem(item);
         }
-
 
         if (error) return;
 
@@ -229,22 +193,26 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         statusLabel.setText("Level aktualisiert!");
     }
 
-
     @Override
     public void updateJsonEditor() {
         if (isSyncing) return;
 
-        isSyncing = true; // Synchronisierung beginnt
+        isSyncing = true;
         Platform.runLater(() -> {
             try {
                 jsonEditor.setText(formatJson(parseLevelToJson()));
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
-            isSyncing = false; // Synchronisierung abgeschlossen
+            isSyncing = false;
         });
     }
 
+    /**
+     * Forces an immediate refresh of the JSON editor contents from the current level model,
+     * bypassing the debounced update used in {@link #updateJsonEditor()}.
+     * Any serialization error is reported in {@link #statusLabel}.
+     */
     public void forceUpdateJsonEditor() {
         Platform.runLater(() -> {
             try {
@@ -253,29 +221,44 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
             } catch (Exception e) {
                 statusLabel.setText("Fehler bei der JSON-Konvertierung: " + e.getMessage());
             } finally {
-                isSyncing = false; // wir erzwingen Sync-Ende
+                isSyncing = false;
             }
         });
     }
 
-
+    /**
+     * Pretty‑formats the given raw JSON string using Jackson's default pretty printer.
+     *
+     * @param rawJson raw JSON text
+     * @return formatted (indented) JSON
+     * @throws Exception if the JSON cannot be parsed
+     */
     public String formatJson(String rawJson) throws Exception {
         ObjectMapper mapper = new ObjectMapper();
-        JsonNode tree = mapper.readTree(rawJson); // wandelt in strukturierte Form um
+        JsonNode tree = mapper.readTree(rawJson);
         ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
-        return writer.writeValueAsString(tree); // schön formatiert
+        return writer.writeValueAsString(tree);
     }
 
+    /**
+     * Serializes the current game level into a JSON-formatted string.
+     * <p>
+     * This method creates a copy of the current level, preserving properties such as
+     * the level name, description, and ID. It uses a Jackson object mapper to convert
+     * the copied level into a JSON string with pretty formatting. If the JSON
+     * serialization process encounters an error, an error message is logged and
+     * displayed in the status label. The method returns a fallback empty JSON object
+     * ("{}") in case of errors.
+     *
+     * @return a JSON-formatted string representing the current game level. Returns an empty JSON object ("{}") if a serialization error occurs.
+     */
     private String parseLevelToJson() {
         try {
-            // 1) aktuellen Level kopieren – Name, Description, Id, alle Items & allowedItems>0
             Level orig = sandboxController.getCurrentLevel();
-            // hier der Trick: gib ihm exakt den richtigen Namen mit
             Level levelToSave = sandboxController.createCurrentLevel(orig.getLevelName());
             levelToSave.setLevelDescription(orig.getLevelDescription());
             levelToSave.setLevelId(orig.getLevelId());
 
-            // 2) pretty‐print
             return mapper.writerWithDefaultPrettyPrinter()
                     .writeValueAsString(levelToSave);
         } catch (JsonProcessingException e) {
@@ -285,26 +268,30 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         }
     }
 
-
+    /**
+     * Parses the given JSON text into a {@code Level} object. If necessary, registers
+     * a custom deserializer for the {@code Level} class before performing the conversion.
+     *
+     * @param jsonText the JSON string representing a {@code Level} object
+     * @return the parsed {@code Level} object
+     * @throws IOException if an error occurs while reading or parsing the JSON
+     */
     private Level parseJsonToLevel(String jsonText) throws IOException {
-        // Deserializer nur einmal registrieren (nicht bei jedem Aufruf)
         if (!mapper.getRegisteredModuleIds().contains(module.getModuleName())) {
             module.addDeserializer(Level.class, new LevelDeserializer());
             mapper.registerModule(module);
         }
-        // Jackson wirft bei ungültigem JSON hier eine JsonParseException
         return mapper.readValue(jsonText, Level.class);
     }
 
     /* ---------- Navigation ---------- */
 
     /**
-     * Sets the navigation service for the sandbox view. The navigation service is passed
-     * to the {@code sandboxController} if it is initialized. This method helps delegate
-     * navigation-related functionality to the appropriate controller.
+     * Sets the {@link NavigationService} instance for this view.
+     * Delegates the activation of the navigation service to the
+     * {@code sandboxController} if it is not null.
      *
-     * @param navigationService the {@link NavigationService} instance to be set, enabling
-     *                          navigation capabilities within the sandbox view
+     * @param navigationService the instance of {@code NavigationService} to be set
      */
     public void setNavigationService(NavigationService navigationService) {
         if (sandboxController != null) {
@@ -313,12 +300,11 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Handles mouse click events on the canvas within the sandbox view.
-     * This method delegates the handling of the click event to the
-     * {@code sandboxController} if it is available.
+     * Delegates the handling of a canvas click event to the associated
+     * sandbox controller, if available.
      *
-     * @param e the {@link MouseEvent} representing the mouse click, containing
-     *          details such as the button pressed and the location of the click
+     * @param e the MouseEvent representing the canvas click, including
+     *          its location and the button used
      */
     @Override
     public void handleCanvasClick(MouseEvent e) {
@@ -326,11 +312,11 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Handles the drag-over event during a drag-and-drop operation in the sandbox view.
-     * Delegates the handling of the event to the sandboxController if it is available.
+     * Handles the drag-over event within the application view. Delegates the event
+     * handling to the {@code sandboxController}, if it is available.
      *
-     * @param event the DragEvent that contains details about the drag operation,
-     *              such as the current cursor position and the transfer modes offered.
+     * @param event the DragEvent containing information about the drag action,
+     *              such as the position of the cursor and any available transfer modes
      */
     @Override
     public void handleDragOver(DragEvent event) {
@@ -338,17 +324,24 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Handles the event when a drag-and-drop operation is completed within the sandbox view.
-     * This method delegates the processing of the drop event to the sandboxController if it is available.
+     * Handles the drag-and-drop event when an object is dropped within the view.
+     * Delegates the handling of the event to the sandboxController, if it is available.
      *
-     * @param event the {@link DragEvent} that triggers the drop action, containing details
-     *              about the source and target of the drag-and-drop operation
+     * @param event the DragEvent representing the drop action, including its source,
+     *              target, and associated data.
      */
     @Override
     public void handleDragDropped(DragEvent event) {
         if (sandboxController != null) sandboxController.handleDragDropped(event);
     }
 
+    /**
+     * Sets the editability status for the amount field in the view. In sandbox mode,
+     * the field will always remain editable regardless of the provided parameter.
+     * This setting may trigger further updates in the cell factory if applicable.
+     *
+     * @param editable a boolean value indicating whether the amount field should be editable
+     */
     /* ---------- Überschreibungen ---------- */
     @Override
     public void setAmountEditable(boolean editable) {
@@ -356,17 +349,16 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Displays a dialog to save a level, where the user can provide a name and a description.
-     * The dialog contains input fields for the name and description, and the "Save" button
-     * will only be enabled when a name is entered. After the user confirms, the provided
-     * name and description are passed to the given callback.
+     * Displays a dialog to save the current level with a name and description.
+     * This method opens a GUI dialog where the user can provide a name and description
+     * for the level. The provided inputs are passed to the specified callback function
+     * upon confirmation.
      *
-     * @param callback a {@link BiConsumer} to handle the name and description entered by the user.
-     *                 The first parameter is the level name, and the second parameter is the level description.
+     * @param callback a BiConsumer function that accepts two strings:
+     *                 the level name and the level description, provided by the user.
      */
     @Override
     public void showSaveLevelDialog(BiConsumer<String, String> callback) {
-        // --- HIER VORBELEGUNG HOLEN ---
         Level curr = sandboxController.getCurrentLevel();
         String defaultName = curr != null ? curr.getLevelName() : "";
         String defaultDesc = curr != null ? curr.getLevelDescription() : "";
@@ -383,7 +375,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         grid.setVgap(10);
         grid.setPadding(new Insets(20, 150, 10, 10));
 
-        // TextFields mit Vorbelegung
         TextField nameField = new TextField(defaultName);
         nameField.setPromptText("Name");
         TextArea descArea = new TextArea(defaultDesc);
@@ -397,7 +388,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
 
         dialog.getDialogPane().setContent(grid);
 
-        // "Speichern"-Button nur aktiv, wenn Name nicht leer ist
         Node saveBtn = dialog.getDialogPane().lookupButton(saveType);
         saveBtn.setDisable(nameField.getText().trim().isEmpty());
         nameField.textProperty().addListener((obs, old, neu) ->
@@ -417,11 +407,13 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Displays a dialog allowing the user to select a level to load from a list of available levels.
-     * If the list of available levels is empty, an error message is displayed instead.
+     * Displays a dialog that allows the user to select a level to load from a list of available levels.
+     * If the level is selected, its name is passed to the provided callback function.
+     * If no levels are available, an error message is displayed and the dialog will not open.
      *
-     * @param availableLevels a list of level names that can be selected to load
-     * @param callback        a callback function to handle the selected level name; invoked only if a level is selected
+     * @param availableLevels a list of level names available for selection. It must not be empty.
+     * @param callback        a callback function to be executed after a level is selected.
+     *                        The selected level name is passed as an argument to this function.
      */
     @Override
     public void showLoadLevelDialog(List<String> availableLevels, Consumer<String> callback) {
@@ -440,52 +432,133 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Displays a dialog for selecting a WIN_ZONE and a target object from the provided lists.
-     * The user must select one WIN_ZONE and one target object to establish a relationship between them.
-     * The selected values are passed to the provided callback function upon confirmation.
-     * If either the WIN_ZONE list or the potential targets list is empty, an appropriate error message is displayed.
-     *
-     * @param winZones         a list of WIN_ZONE items available for selection
-     * @param potentialTargets a list of potential target items available for selection
-     * @param callback         a BiConsumer to handle the selected WIN_ZONE ID and target object ID;
-     *                         the first parameter corresponds to the WIN_ZONE ID,
-     *                         and the second parameter corresponds to the target's ID
+     * Kurze Fassade: validiert Eingaben, zeigt den Dialog (intern) und ruft bei Erfolg den Callback.
+     * (PMD-NCSS-optimiert; Großteil des Codes in private Hilfsmethoden ausgelagert.)
      */
     @Override
-    public void showTargetSelectionDialog(List<Item> winZones, List<Item> potentialTargets, BiConsumer<String, String> callback) {
-        if (winZones.isEmpty()) {
+    public void showTargetSelectionDialog(List<Item> winZones,
+                                          List<Item> potentialTargets,
+                                          BiConsumer<String, String> callback) {
+        if (winZones == null || winZones.isEmpty()) {
             showErrorMessage("Keine WIN_ZONEs gefunden. Platzieren Sie zuerst eine WIN_ZONE.");
             return;
         }
-
-        if (potentialTargets.isEmpty()) {
+        if (potentialTargets == null || potentialTargets.isEmpty()) {
             showErrorMessage("Keine möglichen Ziele gefunden. Platzieren Sie zuerst Objekte, die als Ziel dienen können.");
             return;
         }
 
-        // Erstelle einen benutzerdefinierten Dialog
+        TargetSelection sel = showTargetSelectionDialogInternal(winZones, potentialTargets);
+        if (sel != null) {
+            callback.accept(sel.winZoneId, sel.targetId);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Dialog-Helfer: Ziel für WIN_ZONE setzen (aus PMD-größerer Methode ausgelagert)
+    // ---------------------------------------------------------------------
+
+    private static final class TargetSelection {
+        final String winZoneId;
+        final String targetId;
+
+        TargetSelection(String winZoneId, String targetId) {
+            this.winZoneId = winZoneId;
+            this.targetId = targetId;
+        }
+    }
+
+    /**
+     * Displays a dialog allowing the user to select a "Win Zone" and a target object,
+     * and returns the selected combination if confirmed. If the operation is canceled
+     * or invalid, null will be returned. This internal method is used to manage the
+     * dialog logic and presentation.
+     *
+     * @param winZones         a list of possible "Win Zone" items for the user to choose from
+     * @param potentialTargets a list of potential target items to be linked to a "Win Zone"
+     * @return a {@code TargetSelection} containing the selected "Win Zone" ID and target ID,
+     * or {@code null} if the operation was canceled or no valid selection was made
+     */
+    @SuppressWarnings("PMD.NcssCount") // lässt sich kaum sinnvoll aufteilen
+    private TargetSelection showTargetSelectionDialogInternal(List<Item> winZones,
+                                                              List<Item> potentialTargets) {
+
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("WIN_ZONE Target setzen");
         dialog.setHeaderText("Wählen Sie eine WIN_ZONE und ein Zielobjekt aus:");
 
-        // Erstelle das Layout
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(20, 150, 10, 10));
 
-        // ComboBox für WIN_ZONEs
-        ComboBox<Item> winZoneComboBox = new ComboBox<>();
-        winZoneComboBox.getItems().addAll(winZones);
-        winZoneComboBox.setConverter(new StringConverter<>() {
+        ComboBox<Item> winZoneCombo = createWinZoneCombo(winZones);
+        ComboBox<Item> targetCombo = createTargetCombo(potentialTargets);
 
-            /**
-             * Converts the given Item object into its string representation.
-             *
-             * @param item the Item object to be converted; if null, an empty string is returned
-             * @return a formatted string representing the WIN_ZONE, including its coordinates and ID;
-             *         if the ID is null, "unbekannt" will be displayed instead
-             */
+        grid.add(new Label("WIN_ZONE:"), 0, 0);
+        grid.add(winZoneCombo, 1, 0);
+        grid.add(new Label("Zielobjekt:"), 0, 1);
+        grid.add(targetCombo, 1, 1);
+
+        Label infoLabel = new Label("Es ist gewonnen, wenn das Objekt am Ende der Simulation in der Ziel-WIN_ZONE liegt.");
+        infoLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: gray;");
+        grid.add(infoLabel, 0, 2, 2, 1);
+
+        dialog.getDialogPane().setContent(grid);
+
+        ButtonType okType = new ButtonType("Setzen", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelType = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(okType, cancelType);
+
+        Node okBtn = dialog.getDialogPane().lookupButton(okType);
+        okBtn.setDisable(true);
+
+        Runnable validate = () -> {
+            boolean hasWinZone = winZoneCombo.getSelectionModel().getSelectedItem() != null;
+            boolean hasTarget = targetCombo.getSelectionModel().getSelectedItem() != null;
+            okBtn.setDisable(!(hasWinZone && hasTarget));
+        };
+        winZoneCombo.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> validate.run());
+        targetCombo.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> validate.run());
+        validate.run();
+
+        ButtonType res = dialog.showAndWait().orElse(cancelType);
+        if (res != okType) {
+            return null;
+        }
+
+        Item selectedWin = winZoneCombo.getSelectionModel().getSelectedItem();
+        Item selectedTgt = targetCombo.getSelectionModel().getSelectedItem();
+        if (selectedWin == null || selectedTgt == null) {
+            return null;
+        }
+
+        Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
+        confirmation.setTitle("Target gesetzt");
+        confirmation.setHeaderText("WIN_ZONE Target erfolgreich gesetzt!");
+        confirmation.setContentText(String.format(
+                "WIN_ZONE %s ist jetzt mit %s %s verknüpft.",
+                selectedWin.getId() != null ? selectedWin.getId() : unbekannt,
+                selectedTgt.getType(),
+                selectedTgt.getId() != null ? selectedTgt.getId() : unbekannt
+        ));
+        confirmation.showAndWait();
+
+        return new TargetSelection(selectedWin.getId(), selectedTgt.getId());
+    }
+
+    /**
+     * Creates a ComboBox component for selecting a "Win Zone" from a list of available options.
+     * The ComboBox is populated with the given list of items and includes a custom string converter
+     * for formatting the displayed representation of each item.
+     *
+     * @param winZones the list of "Win Zone" items to populate the ComboBox
+     * @return a ComboBox populated with the provided "Win Zone" items
+     */
+    private ComboBox<Item> createWinZoneCombo(List<Item> winZones) {
+        ComboBox<Item> cb = new ComboBox<>();
+        cb.getItems().addAll(winZones);
+        cb.setConverter(new StringConverter<>() {
             @Override
             public String toString(Item item) {
                 if (item == null) return "";
@@ -494,119 +567,47 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
                         item.getId() != null ? item.getId() : unbekannt);
             }
 
-            /**
-             * Converts the given string representation into an Item object.
-             *
-             * @param string the string to be converted into an Item object
-             * @return the Item object represented by the given string, or null if the string cannot be converted
-             */
             @Override
             public Item fromString(String string) {
                 return null;
             }
         });
-        winZoneComboBox.getSelectionModel().selectFirst();
+        cb.getSelectionModel().selectFirst();
+        return cb;
+    }
 
-        // ComboBox für Zielobjekte
-        ComboBox<Item> targetComboBox = new ComboBox<>();
-        targetComboBox.getItems().addAll(potentialTargets);
-        targetComboBox.setConverter(new StringConverter<>() {
-
-            /**
-             * Converts the given Item object into its string representation.
-             *
-             * @param item the Item object to be converted; if null, an empty string is returned
-             * @return a string formatted to represent the Item's type, coordinates, and ID;
-             *         if the ID is null, "unbekannt" is returned as the placeholder for the ID
-             */
+    /**
+     * Creates a ComboBox component for selecting a target from a given list of potential
+     * targets. The ComboBox includes a custom string converter for formatting the displayed
+     * representation of each item and selects the first item by default.
+     *
+     * @param potentialTargets the list of potential target items to populate the ComboBox
+     * @return a ComboBox populated with the provided potential target items
+     */
+    private ComboBox<Item> createTargetCombo(List<Item> potentialTargets) {
+        ComboBox<Item> cb = new ComboBox<>();
+        cb.getItems().addAll(potentialTargets);
+        cb.setConverter(new StringConverter<>() {
             @Override
             public String toString(Item item) {
                 if (item == null) return "";
                 return String.format("%s (%.1f, %.1f) - ID: %s",
-                        item.getType().toString(), item.getX(), item.getY(),
+                        item.getType(),
+                        item.getX(), item.getY(),
                         item.getId() != null ? item.getId() : unbekannt);
             }
 
-            /**
-             * Converts the given string representation into an Item object.
-             *
-             * @param string the string to be converted into an Item object
-             * @return the Item object represented by the given string, or null if the string cannot be converted
-             */
             @Override
             public Item fromString(String string) {
                 return null;
             }
         });
-        targetComboBox.getSelectionModel().selectFirst();
-
-        // Labels und Controls zum Grid hinzufügen
-        grid.add(new Label("WIN_ZONE:"), 0, 0);
-        grid.add(winZoneComboBox, 1, 0);
-        grid.add(new Label("Zielobjekt:"), 0, 1);
-        grid.add(targetComboBox, 1, 1);
-
-        // Info-Label
-        Label infoLabel = new Label("Es ist gewonnen, wenn das Objekt am Ende der Simulation in der Ziel-WIN_ZONE liegt. .");
-        infoLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: gray;");
-        grid.add(infoLabel, 0, 2, 2, 1);
-
-        dialog.getDialogPane().setContent(grid);
-
-        // Buttons
-        ButtonType okButton = new ButtonType("Setzen", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelButton = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(okButton, cancelButton);
-
-        // Validierung
-        Node okButtonNode = dialog.getDialogPane().lookupButton(okButton);
-        okButtonNode.setDisable(true);
-
-        // Enable/Disable OK button basierend auf Auswahl
-        Runnable validation = () -> {
-            boolean hasWinZone = winZoneComboBox.getSelectionModel().getSelectedItem() != null;
-            boolean hasTarget = targetComboBox.getSelectionModel().getSelectedItem() != null;
-            okButtonNode.setDisable(!(hasWinZone && hasTarget));
-        };
-
-        winZoneComboBox.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> validation.run());
-        targetComboBox.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> validation.run());
-
-        // Initial validation
-        validation.run();
-
-        // Dialog anzeigen und Ergebnis verarbeiten
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (result.isPresent() && result.get() == okButton) {
-            Item selectedWinZone = winZoneComboBox.getSelectionModel().getSelectedItem();
-            Item selectedTarget = targetComboBox.getSelectionModel().getSelectedItem();
-
-            if (selectedWinZone != null && selectedTarget != null) {
-                String winZoneId = selectedWinZone.getId();
-                String targetId = selectedTarget.getId();
-
-                // Bestätigungsnachricht
-                Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
-                confirmation.setTitle("Target gesetzt");
-                confirmation.setHeaderText("WIN_ZONE Target erfolgreich gesetzt!");
-                confirmation.setContentText(String.format(
-                        "WIN_ZONE %s ist jetzt mit %s %s verknüpft.",
-                        winZoneId != null ? winZoneId : unbekannt,
-                        selectedTarget.getType().toString(),
-                        targetId != null ? targetId : unbekannt
-                ));
-                confirmation.showAndWait();
-
-                // Callback aufrufen
-                callback.accept(winZoneId, targetId);
-            }
-        }
+        cb.getSelectionModel().selectFirst();
+        return cb;
     }
 
     /**
-     * Displays an error message in a dialog box using an Alert of type ERROR.
-     *
-     * @param message the error message to be displayed in the dialog box
+     * Zeigt einen Fehlerdialog.
      */
     @Override
     public void showErrorMessage(String message) {
@@ -617,25 +618,21 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         alert.showAndWait();
     }
 
-
     /**
-     * Initializes the list of allowed items in the sandbox view.
-     * This method configures the items that can be displayed or interacted with
-     * in the sandbox view's inventory list.
+     * Initializes the allowed items list with the given list of items.
      *
-     * @param items the list of {@link Item} instances to be set as the allowed items
-     *              available for manipulation or display in the inventory
+     * @param items the list of {@code Item} objects to be set as the allowed items
      */
     @Override
     public void initializeAllowedItemsList(List<Item> items) {
-
+        // Sandbox: Inventory-Liste wird im Controller verwaltet; FXML-Binding optional.
     }
 
     /**
-     * Displays a success message in an information dialog box.
-     * The message provides feedback to the user regarding a successfully completed action.
+     * Displays a success message in a dialog box to the user.
+     * The dialog has an "Information" alert type and remains modal until confirmed.
      *
-     * @param message the success message to be displayed in the dialog box
+     * @param message the success message to be displayed in the dialog
      */
     @Override
     public void showSuccessMessage(String message) {
@@ -647,17 +644,16 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     /**
-     * Determines if the given coordinates are within the bounds of the canvas world.
-     * The method checks whether the given world coordinates (wx, wy) fall inside
-     * the dimensions of the canvas world, taking into account either the dimensions
-     * provided by the `simulationCanvas` or fallback values from the `PhysicsConfig`.
+     * Checks if the given world coordinates (wx, wy) are inside the bounds of the canvas world.
+     * The dimensions of the canvas world are determined either by predefined configuration
+     * values or by the dimensions of a dynamically set simulation canvas.
      *
-     * @param wx the x-coordinate in the world space to be checked
-     * @param wy the y-coordinate in the world space to be checked
-     * @return true if the coordinates are inside the canvas world; false otherwise
+     * @param wx the x-coordinate in world space to check
+     * @param wy the y-coordinate in world space to check
+     * @return true if the given coordinates are inside the canvas world boundaries, false otherwise
      */
     private boolean isInsideCanvasWorld(double wx, double wy) {
-        if (simulationCanvas == null) {  // Fallback: nutze PhysicsConfig-Zahlen
+        if (simulationCanvas == null) {
             double worldW = PhysicsConfig.CANVAS_WIDTH / PhysicsConfig.PIXELS_PER_METER;
             double worldH = PhysicsConfig.CANVAS_HEIGHT / PhysicsConfig.PIXELS_PER_METER;
             return wx >= 0 && wx <= worldW && wy >= 0 && wy <= worldH;

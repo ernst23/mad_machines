@@ -165,7 +165,7 @@ public class JavaFXStartScreenView {
      * - The key listener for the cheat feature logs debug messages when activated.
      */
     @FXML
-    private void initialize() {
+    public void initialize() {
         playButton.setOnAction(event -> navigationService.showMenu());
 
         themeButton.setOnAction(event -> {
