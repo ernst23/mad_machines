@@ -161,6 +161,7 @@ public class UndoRedoController {
                     action.getItemType(),
                     action.getNewAmount()
             );
+
         }
     }
 
@@ -173,7 +174,7 @@ public class UndoRedoController {
         simulationController.redoPhysicsItem(
                 item.getX(),
                 item.getY(),
-                item.getAngle(),
+                Math.toRadians(item.getAngle()),
                 item.getType(),
                 item.getId(),
                 true

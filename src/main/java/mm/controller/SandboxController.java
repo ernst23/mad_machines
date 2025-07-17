@@ -139,6 +139,9 @@ public class SandboxController extends SimulationController implements OnAmountC
                 if (dragDropManager != null) {
                     dragDropManager.setDeletionMode(false);
                 }
+
+                //6 Json anpassen
+                view.updateJsonEditor();
             } catch (Exception e) {
                 e.printStackTrace();   // ① komplette Spur in die Konsole
                 throw e;               // ② Programm knallt absichtlich ab
@@ -189,6 +192,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void undo() {
         undoRedoController.undo();
+        view.updateJsonEditor();
     }
 
     /**
@@ -198,6 +202,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     @Override
     public void redo() {
         undoRedoController.redo();
+        view.updateJsonEditor();
     }
 
     /**
@@ -229,7 +234,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             return;
         }
         placeItem(sel, e.getX(), e.getY());
-
+        view.updateJsonEditor();
     }
 
     /**
@@ -266,7 +271,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         // 6) UI neu zeichnen
         renderWorld();
         updateEditorButtons();
-
     }
 
 
@@ -303,11 +307,16 @@ public class SandboxController extends SimulationController implements OnAmountC
         Item before = new Item(type, old.x, old.y, body.getAngle(), body.getUserData().toString());
         simulationModel.moveBody(body, wx, wy, body.getAngle());
         Item after = new Item(type, wx, wy, body.getAngle(), body.getUserData().toString());
+
+        currentLevel.removeItem(before);
+        currentLevel.addItem(after);
+
         undoRedoController.addAction(new Action(after, before, "move"));
 
         event.setDropCompleted(true);
         renderWorld();
         updateEditorButtons();
+        view.updateJsonEditor();
     }
 
 
@@ -328,6 +337,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             ItemType type = ItemType.valueOf(event.getDragboard().getString());
             placeItem(type, event.getX(), event.getY());
             event.setDropCompleted(true);
+            view.updateJsonEditor();
         } catch (IllegalArgumentException ignored) {
             // ungültiger Typ im Dragboard
         }
@@ -379,6 +389,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         for (Item allowed : currentLevel.getAllowedItems()) {
             if (allowed.getType() == type) {
                 allowed.setAmount(newAmount);
+                view.updateJsonEditor();
                 break;
             }
         }
@@ -504,6 +515,7 @@ public class SandboxController extends SimulationController implements OnAmountC
 
         // 5) Neu rendern
         renderWorld();
+        view.updateJsonEditor();
         view.updateSimulationButtonText("Simulate");
     }
 
@@ -668,6 +680,7 @@ public class SandboxController extends SimulationController implements OnAmountC
             for (Item item : currentLevel.getItems()) {
                 if (item.getType() == ItemType.WIN_ZONE && winZoneId.equals(item.getId())) {
                     item.setTargetId(targetId);
+                    view.updateJsonEditor();
                     System.out.println("[SandboxController] Target für WIN_ZONE " + winZoneId + " gesetzt auf " + targetId);
                     break;
                 }
@@ -684,6 +697,11 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     public void placeItem(double x, double y) {
         placeItem(x, y);
+    }
+
+    @Override
+    public void updateAllowedItemAmount(ItemType type, int newAmount){
+        inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
     }
 
 

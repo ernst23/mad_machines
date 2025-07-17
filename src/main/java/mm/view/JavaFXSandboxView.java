@@ -4,6 +4,8 @@ package mm.view;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.JsonNode;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -20,6 +22,7 @@ import javafx.util.StringConverter;
 import mm.config.PhysicsConfig;
 import mm.controller.InventoryController;
 import mm.controller.SandboxController;
+import mm.controller.SimulationController;
 import mm.model.Item;
 import mm.model.ItemType;
 import mm.model.Level;
@@ -34,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+
 
 public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
 
@@ -54,6 +58,8 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
 
     private ObjectMapper mapper = new ObjectMapper();
     private SimpleModule module = new SimpleModule();
+    private Boolean isSyncing = false;
+    private Boolean error = false;
     ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     AtomicReference<ScheduledFuture<?>> futureRef = new AtomicReference<>();
 
@@ -72,21 +78,29 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         loadButton.setOnAction(e -> sandboxController.onLoadButtonClicked());
         setTargetButton.setOnAction(e -> sandboxController.onSetTargetButtonClicked());
         jsonEditor.textProperty().addListener((obs, oldText, newText) -> {
+            if (isSyncing) return;
+
             // Cancel previously scheduled update
             ScheduledFuture<?> oldFuture = futureRef.getAndSet(null);
             if (oldFuture != null) oldFuture.cancel(false);
 
+            isSyncing = true;
             // Schedule a new update in 500ms
             ScheduledFuture<?> future = scheduler.schedule(() -> {
                 Platform.runLater(() -> {
                     try {
                         updateLevel();
-                        statusLabel.setText("Level aktualisiert!");
+                        if (!error){
+                            statusLabel.setText("Level aktualisiert!");
+                        }
+
                     } catch (Exception ex) {
                         statusLabel.setText("Fehler beim Parsen: " + ex.getMessage());
+                    }finally {
+                        isSyncing = false; // <<< HIER korrekt beenden
                     }
                 });
-            }, 500, TimeUnit.MILLISECONDS);
+            }, 1000, TimeUnit.MILLISECONDS);
             futureRef.set(future);
         });
 
@@ -94,6 +108,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
     private void updateLevel() throws Exception {
+        error = false;
         String jsonText = jsonEditor.getText();
         Level level = parseJsonToLevel(jsonText); // Methode um json zu parsen
         List<Item> items = level.getItems();
@@ -101,15 +116,42 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         sandboxController.resetSimulation();
         //Items aus der json platzieren
         for (Item item : items) {
-            sandboxController.placeItem(item.getType(), item.getX()* PhysicsConfig.PIXELS_PER_METER, simulationCanvas.getHeight() - (item.getY() * PhysicsConfig.PIXELS_PER_METER));
+            System.out.println(item.getX() + " " + item.getY() + " " + item.getAngle() + " " + item.getType() + " " + item.getId());
+            if(item.getX() > 15.0 || item.getY() > 12.0 || item.getX() < 0.0 || item.getY() < 0.0) {
+                statusLabel.setText("Platzierung nicht möglich! Objekt mit ID: " + item.getId() + " ist zu weit aus dem Level.");
+                error = true;
+                break;
+            } else {
+                sandboxController.redoPhysicsItem(item.getX(), item.getY(), item.getAngle(), item.getType(), item.getId(), true);
+            }
         }
         //Inventory Anzahl updaten
         List<Item> allowedItems = level.getAllowedItems();
-
+        for (Item item : allowedItems) {
+            sandboxController.updateAllowedItemAmount(item.getType(), item.getAmount());
+        }
     }
 
+    @Override
     public void updateJsonEditor(){
-        jsonEditor.setText(parseLevelToJson());
+        if(isSyncing) return;
+
+        isSyncing = true; // Synchronisierung beginnt
+        Platform.runLater(() -> {
+            try {
+                jsonEditor.setText(formatJson(parseLevelToJson()));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        isSyncing = false; // Synchronisierung abgeschlossen
+        });
+    }
+
+    public String formatJson(String rawJson) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode tree = mapper.readTree(rawJson); // wandelt in strukturierte Form um
+        ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
+        return writer.writeValueAsString(tree); // schön formatiert
     }
 
     private String parseLevelToJson() {
@@ -133,7 +175,6 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
             Level level = mapper.readValue(jsonText, Level.class);
             return level;
         } catch (JsonProcessingException e) {
-            // Hier sollten Sie eine angemessene Fehlerbehandlung implementieren
             e.printStackTrace();
             return null; // oder throw new RuntimeException("Fehler beim Deserialisieren des Levels", e);
         }

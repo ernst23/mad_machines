@@ -661,7 +661,7 @@ public abstract class SimulationController {
      * @param mutable Indicates whether the physics item is mutable or not.
      */
     public void redoPhysicsItem(float x, float y, double angle, ItemType t, String id, boolean mutable) {
-        Body body = simulationModel.createBody(x, y, Math.toRadians(angle), t, id, mutable);
+        Body body = simulationModel.createBody(x, y, angle, t, id, mutable);
         createBodyWithOverlay(body);
         renderWorld();
     }
@@ -972,6 +972,7 @@ public abstract class SimulationController {
         undoRedoController.addAction(new Action(after, before, "move"));
 
         updateEditorButtons();
+        view.updateJsonEditor();
         renderWorld();
     }
 
