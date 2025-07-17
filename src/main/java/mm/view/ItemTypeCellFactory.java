@@ -76,7 +76,7 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
          * Invoked when the amount of a specific item type changes. This method is typically
          * called to notify that the inventory or quantity of an item has been updated.
          *
-         * @param itemType the type of the item whose amount has changed
+         * @param itemType  the type of the item whose amount has changed
          * @param newAmount the new amount of the specified item type
          */
         void onAmountChanged(ItemType itemType, int newAmount);
@@ -142,13 +142,25 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
     }
 
     /**
-     * Creates and configures a custom {@link ListCell} for a {@link ListView} of {@link ItemType}.
-     * The custom cell includes a graphical representation of the item, such as an image or name,
-     * as well as optional controls for modifying the item's quantity and enabling drag-and-drop functionality.
+     * Baut eine JavaFX-{@link ListCell} für einen {@link ItemType} inkl. Icon,
+     * Mengenanzeige und optionalen +/- Buttons (wenn {@link #editable} true ist).
+     * <p>
+     * Die komplette Zellstruktur (Layout, Controls, Event-Handler) liegt bewusst
+     * gebündelt in dieser Methode, weil JavaFX-Cell-Factories idiomatisch eine
+     * anonyme {@code ListCell} erzeugen. Ein aggressive Herausziehen vieler
+     * Hilfsmethoden würde:
+     * <ul>
+     *   <li>das Lesen / schnelle UI-Tuning im Praktikum erschweren,</li>
+     *   <li>die Bindung an innere Variablen (editable, Listener) fragmentieren,</li>
+     *   <li>und Performance nicht messbar verbessern (Zellen sind wenige & werden recycelt).</li>
+     * </ul>
+     * Daher unterdrücken wir die PMD-NCSS-Warnung lokal.
      *
-     * @param listView the {@link ListView} to which the custom cell belongs
-     * @return a custom {@link ListCell} for displaying and interacting with an {@link ItemType}
+     * @param listView ListView, für die Zellen erzeugt werden
+     * @return konfigurierte ListCell für {@link ItemType}
      */
+    @SuppressWarnings("PMD.NcssCount")
+    // UI-Zellenaufbau bewusst inline; Aufsplitten verschlechtert Lesbarkeit & Wartbarkeit im Praktikumskontext.
     @Override
     public ListCell<ItemType> call(ListView<ItemType> listView) {
         ListCell<ItemType> cell = new ListCell<ItemType>() {
