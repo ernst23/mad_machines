@@ -179,6 +179,20 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
         });
     }
 
+    public void forceUpdateJsonEditor() {
+        Platform.runLater(() -> {
+            try {
+                jsonEditor.setText(formatJson(parseLevelToJson()));
+                statusLabel.setText("Level aktualisiert!");
+            } catch (Exception e) {
+                statusLabel.setText("Fehler bei der JSON-Konvertierung: " + e.getMessage());
+            } finally {
+                isSyncing = false; // wir erzwingen Sync-Ende
+            }
+        });
+    }
+
+
     public String formatJson(String rawJson) throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         JsonNode tree = mapper.readTree(rawJson); // wandelt in strukturierte Form um
