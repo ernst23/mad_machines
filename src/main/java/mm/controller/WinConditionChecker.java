@@ -103,24 +103,58 @@ public class WinConditionChecker {
 
     /**
      * Checks the win status of the current level in the game simulation.
-     * This method evaluates the conditions for completing the level, including verifying
-     * if all win zones in the level contain their respective target objects. Additionally,
-     * it considers whether the level failed due to a timeout or incomplete objectives.
+     * <p>
+     * PMD-reduced version: the original implementation mixed discovery, mapping
+     * and evaluation in a single ~40‑Zeilen Block mit vielen Abzweigungen.
+     * Diese Fassung delegiert in kleine Helfer:
+     * <ul>
+     *   <li>{@link #collectWinZones(Level)} – extrahiert alle WIN_ZONE‑Targets aus dem Level.</li>
+     *   <li>{@link #indexBodies(World, java.util.List)} – läuft einmal durch die World, hängt die
+     *       gefundenen WIN_ZONE‑Bodies an die Liste an & baut ein Map&lt;targetId, Body&gt;.</li>
+     *   <li>{@link #allWinConditionsMet(List, Map, Level)} – prüft jede Zone/Target-Kombination.</li>
+     * </ul>
+     * Dadurch sinken NCSS & Cyclomatic Complexity deutlich, ohne das Verhalten zu ändern.
      *
-     * @param world        the {@code World} representing the physics simulation state. It contains
-     *                     all entities and their current states in the game.
-     * @param currentLevel the {@code Level} representing the current game level, including its items
-     *                     and configurations that define the win conditions.
-     * @param isTimeout    a boolean flag indicating whether the simulation ended because of a timeout.
-     * @return a {@code WinCheckResult} containing the simulation result, which represents whether the
-     *         level was won, timed out, or failed.
+     * @param world        the physics {@link World}.
+     * @param currentLevel the logical {@link Level} definition (enthält WIN_ZONE Items & targetIds).
+     * @param isTimeout    true, wenn die Simulation per Timeout endete.
+     * @return {@link WinCheckResult} mit WIN, TIMEOUT oder FAILED.
      */
     public WinCheckResult checkWinStatus(World world, Level currentLevel, boolean isTimeout) {
-        // Liste für alle Win-Zonen und ihre Ziel-IDs
-        List<Pair<Body, String>> winZones = new ArrayList<>();
-        Map<String, Body> targetBodies = new HashMap<>();
+        // 1) Alle WIN_ZONE-Targets aus dem Level einsammeln.
+        List<Pair<Body, String>> winZones = collectWinZones(currentLevel);
+        if (winZones.isEmpty()) {
+            System.out.println("Keine Win-Zonen gefunden!");
+            return new WinCheckResult(SimulationResult.FAILED);
+        }
 
-        // Finde zunächst alle Win-Zonen und ihre Ziel-IDs
+        // 2) World scannen: WIN_ZONE-Bodies zuordnen, Targets indexieren.
+        Map<String, Body> targetBodies = indexBodies(world, winZones);
+
+        // 3) Bedingungen prüfen.
+        boolean allMet = allWinConditionsMet(winZones, targetBodies, currentLevel);
+        System.out.println("Alle Win-Bedingungen erfüllt? " + allMet);
+
+        // 4) Ergebnis priorisieren: WIN schlägt TIMEOUT.
+        if (allMet) {
+            return new WinCheckResult(SimulationResult.WIN);
+        }
+        if (isTimeout) {
+            return new WinCheckResult(SimulationResult.TIMEOUT);
+        }
+        return new WinCheckResult(SimulationResult.FAILED);
+    }
+
+    /**
+     * Sammelt alle WIN_ZONE Items aus dem Level und trägt deren targetId ein.
+     * Der Body wird zunächst mit {@code null} belegt und später durch {@link #indexBodies}
+     * ersetzt, sobald der passende Physics-Body gefunden wurde.
+     */
+    private static List<Pair<Body, String>> collectWinZones(Level currentLevel) {
+        List<Pair<Body, String>> winZones = new ArrayList<>();
+        if (currentLevel == null) {
+            return winZones;
+        }
         for (Item item : currentLevel.getItems()) {
             if (item.getType() == ItemType.WIN_ZONE) {
                 String targetId = item.getTargetId();
@@ -128,19 +162,29 @@ public class WinConditionChecker {
                 winZones.add(new Pair<>(null, targetId));
             }
         }
+        return winZones;
+    }
 
-        if (winZones.isEmpty()) {
-            System.out.println("Keine Win-Zonen gefunden!");
-            return new WinCheckResult(SimulationResult.FAILED);
+    /**
+     * Läuft einmal über alle Bodies in der World:
+     * <ul>
+     *   <li>Jeden WIN_ZONE Body setzt es in der ersten Listeposition mit noch {@code null} Body.</li>
+     *   <li>Alle Bodies mit {@link PhysicsFactory.ItemInfo} im UserData werden nach ID in {@code targetBodies} gemappt.</li>
+     * </ul>
+     * Rückgabe: Map targetId → Body.
+     */
+    private static Map<String, Body> indexBodies(World world, List<Pair<Body, String>> winZones) {
+        Map<String, Body> targetBodies = new HashMap<>();
+        if (world == null) {
+            return targetBodies;
         }
 
-        // Finde die entsprechenden Bodies für Win-Zonen und Ziele
         Body body = world.getBodyList();
         while (body != null) {
             ItemType type = PhysicsFactory.getItemType(body);
 
             if (type == ItemType.WIN_ZONE) {
-                // Finde die passende Win-Zone in unserer Liste und setze den Body
+                // erste noch nicht gesetzte Zone in der Liste befüllen (Verhalten wie vorher)
                 for (int i = 0; i < winZones.size(); i++) {
                     if (winZones.get(i).getKey() == null) {
                         winZones.set(i, new Pair<>(body, winZones.get(i).getValue()));
@@ -148,46 +192,43 @@ public class WinConditionChecker {
                         break;
                     }
                 }
-
             } else {
-                // Prüfe, ob dies ein Zielobjekt ist
-                Object userData = body.getUserData();
-                if (userData instanceof PhysicsFactory.ItemInfo) {
-                    PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) userData;
+                // mögliche Zielobjekte nach ID indexieren
+                Object ud = body.getUserData();
+                if (ud instanceof PhysicsFactory.ItemInfo) {
+                    PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) ud;
                     targetBodies.put(info.getId(), body);
                     System.out.println("Ziel-Body gefunden mit ID: " + info.getId());
                 }
             }
+
             body = body.getNext();
         }
+        return targetBodies;
+    }
 
-        // Prüfe, ob alle Win-Bedingungen erfüllt sind
-        boolean allWinConditionsMet = true;
-        for (Pair<Body, String> winZone : winZones) {
-            Body winZoneBody = winZone.getKey();
-            Body targetBody = targetBodies.get(winZone.getValue());
+    /**
+     * Prüft jede gespeicherte WinZone/TargetId-Kombination.
+     * Gibt {@code true} nur zurück, wenn jede Zone existiert und ihr Target-Body
+     * in der Zone liegt.
+     */
+    private boolean allWinConditionsMet(List<Pair<Body, String>> winZones,
+                                        Map<String, Body> targetBodies,
+                                        Level currentLevel) {
 
-            if (winZoneBody == null || targetBody == null ||
-                    !isBodyInWinZone(targetBody, winZoneBody, currentLevel)) {
-                allWinConditionsMet = false;
-                break;
+        for (Pair<Body, String> zone : winZones) {
+            Body zoneBody = zone.getKey();
+            String targetId = zone.getValue();
+            Body targetBody = targetBodies.get(targetId);
+
+            if (zoneBody == null || targetBody == null) {
+                return false;
+            }
+            if (!isBodyInWinZone(targetBody, zoneBody, currentLevel)) {
+                return false;
             }
         }
-
-        System.out.println("Alle Win-Bedingungen erfüllt? " + allWinConditionsMet);
-
-        // Wenn das Level gewonnen wurde, ignoriere den Timeout
-        if (allWinConditionsMet) {
-            return new WinCheckResult(SimulationResult.WIN);
-        }
-
-        // Wenn nicht gewonnen wurde, prüfe ob es ein Timeout war
-        if (isTimeout) {
-            return new WinCheckResult(SimulationResult.TIMEOUT);
-        }
-
-        // Wenn weder gewonnen noch Timeout, dann failed
-        return new WinCheckResult(SimulationResult.FAILED);
+        return true;
     }
 
     /**
@@ -271,9 +312,6 @@ public class WinConditionChecker {
     public void setNavigationService(NavigationService navigationService) {
         this.alertView.setNavigationService(navigationService);
     }
-
-
-
 
 
 }
