@@ -953,13 +953,15 @@ public abstract class SimulationController {
         Body b = findBodyAtPoint(wp);
         if (!PhysicsFactory.isMutable(b)) return;
 
+        String id = b.getUserData().toString();
         Vec2 pos = b.getPosition();
         float oldA = b.getAngle();
+
         float newA = (float) (oldA + Math.toRadians(22.5));
         Item before = new Item(
                 PhysicsFactory.getItemType(b),
                 pos.x, pos.y, oldA,
-                b.getUserData().toString()
+                id
         );
 
         simulationModel.moveBody(b, pos.x, pos.y, newA);
@@ -967,7 +969,7 @@ public abstract class SimulationController {
         Item after = new Item(
                 PhysicsFactory.getItemType(b),
                 pos.x, pos.y, newA,
-                b.getUserData().toString()
+                id
         );
         undoRedoController.addAction(new Action(after, before, "move"));
 

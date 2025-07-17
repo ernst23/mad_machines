@@ -131,7 +131,7 @@ public class SandboxController extends SimulationController implements OnAmountC
                             item.getAngle(),      // Winkel in Grad, so wie ihr ihn speichert
                             item.getType(),
                             item.getId(),
-                            item.isMutable()
+                            true
                     );
                 }
 
@@ -290,29 +290,40 @@ public class SandboxController extends SimulationController implements OnAmountC
     public void handleObjectDrop(TransparentOverlay overlay, DragEvent event) {
         if (isSimulating) return;
 
-        ItemType type = PhysicsFactory.getItemType(overlay.getBody());
-        // NoPlaceZone prüfen entfällt hier
-
-        // Raumprüfung
         Body body = overlay.getBody();
+        ItemType type = PhysicsFactory.getItemType(body);
+
+        // 1) ItemInfo casten und ID holen
+        PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) body.getUserData();
+        String id = info.getId();
+
+        // 2) Ziel‑Koords berechnen & Platz prüfen
         float wx = (float) (event.getX() / PhysicsConfig.PIXELS_PER_METER);
-        float wy = (float) ((simulationCanvas.getHeight() - event.getY()) / PhysicsConfig.PIXELS_PER_METER);
-        if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
+        float wy = (float) ((simulationCanvas.getHeight() - event.getY())
+                / PhysicsConfig.PIXELS_PER_METER);
+        if (!PhysicsFactory.isSpaceFree(wx, wy, type, body)) {
             System.out.println("[Sandbox] Space occupied");
             return;
         }
 
-        // Move + Undo
+        // 3) Alte Position und Winkel (in Grad!) fürs Undo sichern
         Vec2 old = body.getPosition();
-        Item before = new Item(type, old.x, old.y, body.getAngle(), body.getUserData().toString());
-        simulationModel.moveBody(body, wx, wy, body.getAngle());
-        Item after = new Item(type, wx, wy, body.getAngle(), body.getUserData().toString());
+        double oldDeg = Math.toDegrees(body.getAngle());
+        Item before = new Item(type, old.x, old.y, oldDeg, id);
 
+        // 4) Physik-Move
+        simulationModel.moveBody(body, wx, wy, body.getAngle());
+
+        // 5) Neuen Winkel (in Grad!) holen
+        double newDeg = Math.toDegrees(body.getAngle());
+        Item after = new Item(type, wx, wy, newDeg, id);
+
+        // 6) Modell updaten
         currentLevel.removeItem(before);
         currentLevel.addItem(after);
 
+        // 7) Undo/Redo & UI
         undoRedoController.addAction(new Action(after, before, "move"));
-
         event.setDropCompleted(true);
         renderWorld();
         updateEditorButtons();
@@ -341,6 +352,37 @@ public class SandboxController extends SimulationController implements OnAmountC
         } catch (IllegalArgumentException ignored) {
             // ungültiger Typ im Dragboard
         }
+    }
+
+    /**
+     * Handles the rotation of an object in the simulation when a mouse event occurs.
+     * Updates the physics rotation, maintains undo/redo actions, and synchronizes
+     * the rotation angle of the object with the current level in the sandbox context.
+     *
+     * @param e the MouseEvent that triggered the rotation operation. Includes information
+     *          about the cursor's position and other event-related data.
+     */
+    @Override
+    protected void onRotate(MouseEvent e) {
+        super.onRotate(e); // führt die Physics-Rotation und Undo/Redo im SimulationController aus
+
+        // jetzt im SandboxContext: currentLevel updaten
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
+                e.getX(), e.getY(), simulationCanvas.getHeight()
+        );
+        Body b = findBodyAtPoint(wp);
+        if (!PhysicsFactory.isMutable(b)) return;
+
+        String id = b.getUserData().toString();
+        double newDeg = Math.toDegrees(b.getAngle());
+
+        // Item im currentLevel suchen und Winkel setzen
+        currentLevel.getItems().stream()
+                .filter(i -> i.getId().equals(id))
+                .findFirst()
+                .ifPresent(i -> i.setAngle(newDeg));
+
+        view.updateJsonEditor();
     }
 
 
@@ -700,7 +742,7 @@ public class SandboxController extends SimulationController implements OnAmountC
     }
 
     @Override
-    public void updateAllowedItemAmount(ItemType type, int newAmount){
+    public void updateAllowedItemAmount(ItemType type, int newAmount) {
         inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());
     }
 
