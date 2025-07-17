@@ -660,7 +660,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         if (simulationCanvas == null) return;
 
         // 1) Body finden (Screen -> Physics)
-        Vec2 wp = mm.service.CoordinateConverter.screenToPhysicsCoordinates(
+        Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
@@ -669,28 +669,28 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
 
         // Nur mutable löschen? → Sandbox darf ALLES mutable machen; prüfe aber:
-        if (!mm.service.PhysicsFactory.isMutable(b)) {
+        if (!PhysicsFactory.isMutable(b)) {
             return;
         }
 
         // 2) Item-Daten sichern (für Undo)
-        mm.model.ItemType type = mm.service.PhysicsFactory.getItemType(b);
-        String id = ((mm.service.PhysicsFactory.ItemInfo) b.getUserData()).getId();
+        mm.model.ItemType type = PhysicsFactory.getItemType(b);
+        String id = ((PhysicsFactory.ItemInfo) b.getUserData()).getId();
         Vec2 pos = b.getPosition();
         double deg = Math.toDegrees(b.getAngle());
 
         Item deleted = new Item(type, pos.x, pos.y, deg, id);
 
         // 3) Undo/Redo-Action
-        undoRedoController.addAction(new mm.model.Action(deleted, "remove"));
+        undoRedoController.addAction(new Action(deleted, "remove"));
 
         // 4) Aus currentLevel entfernen (nach ID)
         currentLevel.getItems().removeIf(it -> id.equals(it.getId()));
 
         // 5) Physikalisch entfernen + Overlay weg
         dragLayer.getChildren().removeIf(n ->
-                n instanceof mm.view.renderer.TransparentOverlay
-                        && ((mm.view.renderer.TransparentOverlay) n).getBody() == b);
+                n instanceof TransparentOverlay
+                        && ((TransparentOverlay) n).getBody() == b);
         simulationModel.removeBody(b);
 
         // 6) UI aktualisieren
@@ -842,10 +842,24 @@ public class SandboxController extends SimulationController implements OnAmountC
     /**
      * Alias für die Tests:
      */
+    /**
+     * @deprecated only here for legacy tests; calls placeItem(ItemType,..) not itself
+     */
+    @Deprecated
     public void placeItem(double x, double y) {
-        placeItem(x, y);
+        // legacy shim: place currently selected type
+        ItemType sel = inventoryController.getSelectedItemType();
+        if (sel != null) {
+            placeItem(sel, x, y);
+        }
     }
 
+    /**
+     * Updates the allowed amount of a specific item type within the inventory system.
+     *
+     * @param type      the type of the item for which the allowed amount needs to be updated
+     * @param newAmount the new allowed amount for the specified item type
+     */
     @Override
     public void updateAllowedItemAmount(ItemType type, int newAmount) {
         inventoryController.updateAllowedItemAmount(type, newAmount, currentLevel.getAllowedItems());

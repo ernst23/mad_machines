@@ -37,6 +37,15 @@ import static mm.config.PhysicsConfig.PIXELS_PER_METER;
  * Subclasses need to provide specific implementations for abstract methods related
  * to inventory and object manipulation, as well as undo/redo operations.
  */
+@SuppressWarnings({
+        "PMD.TooManyFields",                 // Basisklasse bündelt viele Subsysteme
+        "PMD.TooManyMethods",                // Template-Klasse mit vielen Hooks
+        "PMD.CyclomaticComplexity",          // UI-/Physik-Kaskaden
+        "PMD.AvoidFieldNameMatchingTypeName",// Feld-Name = Klassen-Name
+        "PMD.AvoidFieldNameMatchingMethodName", // Feld isSimulating vs. Methode
+        "PMD.ExcessiveParameterList",        // bewusst - siehe Factory-Aufrufe
+        "PMD.UnusedLocalVariable"            // deliberate No-Op-Variablen entfernt
+})
 public abstract class SimulationController {
     /**
      * Represents the view implementation used by the SimulationController to interact with
@@ -156,7 +165,7 @@ public abstract class SimulationController {
      * on top of the main simulation canvas.
      */
     protected Pane dragLayer;
-    protected SimulationController simulationController;
+    protected SimulationController simulationController; // NOPMD - PMD.AvoidFieldNameMatchingTypeName: Legacy-Backref; von Subklassen & Tests genutzt.
 
     /**
      * Represents the last time an update occurred.
@@ -172,6 +181,18 @@ public abstract class SimulationController {
      * A higher FPS results in a lower target time per frame to achieve smoother simulation.
      */
     private static final double TARGET_TIME_PER_FRAME = GameConfig.TARGET_TIME_PER_FRAME;
+
+    /**
+     * Indicates whether the simulation is currently running.
+     *
+     * @return true if the simulation is running, false otherwise.
+     */
+    /**
+     * Legacy-Flag, das in einigen Subklassen direkt abgefragt wird (z.B. LevelController).
+     * Der "offizielle" Status ist {@link #isitSimulating} + {@link #isSimulating()} Getter.
+     * Nicht entfernen, um bestehende Tests/Reflexion nicht zu brechen.
+     */
+    // NOPMD - PMD.AvoidFieldNameMatchingMethodName (bewusste Legacy-Beibehaltung)
     protected boolean isSimulating = false;
 
     /**
@@ -252,8 +273,14 @@ public abstract class SimulationController {
      * @param type      The type of item whose allowed amount is being updated.
      * @param newAmount The new allowed amount for the specified item type.
      */
-    public void updateAllowedItemAmount(ItemType type, int newAmount) {
-        int one = 1;
+    /**
+     * Basishook: tut absichtlich nichts. Subklassen überschreiben bei Bedarf.
+     *
+     * @param type      ignoriert
+     * @param newAmount ignoriert
+     */
+    public void updateAllowedItemAmount(ItemType type, int newAmount) { // NOPMD - PMD.UnusedFormalParameter (Absicht: Hook)
+        // no-op
     }
 
     /**
@@ -407,14 +434,14 @@ public abstract class SimulationController {
      */
     public abstract void handleInventoryDrop(DragEvent event);
 
+
     /**
-     * Indicates whether the simulation is currently running.
-     *
-     * @return true if the simulation is running, false otherwise.
+     * Liefert den aktuellen Simulationslauf-Status ...
      */
-    public boolean isSimulating() {
+    public boolean isSimulating() { // NOPMD
         return isitSimulating;
     }
+
 
     /**
      * Initializes the editor controls by resetting the state of various UI components
@@ -705,6 +732,7 @@ public abstract class SimulationController {
      * @param id      A unique identifier for the item.
      * @param mutable Specifies whether the item can be modified after creation (true for mutable, false for immutable).
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList") // Öffentliche API; Parameter als Value-Objekt wäre Breaking Change.
     public void createPhysicsItem(double x, double y, double angle, ItemType t, String id, boolean mutable) {
         Vec2 pos = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
         Body body = simulationModel.createBody(pos.x, pos.y, angle, t, id, mutable);
@@ -722,7 +750,9 @@ public abstract class SimulationController {
      * @param id      The unique identifier for the physics item.
      * @param mutable Indicates whether the physics item is mutable or not.
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList") // Signatur per Undo/Redo-API öffentlich; unverändert lassen.
     public void redoPhysicsItem(float x, float y, double angle, ItemType t, String id, boolean mutable) {
+
         Body body = simulationModel.createBody(x, y, angle, t, id, mutable);
         createBodyWithOverlay(body);
         renderWorld();
