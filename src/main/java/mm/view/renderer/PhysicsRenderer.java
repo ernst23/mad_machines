@@ -2,7 +2,6 @@ package mm.view.renderer;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import javafx.scene.paint.Color;
 import mm.config.PhysicsConfig;
 import mm.model.ItemType;
 import mm.service.PhysicsFactory;
@@ -10,16 +9,38 @@ import mm.service.TextureService;
 import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * The PhysicsRenderer class is responsible for rendering various physical objects
- * on a graphical canvas using a provided GraphicsContext. This class determines
- * the type of object to be rendered and applies the appropriate rendering behavior.
- * It supports both image-based rendering and fallback drawing using JavaFX shapes.
+ * Rendert Physics-Bodies auf einen JavaFX-Canvas.
+ * <p>
+ * PMD-reduzierte Version: Die eigentlichen Shape-Zeichenroutinen liegen in
+ * {@link ShapeDrawers}. Dieses Objekt kümmert sich primär um Koordinaten-
+ * transformation, Rotation und die Auswahl "Textur vs. Fallback".
  */
 public class PhysicsRenderer {
+
     private final GraphicsContext gc;
+
+    private static final EnumMap<ItemType, Consumer<GraphicsContext>> FALLBACK_DRAWERS =
+            new EnumMap<>(ItemType.class);
+
+    static {
+        FALLBACK_DRAWERS.put(ItemType.PLANK, ShapeDrawers::drawPlank);
+        FALLBACK_DRAWERS.put(ItemType.LOG, ShapeDrawers::drawLog);
+        FALLBACK_DRAWERS.put(ItemType.SOCCER_BALL, ShapeDrawers::drawSoccerBall);
+        FALLBACK_DRAWERS.put(ItemType.BOWLING_BALL, ShapeDrawers::drawBowlingBall);
+        FALLBACK_DRAWERS.put(ItemType.TENNIS_BALL, ShapeDrawers::drawTennisBall);
+        FALLBACK_DRAWERS.put(ItemType.BOX, ShapeDrawers::drawBox);
+        FALLBACK_DRAWERS.put(ItemType.DOMINO, ShapeDrawers::drawDomino);
+        FALLBACK_DRAWERS.put(ItemType.BALLOON, ShapeDrawers::drawBalloon);
+        FALLBACK_DRAWERS.put(ItemType.BUCKET, ShapeDrawers::drawBucket);
+        FALLBACK_DRAWERS.put(ItemType.WIN_ZONE, ShapeDrawers::drawWinZone);
+        FALLBACK_DRAWERS.put(ItemType.NO_PLACE_ZONE, ShapeDrawers::drawNoPlaceZone);
+    }
+
 
     /**
      * Instantiates a new Physics renderer.
@@ -31,13 +52,21 @@ public class PhysicsRenderer {
     }
 
     /**
-     * Render.
-     *
-     * @param body the body
+     * Rendert einen einzelnen Physics-Body.
+     * <p>
+     * Ablauf:
+     * <ol>
+     *   <li>ItemType holen; bei null abbrechen.</li>
+     *   <li>Screen-Koordinaten aus Physikposition berechnen.</li>
+     *   <li>save/translate/rotate.</li>
+     *   <li>Textur (falls vorhanden) zeichnen; sonst Fallback-Shape.</li>
+     * </ol>
      */
     public void render(Body body) {
         ItemType type = PhysicsFactory.getItemType(body);
-        if (type == null) return;
+        if (type == null) {
+            return;
+        }
 
         Vec2 position = body.getPosition();
         float angle = body.getAngle();
@@ -45,394 +74,74 @@ public class PhysicsRenderer {
         double screenX = position.x * PhysicsConfig.PIXELS_PER_METER;
         double screenY = gc.getCanvas().getHeight() - (position.y * PhysicsConfig.PIXELS_PER_METER);
 
+        applyTransformAndRender(type, angle, screenX, screenY);
+    }
+
+    /**
+     * Führt save/translate/rotate aus und rendert dann Bild oder Fallback.
+     */
+    private void applyTransformAndRender(ItemType type,
+                                         float angle,
+                                         double screenX,
+                                         double screenY) {
+
         gc.save();
         gc.translate(screenX, screenY);
+        // Originalcode: negative Rotation wg. invertierter Y-Achse
         gc.rotate(Math.toDegrees(-angle));
 
-        // Versuche Bild zu zeichnen
         Image img = TextureService.getImageOrNull(type);
-        if (img != null) {
-            double width;
-            double height;
-
-            //Größe der Items ermitteln
-            List<Float> size = PhysicsConfig.getItemSize(type);
-            width = size.get(0);
-            height = size.get(1);
-
-            if (type == ItemType.BUCKET) {
-                // Zeichne das Bild zentriert mit 12 Pixel offset auf der Y-Achse
-                gc.drawImage(img, -width / 2, -height / 2 - 12, width, height);
-            } else {
-                // Zeichne das Bild zentriert
-                gc.drawImage(img, -width / 2, -height / 2, width, height);
-            }
-
-        } else {
-            // Kein Bild vorhanden – fallback auf bestehende Zeichenmethoden
-            switch (type) {
-                case PLANK:
-                    drawPlank();
-                    break;
-                case LOG:
-                    drawLog();
-                    break;
-                case SOCCER_BALL:
-                case BOWLING_BALL:
-                case TENNIS_BALL:
-                    drawBall(type);
-                    break;
-                case BOX:
-                    drawBox();
-                    break;
-                case DOMINO:
-                    drawDomino();
-                    break;
-                case BALLOON:
-                    drawBalloon();
-                    break;
-                case BUCKET:
-                    drawBucket();
-                    break;
-                case WIN_ZONE:
-                    drawWinZone();
-                    break;
-                case NO_PLACE_ZONE:
-                    drawNoPlaceZone();
-                    break;
-            }
+        if (!tryRenderImage(type, img)) {
+            renderFallback(type);
         }
 
         gc.restore();
     }
 
     /**
-     * Draws a plank on the canvas with specified dimensions and visual styles.
-     * The plank is centered at the origin of the canvas coordinate system.
+     * Versucht ein Texture-Bild zu zeichnen. Gibt {@code true} zurück, wenn ein Bild
+     * vorhanden war und gezeichnet wurde; andernfalls {@code false}, sodass der
+     * Aufrufer einen Fallback zeichnen kann.
      * <p>
-     * The dimensions of the plank are calculated by scaling the predefined
-     * width and height constants from the PhysicsConfig class by the
-     * PIXELS_PER_METER constant. The plank is styled with a brown fill color
-     * and a black stroke outline.
-     * <p>
-     * The graphical rendering is performed using a GraphicsContext instance
-     * associated with the class.
+     * Verhalten wie früher:
+     * <ul>
+     *   <li>Größe über {@link PhysicsConfig#getItemSize(ItemType)}.</li>
+     *   <li>BUCKET: zusätzlicher Y-Offset (-12 px).</li>
+     *   <li>Sonst zentriert.</li>
+     * </ul>
      */
-    private void drawPlank() {
-        double width = PhysicsConfig.PLANK_WIDTH * PhysicsConfig.PIXELS_PER_METER;
-        double height = PhysicsConfig.PLANK_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
-
-        gc.setFill(Color.BROWN);
-        gc.setStroke(Color.BLACK);
-        gc.fillRect(-width / 2, -height / 2, width, height);
-        gc.strokeRect(-width / 2, -height / 2, width, height);
-    }
-
-    /**
-     * Draws a visual representation of a log on the canvas.
-     * <p>
-     * The log is represented as a filled and stroked circle. The radius of the
-     * circle is defined by scaling the predefined LOG_RADIUS constant from the
-     * PhysicsConfig class by the PIXELS_PER_METER constant. The circle is centered at
-     * the origin of the canvas coordinate system.
-     * <p>
-     * The log is styled with a brown fill color (representing wood) and a stroked
-     * outline with the same dimensions as the filled circle.
-     */
-    private void drawLog() {
-        double radius = PhysicsConfig.LOG_RADIUS * PhysicsConfig.PIXELS_PER_METER;
-
-        gc.setFill(Color.SADDLEBROWN);
-        gc.fillOval(-radius, -radius, radius * 2, radius * 2);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
-    }
-
-    /**
-     * Draws a ball on the canvas based on the specified {@code ballType}.
-     * The method determines the radius of the ball using predefined physical
-     * constants from the {@code PhysicsConfig} class and delegates the rendering
-     * process to specific methods depending on the type of ball.
-     *
-     * @param ballType the type of ball to draw. Supported types include:
-     *                 {@code SOCCER_BALL}, {@code BOWLING_BALL}, and {@code TENNIS_BALL}.
-     */
-    private void drawBall(ItemType ballType) {
-        double radius;
-
-        switch (ballType) {
-            case SOCCER_BALL:
-                radius = PhysicsConfig.SOCCER_BALL_RADIUS * PhysicsConfig.PIXELS_PER_METER;
-                drawSoccerBall(radius);
-                break;
-
-            case BOWLING_BALL:
-                radius = PhysicsConfig.BOWLING_BALL_RADIUS * PhysicsConfig.PIXELS_PER_METER;
-                drawBowlingBall(radius);
-                break;
-
-            case TENNIS_BALL:
-                radius = PhysicsConfig.TENNIS_BALL_RADIUS * PhysicsConfig.PIXELS_PER_METER;
-                drawTennisBall(radius);
-                break;
+    private boolean tryRenderImage(ItemType type, Image img) {
+        if (img == null) {
+            return false;
         }
+
+        List<Float> size = PhysicsConfig.getItemSize(type);
+        double width = size.get(0);
+        double height = size.get(1);
+
+        if (type == ItemType.BUCKET) {
+            gc.drawImage(img, -width / 2, -height / 2 - 12, width, height);
+        } else {
+            gc.drawImage(img, -width / 2, -height / 2, width, height);
+        }
+        return true;
     }
 
-    /**
-     * Draws a visual representation of a soccer ball on the canvas.
-     * The ball is represented as a white circular base with a black outline and
-     * a simplified pattern of black patches to suggest a traditional soccer ball appearance.
-     * The graphical rendering is performed using a `GraphicsContext` instance
-     * associated with the class.
-     *
-     * @param radius the radius of the soccer ball to be drawn
-     */
-    private void drawSoccerBall(double radius) {
-        // Base white ball
-        gc.setFill(Color.WHITE);
-        gc.setStroke(Color.BLACK);
-        gc.fillOval(-radius, -radius, radius * 2, radius * 2);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
+    // ---------------------------------------------------------------------
+    // Fallback-Rendering via Map -> Consumer
+    // (statt großem switch: niedrigere Komplexität)
+    // ---------------------------------------------------------------------
 
-        // Black pattern
-        gc.setFill(Color.BLACK);
-        // Draw a few patches to suggest soccer ball pattern
-        double patchSize = radius * 0.4;
-        gc.fillPolygon(
-                new double[]{0, patchSize, 0, -patchSize},
-                new double[]{-patchSize, 0, patchSize, 0},
-                4
-        );
-    }
 
     /**
-     * Draws a visual representation of a bowling ball on the canvas.
-     * The ball is represented as a dark grey circular object with three
-     * black finger holes at the top. The rendering is centered around
-     * the origin of the canvas coordinate system with the radius
-     * specified by the parameter.
-     *
-     * @param radius the radius of the bowling ball to be drawn
+     * Zeichnet das Fallback für einen ItemType ohne Textur.
+     * PMD-komplexitätsarm: Lookup in Map statt großer switch.
      */
-    private void drawBowlingBall(double radius) {
-        // Main ball
-        gc.setFill(Color.rgb(30, 30, 30)); // Dark grey
-        gc.setStroke(Color.BLACK);
-        gc.fillOval(-radius, -radius, radius * 2, radius * 2);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
-
-        // Finger holes
-        gc.setFill(Color.BLACK);
-        double holeSize = radius * 0.2;
-        gc.fillOval(-holeSize * 2, -holeSize * 0.5, holeSize, holeSize);
-        gc.fillOval(-holeSize * 0.5, -holeSize * 0.5, holeSize, holeSize);
-        gc.fillOval(holeSize, -holeSize * 0.5, holeSize, holeSize);
-    }
-
-    /**
-     * Draws a visual representation of a tennis ball on the canvas.
-     * The ball is rendered as a yellow-green circular base with a white border and
-     * a white curved line pattern to suggest a realistic tennis ball appearance.
-     * The graphical rendering is performed using a `GraphicsContext` instance
-     * associated with the class.
-     *
-     * @param radius the radius of the tennis ball to be drawn
-     */
-    private void drawTennisBall(double radius) {
-        // Yellow-green base
-        gc.setFill(Color.YELLOWGREEN);
-        gc.fillOval(-radius, -radius, radius * 2, radius * 2);
-        gc.setStroke(Color.WHITE);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
-
-        // White curved line pattern
-        gc.setStroke(Color.WHITE);
-        gc.setLineWidth(2);
-        // Draw curved line suggesting tennis ball pattern
-        gc.beginPath();
-        gc.moveTo(-radius * 0.7, 0);
-        gc.quadraticCurveTo(0, radius, radius * 0.7, 0);
-        gc.quadraticCurveTo(0, -radius, -radius * 0.7, 0);
-        gc.stroke();
-        gc.setLineWidth(1);
-    }
-
-    /**
-     * Draws a visual representation of a square box on the canvas.
-     * <p>
-     * The dimensions of the box are calculated by scaling the predefined BOX_SIZE
-     * constant from the PhysicsConfig class by the PIXELS_PER_METER constant.
-     * The box is centered at the origin of the canvas coordinate system.
-     * <p>
-     * The box is rendered with an orange fill color and a dark orange stroke outline
-     * using the GraphicsContext instance associated with the class.
-     */
-    private void drawBox() {
-        double size = PhysicsConfig.BOX_SIZE * PhysicsConfig.PIXELS_PER_METER;
-
-        gc.setFill(Color.ORANGE);
-        gc.setStroke(Color.DARKORANGE);
-        gc.fillRect(-size / 2, -size / 2, size, size);
-        gc.strokeRect(-size / 2, -size / 2, size, size);
-    }
-
-    /**
-     * Draws a visual representation of a domino on the canvas.
-     * <p>
-     * The domino is rendered as a black rectangular base with a white border.
-     * Five white circular dots are drawn on the surface of the domino to represent
-     * the appearance of a standard domino face. The middle dot is positioned
-     * at the center, with two dots placed in the upper section and two in the lower
-     * section of the domino.
-     * <p>
-     * The dimensions of the domino are calculated by scaling the predefined
-     * DOMINO_WIDTH and DOMINO_HEIGHT constants from the PhysicsConfig class
-     * by the PIXELS_PER_METER constant. The rendering is centered at the origin
-     * of the canvas coordinate system.
-     * <p>
-     * The graphical rendering is performed using the GraphicsContext instance
-     * associated with the class.
-     */
-    private void drawDomino() {
-        double width = PhysicsConfig.DOMINO_WIDTH * PhysicsConfig.PIXELS_PER_METER;
-        double height = PhysicsConfig.DOMINO_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
-
-        // Schwarzer Hintergrund
-        gc.setFill(Color.BLACK);
-        gc.fillRect(-width / 2, -height / 2, width, height);
-
-        // Weiße Punkte
-        gc.setFill(Color.WHITE);
-        double dotRadius = width * 0.15; // Punktgröße relativ zur Dominobreite
-
-        // Mittlerer Punkt
-        gc.fillOval(-dotRadius / 2, -dotRadius / 2, dotRadius, dotRadius);
-
-        // Obere zwei Punkte
-        gc.fillOval(-width / 3, -height / 3, dotRadius, dotRadius);
-        gc.fillOval(width / 3 - dotRadius, -height / 3, dotRadius, dotRadius);
-
-        // Untere zwei Punkte
-        gc.fillOval(-width / 3, height / 3 - dotRadius, dotRadius, dotRadius);
-        gc.fillOval(width / 3 - dotRadius, height / 3 - dotRadius, dotRadius, dotRadius);
-
-        // Weißer Rahmen
-        gc.setStroke(Color.WHITE);
-        gc.setLineWidth(1);
-        gc.strokeRect(-width / 2, -height / 2, width, height);
-    }
-
-    /**
-     * Draws a visual representation of a balloon on the canvas.
-     * <p>
-     * The balloon consists of three distinct visual elements:
-     * - A string, represented as a black line extending downwards from the balloon.
-     * - The body of the balloon, depicted as a light blue oval with a blue stroke.
-     * - A highlight effect on the balloon, drawn as a white semi-transparent oval
-     * to simulate a glossy reflective surface.
-     * <p>
-     * The radius of the balloon is determined by scaling the predefined
-     * `BALLOON_RADIUS` constant from the `PhysicsConfig` class by the
-     * `PIXELS_PER_METER` constant. The entire rendering is centered at the origin
-     * of the canvas coordinate system.
-     * <p>
-     * Graphical rendering is performed using a `GraphicsContext` instance
-     * associated with the class.
-     */
-    private void drawBalloon() {
-        double radius = PhysicsConfig.BALLOON_RADIUS * PhysicsConfig.PIXELS_PER_METER;
-
-        // Schnur
-        gc.setStroke(Color.BLACK);
-        gc.strokeLine(0, radius, 0, radius * 1.5);
-
-        // Ballon
-        gc.setFill(Color.LIGHTBLUE);
-        gc.setStroke(Color.BLUE);
-        gc.fillOval(-radius, -radius, radius * 2, radius * 2);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
-
-        // Glanzeffekt
-        gc.setFill(Color.rgb(255, 255, 255, 0.3));
-        gc.fillOval(-radius * 0.3, -radius * 0.3, radius * 0.6, radius * 0.6);
-    }
-
-    /**
-     * Draws a bucket representation on the canvas.
-     * <p>
-     * The bucket consists of:
-     * - A horizontal base (rendered as a filled and stroked rectangle).
-     * - Two vertical walls on either side of the base (rendered as filled and stroked rectangles).
-     * <p>
-     * The dimensions of the bucket (width, height, and wall thickness) are calculated
-     * by scaling the predefined constants from the {@code PhysicsConfig} class
-     * using the {@code PIXELS_PER_METER} scaling factor.
-     * <p>
-     * The base of the bucket is styled with a gray fill color and a dark gray stroke.
-     * Both walls are styled in the same manner.
-     * <p>
-     * The rendering is performed using the {@code GraphicsContext} instance associated
-     * with the class and is centered around the origin of the canvas coordinate system.
-     */
-    private void drawBucket() {
-        double width = PhysicsConfig.BUCKET_WIDTH * PhysicsConfig.PIXELS_PER_METER;
-        double height = PhysicsConfig.BUCKET_HEIGHT * PhysicsConfig.PIXELS_PER_METER;
-        double wallThickness = PhysicsConfig.BUCKET_WALL_THICKNESS * PhysicsConfig.PIXELS_PER_METER;
-
-        gc.setFill(Color.GRAY);
-        gc.setStroke(Color.DARKGRAY);
-
-        // Boden (jetzt oben)
-        gc.fillRect(-width / 2, -wallThickness / 2, width, wallThickness);
-        gc.strokeRect(-width / 2, -wallThickness / 2, width, wallThickness);
-
-        // Wände (von unten nach oben)
-        gc.fillRect(-width / 2, -height, wallThickness, height);
-        gc.strokeRect(-width / 2, -height, wallThickness, height);
-
-        gc.fillRect(width / 2 - wallThickness, -height, wallThickness, height);
-        gc.strokeRect(width / 2 - wallThickness, -height, wallThickness, height);
-    }
-
-    /**
-     * Draws the win zone on the canvas.
-     * <p>
-     * This method visually represents the win zone as a semi-transparent
-     * green square centered at the origin of the canvas coordinate system.
-     * <p>
-     * The size of the win zone is determined by scaling the predefined
-     * ZONE_SIZE constant from the PhysicsConfig class using the
-     * PIXELS_PER_METER scaling factor. The graphics are rendered
-     * using the GraphicsContext instance associated with this class.
-     * <p>
-     * The win zone uses a green fill color with 10% opacity.
-     */
-    private void drawWinZone() {
-        double size = PhysicsConfig.ZONE_SIZE * PhysicsConfig.PIXELS_PER_METER;
-
-        // Halbtransparentes Grün für die Fläche
-        gc.setFill(Color.rgb(0, 255, 0, 0.1));
-        gc.fillRect(-size / 2, -size / 2, size, size);
-
-    }
-
-    /**
-     * Draws the "no place zone" on the canvas.
-     * <p>
-     * This method visually represents a restricted area where placement of objects
-     * is not allowed. The "no place zone" is rendered as a semi-transparent red
-     * square, centered at the origin of the canvas coordinate system.
-     * <p>
-     * The size of the zone is determined by scaling the predefined ZONE_SIZE constant
-     * from the PhysicsConfig class using the PIXELS_PER_METER scaling factor.
-     * The graphical rendering is performed using the GraphicsContext instance associated
-     * with this class.
-     */
-    private void drawNoPlaceZone() {
-        double size = PhysicsConfig.ZONE_SIZE * PhysicsConfig.PIXELS_PER_METER;
-
-        // Halbtransparentes Rot für die Fläche
-        gc.setFill(Color.rgb(255, 0, 0, 0.1));
-        gc.fillRect(-size / 2, -size / 2, size, size);
+    private void renderFallback(ItemType type) {
+        Consumer<GraphicsContext> drawer = FALLBACK_DRAWERS.get(type);
+        if (drawer != null) {
+            drawer.accept(gc);
+        }
+        // Unbekannter Typ -> nichts.
     }
 }
-

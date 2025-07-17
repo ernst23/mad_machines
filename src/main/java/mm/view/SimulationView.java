@@ -129,6 +129,12 @@ public interface SimulationView {
     default void showSuccessMessage(String message) {
     }
 
+    /**
+     * Updates the JSON editor view to reflect any changes in the application state.
+     * This method is typically invoked to ensure that the JSON editor is synchronized
+     * with the current state of the simulation or editor, providing an accurate and
+     * up-to-date representation of underlying data.
+     */
     default void updateJsonEditor() {
     }
 
