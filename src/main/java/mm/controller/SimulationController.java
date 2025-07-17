@@ -1,6 +1,7 @@
 package mm.controller;
 
 import javafx.animation.AnimationTimer;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.MouseButton;
@@ -511,6 +512,17 @@ public abstract class SimulationController {
             dragDropManager.setDeletionMode(newMode);
             view.setDeletionModeToggle(newMode);
             updateEditorButtons();
+
+            // Cursor umschalten je nach Löschmodus:
+            boolean del = dragDropManager.isDeletionMode();
+            Cursor c = del
+                    // Du kannst hier jeden beliebigen Cursor nehmen, z.B. Cursor.CROSSHAIR oder ein eigenes Icon:
+                    ? Cursor.CROSSHAIR
+                    : Cursor.DEFAULT;
+
+            // Sowohl das Canvas als auch die Overlay‑Ebene
+            view.getSimulationCanvas().setCursor(c);
+            view.getDragLayer().setCursor(c);
         }
     }
 

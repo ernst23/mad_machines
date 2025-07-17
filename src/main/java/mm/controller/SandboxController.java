@@ -652,6 +652,52 @@ public class SandboxController extends SimulationController implements OnAmountC
         return winZones;
     }
 
+    @Override
+    public void onDelete(MouseEvent e) {
+        if (isSimulating) return;
+        if (simulationCanvas == null) return;
+
+        // 1) Body finden (Screen -> Physics)
+        Vec2 wp = mm.service.CoordinateConverter.screenToPhysicsCoordinates(
+                e.getX(), e.getY(), simulationCanvas.getHeight()
+        );
+        Body b = findBodyAtPoint(wp);
+        if (b == null) {
+            return;
+        }
+
+        // Nur mutable löschen? → Sandbox darf ALLES mutable machen; prüfe aber:
+        if (!mm.service.PhysicsFactory.isMutable(b)) {
+            return;
+        }
+
+        // 2) Item-Daten sichern (für Undo)
+        mm.model.ItemType type = mm.service.PhysicsFactory.getItemType(b);
+        String id = ((mm.service.PhysicsFactory.ItemInfo) b.getUserData()).getId();
+        Vec2 pos = b.getPosition();
+        double deg = Math.toDegrees(b.getAngle());
+
+        Item deleted = new Item(type, pos.x, pos.y, deg, id);
+
+        // 3) Undo/Redo-Action
+        undoRedoController.addAction(new mm.model.Action(deleted, "remove"));
+
+        // 4) Aus currentLevel entfernen (nach ID)
+        currentLevel.getItems().removeIf(it -> id.equals(it.getId()));
+
+        // 5) Physikalisch entfernen + Overlay weg
+        dragLayer.getChildren().removeIf(n ->
+                n instanceof mm.view.renderer.TransparentOverlay
+                        && ((mm.view.renderer.TransparentOverlay) n).getBody() == b);
+        simulationModel.removeBody(b);
+
+        // 6) UI aktualisieren
+        renderWorld();
+        updateEditorButtons();
+        view.updateJsonEditor();
+    }
+
+
     /**
      * Retrieves a list of potential target items from the current level.
      * This method filters items by excluding certain types, such as WIN_ZONE,
