@@ -31,6 +31,10 @@ import java.util.stream.Collectors;
  * Refaktorierte SandboxController-Klasse ohne direkte GUI-Abhängigkeiten.
  * Alle UI-Elemente werden über die SimulationView und InventoryView injiziert.
  */
+@SuppressWarnings({
+        "PMD.TooManyMethods",          // Framework-/UI-Controller: viele Callback-Hooks, bewusst zentral gehalten.
+        "PMD.CyclomaticComplexity"     // Hohe Komplexität durch Event-Kaskaden; Aufsplitten würde API & Tests brechen.
+})
 public class SandboxController extends SimulationController implements OnAmountChangedListener {
     private NavigationService navigationService;
     LevelService levelService = new LevelService();
@@ -626,6 +630,7 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @return a list of {@code Item} objects representing the current "win zones" in the simulation.
      * The list is empty if no "win zones" are found.
      */
+    // NOPMD - PMD.CyclomaticComplexity: kurze Doppellogik (Welt + Fallback Level) bewusst inline für Lesbarkeit
     List<Item> getCurrentWinZones() {
         List<Item> winZones = new ArrayList<>();
         // 1) Aus der laufenden Physik-Welt
@@ -674,7 +679,7 @@ public class SandboxController extends SimulationController implements OnAmountC
         }
 
         // 2) Item-Daten sichern (für Undo)
-        mm.model.ItemType type = PhysicsFactory.getItemType(b);
+        ItemType type = PhysicsFactory.getItemType(b);
         String id = ((PhysicsFactory.ItemInfo) b.getUserData()).getId();
         Vec2 pos = b.getPosition();
         double deg = Math.toDegrees(b.getAngle());
