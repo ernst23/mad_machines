@@ -364,25 +364,43 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     protected void onRotate(MouseEvent e) {
-        super.onRotate(e); // führt die Physics-Rotation und Undo/Redo im SimulationController aus
-
-        // jetzt im SandboxContext: currentLevel updaten
+        // 1) Physics-Koords & Body
         Vec2 wp = CoordinateConverter.screenToPhysicsCoordinates(
                 e.getX(), e.getY(), simulationCanvas.getHeight()
         );
         Body b = findBodyAtPoint(wp);
-        if (!PhysicsFactory.isMutable(b)) return;
+        if (b == null || !PhysicsFactory.isMutable(b)) return;
 
-        String id = b.getUserData().toString();
-        double newDeg = Math.toDegrees(b.getAngle());
+        // 2) Metadaten sichern
+        String id = ((PhysicsFactory.ItemInfo) b.getUserData()).getId();
+        Vec2 pos = b.getPosition();
+        float oldRad = b.getAngle();
+        double oldDeg = Math.toDegrees(oldRad);
 
-        // Item im currentLevel suchen und Winkel setzen
+        // 3) Neuen Winkel berechnen & normalisieren
+        double rawNewDeg = oldDeg + 22.5;
+        // modulo 360 → Wert in [0,360)
+        double newDeg = ((rawNewDeg % 360) + 360) % 360;
+
+        // 4) In Radian umwandeln und Body rotieren
+        float newRad = (float) Math.toRadians(newDeg);
+        simulationModel.moveBody(b, pos.x, pos.y, newRad);
+
+        // 4) Undo-Stack
+        Item before = new Item(PhysicsFactory.getItemType(b), pos.x, pos.y, oldDeg, id);
+        Item after = new Item(PhysicsFactory.getItemType(b), pos.x, pos.y, newDeg, id);
+        undoRedoController.addAction(new Action(after, before, "move"));
+
+        // 5) currentLevel updaten (in-place, kein remove/add)
         currentLevel.getItems().stream()
-                .filter(i -> i.getId().equals(id))
+                .filter(it -> it.getId().equals(id))
                 .findFirst()
-                .ifPresent(i -> i.setAngle(newDeg));
+                .ifPresent(it -> it.setAngle(newDeg));
 
+        // 6) UI komplett neu
+        updateEditorButtons();
         view.updateJsonEditor();
+        renderWorld();
     }
 
 
@@ -428,13 +446,28 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void onAmountChanged(ItemType type, int newAmount) {
-        for (Item allowed : currentLevel.getAllowedItems()) {
-            if (allowed.getType() == type) {
-                allowed.setAmount(newAmount);
-                view.updateJsonEditor();
-                break;
+        List<Item> allowed = currentLevel.getAllowedItems();
+        // 1) Versuch, das Item zu finden
+        Item existing = allowed.stream()
+                .filter(i -> i.getType() == type)
+                .findFirst()
+                .orElse(null);
+
+        if (existing != null) {
+            // 2a) Update oder Entfernen
+            if (newAmount > 0) {
+                existing.setAmount(newAmount);
+            } else {
+                allowed.remove(existing);
             }
+        } else if (newAmount > 0) {
+            // 2b) Neu anlegen, wenn’s vorher nicht da war
+            Item fresh = new Item(type, newAmount);
+            fresh.setIsMutable(true);
+            allowed.add(fresh);
         }
+        // 3) JSON neu rendern
+        view.updateJsonEditor();
     }
 
     /**
@@ -533,6 +566,11 @@ public class SandboxController extends SimulationController implements OnAmountC
      */
     @Override
     public void resetSimulation() {
+
+        currentLevel.getItems().clear();
+        currentLevel.getAllowedItems().clear();
+
+
         // 1) Undo/Redo-Stack clearen
         actions.clear();
         actions.add(new Action(null, "init"));

@@ -75,6 +75,10 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             level.setLevelDescription(null);
         }
 
+        // LevelId auslesen
+        if (node.has("levelId")) {
+            level.setLevelId(node.get("levelId").asInt());
+        }
 
         // Erlaubte Items verarbeiten
         JsonNode allowedItemsNode = node.get("allowedItems");
