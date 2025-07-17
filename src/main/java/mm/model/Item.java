@@ -28,6 +28,7 @@ public class Item {
     private String id;
     private float x;
     private float y;
+    @JsonProperty("angle")
     private double angle;     // Neue Property für die Rotation
     @JsonProperty("isMutable")
     private boolean isMutable = true; // Standardmäßig modifizierbar
