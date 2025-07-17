@@ -51,7 +51,8 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     private TextArea jsonEditor;
     private SandboxController sandboxController;
     @FXML
-    private Label statusLabel = new Label(); // Für Fehlerausgaben
+    private TextArea statusLabel;
+    ; // Für Fehlerausgaben
 
     private ObjectMapper mapper = new ObjectMapper();
     private SimpleModule module = new SimpleModule();
