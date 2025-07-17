@@ -121,21 +121,14 @@ public class JavaFXMenuView {
     }
 
     /**
-     * Initializes the UI components and sets up the event handlers for menu functionality.
+     * JavaFX-Lebenszyklus-Hook: Wird **nicht** direkt im Code aufgerufen, sondern vom
+     * {@link javafx.fxml.FXMLLoader} per Reflection nach dem Laden der zugehörigen FXML-Datei.
      * <p>
-     * This method is responsible for:
-     * - Setting up the action handler for the themeButton to allow switching between texture packs,
-     * updating the UI theme, and displaying the current pack number.
-     * - Setting the initial theme based on the current texture pack.
-     * - Configuring the exit button to terminate the application when clicked.
-     * - Adding a sandbox button that navigates to the level editor when clicked.
-     * - Dynamically loading level buttons by scanning for `.json` level files in the specified
-     * LEVEL_FOLDER directory, creating UI nodes for each level, and adding them to the tilePane.
-     * - Handling exceptions during level file loading and logging errors for missing or invalid files.
-     * <p>
-     * This method is annotated with `@FXML` to link it with the corresponding JavaFX UI elements
-     * in the FXML file.
+     * PMD meldet diese Methode als "UnusedPrivateMethod", weil kein direkter Quellcode-Aufruf
+     * existiert. Die Annotation unten unterdrückt dieses False-Positive.
      */
+    @SuppressWarnings("PMD.UnusedPrivateMethod")
+    // Wird reflektiv durch JavaFX aufgerufen (FXML-Lifecycle), kein direkter Code-Call.
     @FXML
     private void initialize() {
         themeButton.setOnAction(event -> {
@@ -246,13 +239,22 @@ public class JavaFXMenuView {
     }
 
     /**
-     * Creates a JavaFX Pane that provides a visual preview of the specified level.
-     * The preview includes graphical representations of items and zones in the level,
-     * displayed with appropriate scaling and styling.
+     * Erzeugt ein kleines Vorschaubild (180×140 px) für ein {@link Level}, indem
+     * alle Items grob skaliert & farbcodiert als JavaFX-Shapes gerendert werden.
+     * <p>
+     * Die Methode enthält notwendige Verzweigungslogik (Switch über {@link mm.model.ItemType}
+     * + Farbauswahl + Shape-Erzeugung), was naturgemäß die Cyclomatic Complexity
+     * und die NCSS-Zeilenanzahl erhöht. Eine weitere Fragmentierung in viele
+     * Mini-Hilfsmethoden würde die schnelle Änderbarkeit im Praktikumssetting
+     * erschweren und wäre für Performance unerheblich.
+     * <p>
+     * Deshalb wird die PMD-Warnung lokal unterdrückt.
      *
-     * @param level the Level object containing data about the items and zones to be visualized
-     * @return a JavaFX Pane displaying the level preview
+     * @param level das Level, dessen Items in einer Miniaturansicht angezeigt werden sollen
+     * @return Pane, das die Vorschau enthält (nicht null)
      */
+    @SuppressWarnings({"PMD.CyclomaticComplexity", "PMD.NcssCount", "PMD.ExcessiveMethodLength"})
+    // siehe Javadoc: UI-Rendering kompakt bewusst inline.#
     public Pane createLevelPreview(Level level) {
         // Feste Größen für die Preview definieren
         final int PREVIEW_WIDTH = 180;  // Pixel
