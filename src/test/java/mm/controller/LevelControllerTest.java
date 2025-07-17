@@ -410,7 +410,7 @@ class LevelControllerTest {
 
     @Test
     void backButton_stopsSimulationAndNavigates() throws Exception {
-        inject(ctrl, "isSimulating", true);
+        inject(ctrl, "isitSimulating", true);
         ctrl.onBack();        // Simulation aktiv → beenden & Menu
         verify(nav).showMenu();
         verify(view).setSimulateButtonEnabled(true);
@@ -448,7 +448,7 @@ class LevelControllerTest {
     // ──────────────────  start / stop Simulation  ───────────────────
     @Test
     void startLevelSimulation_startsWhenIdle() throws Exception {
-        inject(ctrl, "isSimulating", false);
+        inject(ctrl, "isitSimulating", false);
         inject(ctrl, "simulationCanvas", canvas);
         inject(ctrl, "gameLoop", mock(AnimationTimer.class));
         inject(ctrl, "timerAnimation", mock(AnimationTimer.class));
@@ -458,13 +458,13 @@ class LevelControllerTest {
 
         ctrl.startLevelSimulation();
 
-        assertFalse((boolean) findField(LevelController.class, "isSimulating").get(ctrl));
+        assertFalse((boolean) findField(LevelController.class, "isitSimulating").get(ctrl));
         verify(view).setControlsEnabled(false);
     }
 
     @Test
     void stopLevelSimulation_enablesUIAndResetsFlag() throws Exception {
-        inject(ctrl, "isSimulating", true);
+        inject(ctrl, "isitSimulating", true);
         inject(ctrl, "gameLoop", mock(AnimationTimer.class));
         inject(ctrl, "timerAnimation", mock(AnimationTimer.class));
 
@@ -516,7 +516,7 @@ class LevelControllerTest {
      */
     @Test
     void handleObjectDrop_ignoredWhileSimulationRuns() throws Exception {
-        inject(ctrl, "isSimulating", true);   // Sim läuft
+        inject(ctrl, "isitSimulating", true);   // Sim läuft
         prepareObjectDropEnv(false);
 
         Body body = newBody("id", 1, 1, 0);
@@ -667,7 +667,7 @@ class LevelControllerTest {
     @Test
     void onPlace_placesSelectedItem_whenIdleAndPrimary() throws Exception {
         // ❶ Controller ist NICHT in der Simulation
-        inject(ctrl, "isSimulating", false);
+        inject(ctrl, "isitSimulating", false);
 
         // ❷ Ein Item-Typ ist in der Inventory ausgewählt
         when(invCtrl.getSelectedItemType()).thenReturn(ItemType.LOG);
@@ -693,12 +693,12 @@ class LevelControllerTest {
         doNothing().when(ctrl).placeItem(any(), anyDouble(), anyDouble());
 
         // Fall A: Simulation läuft
-        inject(ctrl, "isSimulating", true);
+        inject(ctrl, "isitSimulating", true);
         ctrl.onPlace(mock(MouseEvent.class));
         verify(ctrl, never()).placeItem(any(), anyDouble(), anyDouble());
 
         // Fall B: falscher Maus-Button
-        inject(ctrl, "isSimulating", false);
+        inject(ctrl, "isitSimulating", false);
         MouseEvent rightClick = mock(MouseEvent.class);
         when(rightClick.getButton()).thenReturn(MouseButton.SECONDARY);
         ctrl.onPlace(rightClick);
@@ -716,7 +716,7 @@ class LevelControllerTest {
     @Test
     void onDelete_removesMutableBodyAndUpdates() throws Exception {
         // ❶ Rahmenbedingungen
-        inject(ctrl, "isSimulating", false);                 // Simulation läuft *nicht*
+        inject(ctrl, "isitSimulating", false);                 // Simulation läuft *nicht*
         inject(ctrl, "simulationCanvas", new Canvas(300, 300));
 
         // aktuelles Level mit genau einem mutable Item
@@ -779,12 +779,12 @@ class LevelControllerTest {
         inject(ctrl, "simulationCanvas", new Canvas(200, 200));
 
         // A) Simulation läuft
-        inject(ctrl, "isSimulating", true);
+        inject(ctrl, "isitSimulating", true);
         ctrl.onDelete(ev);
         verify(ctrl, never()).removePhysicsItem(anyFloat(), anyFloat());
 
         // B) Kein Body unter Cursor
-        inject(ctrl, "isSimulating", false);
+        inject(ctrl, "isitSimulating", false);
         doReturn(null).when(ctrl).findBodyAtPoint(any());
         ctrl.onDelete(ev);
         verify(ctrl, never()).removePhysicsItem(anyFloat(), anyFloat());
