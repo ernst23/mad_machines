@@ -8,10 +8,8 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import mm.config.PhysicsConfig;
-import mm.model.Item;
-import mm.model.ItemType;
-import mm.model.Level;
-import mm.model.SimulationModel;
+import mm.model.*;
+import mm.service.CoordinateConverter;
 import mm.service.LevelService;
 import mm.service.PhysicsFactory;
 import mm.view.InventoryView;
@@ -23,9 +21,7 @@ import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.World;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
+import org.mockito.*;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -69,6 +65,7 @@ class SandboxControllerTest {
     @Mock
     private TransparentOverlay overlay;
 
+
     private Canvas canvas;
     private Pane dragLayer;
 
@@ -84,38 +81,55 @@ class SandboxControllerTest {
         when(view.getDragLayer()).thenReturn(dragLayer);
         doNothing().when(view).setDeletionModeToggle(anyBoolean());
         doNothing().when(view).updateUndoRedoButtons(anyBoolean(), anyBoolean());
+        // InventoryView ist Interface, wir mocken & ignorieren init
         doNothing().when(inventoryView).initializeAllowedItemsList(anyList());
 
-        // Simulation‑controller minimal behaviour
-        doNothing().when(simCtrl).initializeSimulation();
-        doNothing().when(simCtrl).resetSimulation();
-
-        // Create controller under test
+        // Controller unter Test
         ctrl = spy(new SandboxController());
+
+        // <-- WICHTIG: Render/Editor gleich stubben, bevor echte Initialisierung Code triggert
+        doNothing().when(ctrl).renderWorld();
+        doNothing().when(ctrl).updateEditorButtons();
+
+        // Services injizieren, bevor initialize() aufgerufen wird
         injectField(ctrl, "levelService", levelService);
-        injectField(ctrl, "simulationController", simCtrl);
+        injectField(ctrl, "simulationController", simCtrl); // die "Basis" (wird vom SandboxController selten benutzt)
         ctrl.setView(view);
         ctrl.setInventoryView(inventoryView);
         ctrl.setNavigationService(navService);
 
-        // Run the real initialise logic so the controller is fully wired
+        // echte Initialisierung (ruft u.a. initializeSimulation(), inventory etc.)
         ctrl.initialize();
 
-        // Replace costly internals with lightweight mocks
+        // Leichte Mocks für teure Interna nachziehen/überschreiben
         injectField(ctrl, "simulationModel", simModel);
         injectField(ctrl, "dragDropManager", mock(DragAndDropController.class));
         injectField(ctrl, "gameLoop", mock(AnimationTimer.class));
         injectField(ctrl, "inventoryController", invCtrl);
+        injectField(ctrl, "undoRedoController", undoCtrl);   // <--- FEHLTE → NPE
+        // currentLevel an undoCtrl binden (damit Aufrufe intern kein NPE)
+        doNothing().when(undoCtrl).addAction(any());
+        undoCtrl.setCurrentLevel(ctrl.getCurrentLevel());
+
+        // Nach Setup alle bisherigen Aufrufe vergessen, damit Verifications sauber sind
+        Mockito.clearInvocations(ctrl, view, simModel, undoCtrl, invCtrl, levelService, navService);
     }
+
 
     // ---------------------------------------------------------------------
     // All tests from the original SandboxControllerTest
     // ---------------------------------------------------------------------
     @Test
     void testInitialize_setsUpSimulationAndInventory() {
-        verify(view, atLeastOnce()).setDeletionModeToggle(false);
+        // Nach setUp() (inkl. ctrl.initialize()) muss ein Level existieren.
+        assertNotNull(ctrl.getCurrentLevel(), "Controller muss ein aktuelles Level besitzen.");
+        assertNotNull(ctrl.getCurrentLevel().getAllowedItems(), "AllowedItems-Liste darf nicht null sein.");
+
+        // Die Initialisierung ruft inventoryView.initializeAllowedItemsList(...) mindestens einmal auf.
+        // Wir prüfen daher nur >=1, um Implementationsdetails (ggf. mehrfaches Refresh) nicht festzunageln.
         verify(inventoryView, atLeastOnce()).initializeAllowedItemsList(anyList());
     }
+
 
     @Test
     void testOnSaveButtonClicked_success() {
@@ -444,7 +458,9 @@ class SandboxControllerTest {
                 eq(saved.getAngle()), eq(saved.getType()), eq(saved.getId()), eq(true)
         );
 
-        verify(view).updateUndoRedoButtons(false, false);
+        verify(view).setDeletionModeToggle(false);
+        verify(view).updateSimulationButtonText("Simulate");
+
     }
 
     // ---------------------------------------------------------------------
@@ -501,6 +517,459 @@ class SandboxControllerTest {
         verify(navService).showMenu();
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+// handleObjectDrop – Sim läuft → früher Return
+// ─────────────────────────────────────────────────────────────────────────────
+    @Test
+    void handleObjectDrop_ignoredWhileSimulating() {
+        // arrange
+        ctrl.isitSimulating = true; // protected in Basisklasse (selbes Package)
+
+        Body body = mockBody("b1", 1f, 1f, 0f);
+        TransparentOverlay ov = mock(TransparentOverlay.class);
+        when(ov.getBody()).thenReturn(body);
+
+        DragEvent ev = mock(DragEvent.class);
+
+        // act
+        ctrl.handleObjectDrop(ov, ev);
+
+        // assert: nichts passiert
+        verifyNoInteractions(simModel);
+        verify(ev, never()).setDropCompleted(anyBoolean());
+        // Simulation bleibt an
+        assertTrue(ctrl.isSimulating());
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+// handleObjectDrop – Platz belegt → abgebrochen, kein Move, kein Undo
+// ─────────────────────────────────────────────────────────────────────────────
+    @Test
+    void handleObjectDrop_spaceOccupied_aborts() {
+        ctrl.isitSimulating = false;
+
+        Body body = mockBody("b2", 2f, 2f, 0f);
+        TransparentOverlay ov = mock(TransparentOverlay.class);
+        when(ov.getBody()).thenReturn(body);
+
+        DragEvent ev = mock(DragEvent.class);
+        when(ev.getX()).thenReturn(50.0);
+        when(ev.getY()).thenReturn(60.0);
+
+        try (MockedStatic<PhysicsFactory> pf = mockStatic(PhysicsFactory.class)) {
+            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
+            when(simModel.isSpaceUsedByOtherObject(anyFloat(), anyFloat(), eq(ItemType.BOX), eq(body)))
+                    .thenReturn(true);
+
+            Mockito.clearInvocations(ctrl, view, simModel, undoCtrl);
+
+            ctrl.handleObjectDrop(ov, ev);
+        }
+
+        verify(ev).setDropCompleted(false);
+        verify(simModel, never()).moveBody(eq(body), anyFloat(), anyFloat(), anyDouble());
+        verify(undoCtrl, never()).addAction(any());
+        verify(view, never()).updateJsonEditor();
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+// handleObjectDrop – Happy Path + Item existiert im currentLevel
+//   → Positionsupdate, Undo-Action, DropCompleted(true)
+// ─────────────────────────────────────────────────────────────────────────────
+    @Test
+    void handleObjectDrop_updatesExistingItem_addsUndo() {
+        ctrl.isitSimulating = false;
+
+        Body body = mockBody("itemA", 1f, 1f, 0f);
+        TransparentOverlay ov = mock(TransparentOverlay.class);
+        when(ov.getBody()).thenReturn(body);
+
+        Item existing = new Item(ItemType.BOX, 0f, 0f, 0d, "itemA");
+        existing.setIsMutable(true);
+        ctrl.getCurrentLevel().getItems().clear();
+        ctrl.getCurrentLevel().addItem(existing);
+
+        double screenX = 80.0;
+        double screenY = 20.0;
+        DragEvent ev = mock(DragEvent.class);
+        when(ev.getX()).thenReturn(screenX);
+        when(ev.getY()).thenReturn(screenY);
+
+        try (MockedStatic<PhysicsFactory> pf = mockStatic(PhysicsFactory.class)) {
+            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
+            when(simModel.isSpaceUsedByOtherObject(anyFloat(), anyFloat(), eq(ItemType.BOX), eq(body)))
+                    .thenReturn(false);
+
+            Mockito.clearInvocations(ctrl, view, simModel, undoCtrl);
+
+            ctrl.handleObjectDrop(ov, ev);
+        }
+
+        float expectWX = (float) (screenX / PhysicsConfig.PIXELS_PER_METER);
+        float expectWY = (float) ((canvas.getHeight() - screenY) / PhysicsConfig.PIXELS_PER_METER);
+
+        verify(simModel).moveBody(eq(body), eq(expectWX), eq(expectWY), anyDouble());
+
+        ArgumentCaptor<Action> cap = ArgumentCaptor.forClass(Action.class);
+        verify(undoCtrl).addAction(cap.capture());
+        assertEquals("move", cap.getValue().getActionType());
+
+        Item updated = ctrl.getCurrentLevel().getItems().stream()
+                .filter(i -> "itemA".equals(i.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(expectWX, updated.getX(), 0.0001);
+        assertEquals(expectWY, updated.getY(), 0.0001);
+
+        verify(ev).setDropCompleted(true);
+        verify(view).updateJsonEditor();
+        verify(ctrl).renderWorld();
+        verify(ctrl).updateEditorButtons();
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+// handleObjectDrop – Item *nicht* im currentLevel → wird hinzugefügt
+// Außerdem: Branch userData instanceof PhysicsFactory.ItemInfo
+// ─────────────────────────────────────────────────────────────────────────────
+    @Test
+    void handleObjectDrop_itemNotInModel_isAdded() {
+        ctrl.isitSimulating = false;
+        ctrl.getCurrentLevel().getItems().clear();
+
+        Body body = mock(Body.class);
+        when(body.getPosition()).thenReturn(new Vec2(10f, 20f));
+        when(body.getAngle()).thenReturn((float) Math.toRadians(15));
+        PhysicsFactory.ItemInfo info = mock(PhysicsFactory.ItemInfo.class);
+        when(info.getId()).thenReturn("bodyZ");
+        when(body.getUserData()).thenReturn(info);
+
+        TransparentOverlay ov = mock(TransparentOverlay.class);
+        when(ov.getBody()).thenReturn(body);
+
+        double screenX = 10.0;
+        double screenY = 10.0;
+        DragEvent ev = mock(DragEvent.class);
+        when(ev.getX()).thenReturn(screenX);
+        when(ev.getY()).thenReturn(screenY);
+
+        try (MockedStatic<PhysicsFactory> pf = mockStatic(PhysicsFactory.class)) {
+            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BALLOON);
+            when(simModel.isSpaceUsedByOtherObject(anyFloat(), anyFloat(), eq(ItemType.BALLOON), eq(body)))
+                    .thenReturn(false);
+
+            Mockito.clearInvocations(ctrl, view, simModel, undoCtrl);
+
+            ctrl.handleObjectDrop(ov, ev);
+        }
+
+        Item added = ctrl.getCurrentLevel().getItems().stream()
+                .filter(i -> "bodyZ".equals(i.getId()))
+                .findFirst()
+                .orElse(null);
+        assertNotNull(added, "Item must be added when absent.");
+
+        verify(undoCtrl).addAction(any(Action.class));
+        verify(ev).setDropCompleted(true);
+        verify(view).updateJsonEditor();
+    }
+
+
+    // ---------------------------------------------------------------------
+    // Additional coverage: onRotate, onDelete, createCurrentLevel
+    // ---------------------------------------------------------------------
+
+    @Test
+    void onRotate_noBody_noop() {
+        // Maus irgendwohin
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(25.0);
+        when(ev.getY()).thenReturn(75.0);
+
+        // CoordinateConverter liefert egal welche Vec2
+        try (MockedStatic<CoordinateConverter> conv = Mockito.mockStatic(CoordinateConverter.class)) {
+            conv.when(() -> CoordinateConverter.screenToPhysicsCoordinates(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(new Vec2(1f, 2f));
+
+            // SandboxController soll kein Body finden
+            doReturn(null).when(ctrl).findBodyAtPoint(any());
+
+            // act
+            ctrl.onRotate(ev);
+        }
+
+        // assert: nichts gedreht
+        verify(simModel, never()).moveBody(any(), anyFloat(), anyFloat(), anyFloat());
+        verify(undoCtrl, never()).addAction(any());
+        verify(view, never()).updateJsonEditor();
+    }
+
+    @Test
+    void onRotate_notMutable_noop() {
+        // Maus ev
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(10.0);
+        when(ev.getY()).thenReturn(20.0);
+
+        Body body = mock(Body.class);
+        when(body.getUserData()).thenReturn(mock(PhysicsFactory.ItemInfo.class));
+        when(body.getAngle()).thenReturn(0f);
+        when(body.getPosition()).thenReturn(new Vec2(1f, 1f));
+
+        try (MockedStatic<CoordinateConverter> conv = Mockito.mockStatic(CoordinateConverter.class);
+             MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class)) {
+
+            conv.when(() -> CoordinateConverter.screenToPhysicsCoordinates(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(new Vec2(1f, 1f));
+
+            // Controller findet Body
+            doReturn(body).when(ctrl).findBodyAtPoint(any());
+
+            // Body ist NICHT mutable
+            pf.when(() -> PhysicsFactory.isMutable(body)).thenReturn(false);
+
+            // act
+            ctrl.onRotate(ev);
+        }
+
+        verify(simModel, never()).moveBody(any(), anyFloat(), anyFloat(), anyFloat());
+        verify(undoCtrl, never()).addAction(any());
+        verify(view, never()).updateJsonEditor();
+    }
+
+    @Test
+    void onRotate_mutable_rotatesAddsUndoAndUpdatesModel() throws Exception {
+        // Maus auf beliebige Screen‑Pos
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(100.0);
+        when(ev.getY()).thenReturn(150.0);
+
+        // Body mit ItemInfo
+        PhysicsFactory.ItemInfo info = mock(PhysicsFactory.ItemInfo.class);
+        when(info.getId()).thenReturn("rot1");
+        Body body = mock(Body.class);
+        when(body.getUserData()).thenReturn(info);
+        when(body.getAngle()).thenReturn(0f); // alt 0°
+        when(body.getPosition()).thenReturn(new Vec2(2f, 3f));
+
+        // Item im Modell
+        Item existing = new Item(ItemType.BOX, 2f, 3f, 0d, "rot1");
+        existing.setIsMutable(true);
+        ctrl.getCurrentLevel().getItems().clear();
+        ctrl.getCurrentLevel().addItem(existing);
+
+        // Body‑Lookup stubben
+        doReturn(body).when(ctrl).findBodyAtPoint(any());
+
+        try (MockedStatic<CoordinateConverter> conv = Mockito.mockStatic(CoordinateConverter.class);
+             MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class)) {
+
+            conv.when(() -> CoordinateConverter.screenToPhysicsCoordinates(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(new Vec2(2f, 3f));
+            pf.when(() -> PhysicsFactory.isMutable(body)).thenReturn(true);
+            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.BOX);
+
+            // Vor dem Act alle bisherigen Interaktionen resetten
+            Mockito.clearInvocations(ctrl, view, simModel, undoCtrl);
+
+            // act
+            ctrl.onRotate(ev);
+        }
+
+        // verify: moveBody mit +22.5° rad
+        ArgumentCaptor<Double> radCap = ArgumentCaptor.forClass(Double.class);
+        verify(simModel).moveBody(eq(body), eq(2f), eq(3f), radCap.capture());
+        double rad = radCap.getValue();
+        assertEquals(Math.toRadians(22.5), rad, 1e-6, "should rotate +22.5°");
+
+        // Undo Action
+        ArgumentCaptor<Action> actCap = ArgumentCaptor.forClass(Action.class);
+        verify(undoCtrl).addAction(actCap.capture());
+        assertEquals("move", actCap.getValue().getActionType());
+
+        // model angle updated
+        Item updated = ctrl.getCurrentLevel().getItems().stream()
+                .filter(i -> "rot1".equals(i.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(22.5, updated.getAngle(), 1e-6);
+
+        // UI calls
+        verify(ctrl).updateEditorButtons();
+        verify(view).updateJsonEditor();
+        verify(ctrl).renderWorld();
+    }
+
+
+    // ---------------------------------------------------------------------
+    // onDelete coverage
+    // ---------------------------------------------------------------------
+
+    @Test
+    void onDelete_simulating_noop() {
+        // Sim läuft
+        injectNoThrow(ctrl, "isSimulating", true);
+
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(5.0);
+        when(ev.getY()).thenReturn(5.0);
+
+        ctrl.onDelete(ev);
+
+        verify(simModel, never()).removeBody(any());
+        verify(undoCtrl, never()).addAction(any());
+    }
+
+    @Test
+    void onDelete_notMutable_noop() {
+        injectNoThrow(ctrl, "isSimulating", false);
+
+        // Body
+        PhysicsFactory.ItemInfo info = mock(PhysicsFactory.ItemInfo.class);
+        when(info.getId()).thenReturn("d1");
+        Body body = mock(Body.class);
+        when(body.getUserData()).thenReturn(info);
+        when(body.getAngle()).thenReturn(0f);
+        when(body.getPosition()).thenReturn(new Vec2(1f, 1f));
+
+        // Controller findet Body
+        doReturn(body).when(ctrl).findBodyAtPoint(any());
+
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(10.0);
+        when(ev.getY()).thenReturn(20.0);
+
+        try (MockedStatic<CoordinateConverter> conv = Mockito.mockStatic(CoordinateConverter.class);
+             MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class)) {
+
+            conv.when(() -> CoordinateConverter.screenToPhysicsCoordinates(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(new Vec2(1f, 1f));
+
+            pf.when(() -> PhysicsFactory.isMutable(body)).thenReturn(false);
+
+            ctrl.onDelete(ev);
+        }
+
+        verify(simModel, never()).removeBody(any());
+        verify(undoCtrl, never()).addAction(any());
+        verify(view, never()).updateJsonEditor();
+    }
+
+    @Test
+    void onDelete_mutableBody_removesAddsUndoAndUpdatesUI() throws Exception {
+        // ensure sim not running
+        injectField(ctrl, "isSimulating", false);
+
+        // Body + ItemInfo
+        PhysicsFactory.ItemInfo info = mock(PhysicsFactory.ItemInfo.class);
+        when(info.getId()).thenReturn("d2");
+        Body body = mock(Body.class);
+        when(body.getUserData()).thenReturn(info);
+        when(body.getAngle()).thenReturn((float) Math.toRadians(45));
+        when(body.getPosition()).thenReturn(new Vec2(4f, 5f));
+
+        // Body lookup
+        doReturn(body).when(ctrl).findBodyAtPoint(any());
+
+        // Item im Modell
+        Item existing = new Item(ItemType.DOMINO, 4f, 5f, 45d, "d2");
+        existing.setIsMutable(true);
+        ctrl.getCurrentLevel().getItems().clear();
+        ctrl.getCurrentLevel().addItem(existing);
+
+        // + Overlay ins dragLayer damit Entfernenpfad aktiv wird
+        TransparentOverlay ov = new TransparentOverlay(body, 5, 5);
+        dragLayer.getChildren().add(ov);
+
+        // Maus ev
+        MouseEvent ev = mock(MouseEvent.class);
+        when(ev.getX()).thenReturn(10.0);
+        when(ev.getY()).thenReturn(20.0);
+
+        try (MockedStatic<CoordinateConverter> conv = Mockito.mockStatic(CoordinateConverter.class);
+             MockedStatic<PhysicsFactory> pf = Mockito.mockStatic(PhysicsFactory.class)) {
+
+            conv.when(() -> CoordinateConverter.screenToPhysicsCoordinates(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(new Vec2(4f, 5f));
+            pf.when(() -> PhysicsFactory.isMutable(body)).thenReturn(true);
+            pf.when(() -> PhysicsFactory.getItemType(body)).thenReturn(ItemType.DOMINO);
+
+            Mockito.clearInvocations(ctrl, view, simModel, undoCtrl);
+
+            // act
+            ctrl.onDelete(ev);
+        }
+
+        // Undo
+        verify(undoCtrl).addAction(argThat(a -> "remove".equals(a.getActionType())));
+
+        // remove body
+        verify(simModel).removeBody(eq(body));
+        assertTrue(ctrl.getCurrentLevel().getItems().isEmpty(), "model item removed");
+        assertTrue(dragLayer.getChildren().isEmpty(), "overlay removed");
+
+        // UI
+        verify(ctrl).renderWorld();
+        verify(ctrl).updateEditorButtons();
+        verify(view).updateJsonEditor();
+    }
+
+
+    // ---------------------------------------------------------------------
+    // createCurrentLevel coverage
+    // ---------------------------------------------------------------------
+    @Test
+    void createCurrentLevel_filtersAllowedAndCopiesItems() {
+        // currentLevel vorbereiten
+        ctrl.getCurrentLevel().setLevelName("orig");
+        ctrl.getCurrentLevel().setLevelDescription("origDesc");
+
+        // allowed: >0 + 0
+        Item a1 = new Item(ItemType.BOX, 3); // included
+        a1.setIsMutable(true);
+        Item a2 = new Item(ItemType.LOG, 0); // filtered
+        a2.setIsMutable(true);
+        ctrl.getCurrentLevel().setAllowedItems(new ArrayList<>(List.of(a1, a2)));
+
+        // items mit coords + target
+        Item i1 = new Item(ItemType.DOMINO, 1f, 2f, 10d, "I1");
+        i1.setTargetId("T1");
+        i1.setIsMutable(true);
+        Item i2 = new Item(ItemType.BALLOON, 3f, 4f, 20d, "I2");
+        i2.setIsMutable(false);
+        ctrl.getCurrentLevel().setItems(new ArrayList<>(List.of(i1, i2)));
+
+        // act
+        Level cloned = ctrl.createCurrentLevel("cloneName");
+
+        // assert name override
+        assertEquals("cloneName", cloned.getLevelName());
+        // desc reset to "", wie in Methode
+        assertEquals("", cloned.getLevelDescription());
+
+        // allowed: nur a1 übernommen
+        assertEquals(1, cloned.getAllowedItems().size());
+        assertEquals(ItemType.BOX, cloned.getAllowedItems().get(0).getType());
+        assertEquals(3, cloned.getAllowedItems().get(0).getAmount());
+        assertTrue(cloned.getAllowedItems().get(0).isMutable(), "sandbox copies flagged mutable");
+
+        // items: beide übernommen, deep copies (nicht selbe Instanzen)
+        assertEquals(2, cloned.getItems().size());
+        Item ci1 = cloned.getItems().get(0);
+        Item ci2 = cloned.getItems().get(1);
+        assertNotSame(i1, ci1);
+        assertNotSame(i2, ci2);
+        assertEquals(i1.getId(), ci1.getId());
+        assertEquals(i2.getId(), ci2.getId());
+        assertEquals(i1.getTargetId(), ci1.getTargetId());
+        assertEquals(i2.getTargetId(), ci2.getTargetId());
+        assertEquals(i1.getAngle(), ci1.getAngle(), 1e-6);
+        assertEquals(i2.getAngle(), ci2.getAngle(), 1e-6);
+    }
+
+
     // ---------------------------------------------------------------------
     // Shared reflection helpers (deduplicated)
     // ---------------------------------------------------------------------
@@ -519,4 +988,28 @@ class SandboxControllerTest {
         }
         throw new RuntimeException("Field '" + name + "' not found");
     }
+
+    private Body mockBody(String id, float x, float y, float angleRad) {
+        Body b = mock(Body.class);
+        when(b.getPosition()).thenReturn(new Vec2(x, y));
+        when(b.getAngle()).thenReturn(angleRad);
+        // userData als String → erzwingt den else-Zweig (kein ItemInfo)
+        when(b.getUserData()).thenReturn(id);
+        // einfache Fixture-Kette, falls testPoint o.ä. aufgerufen würde
+        org.jbox2d.dynamics.Fixture fx = mock(org.jbox2d.dynamics.Fixture.class);
+        when(b.getFixtureList()).thenReturn(fx);
+        return b;
+    }
+
+    /**
+     * Convenience: like injectField but wrap in RuntimeException.
+     */
+    private static void injectNoThrow(Object target, String name, Object value) {
+        try {
+            injectField(target, name, value);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }
