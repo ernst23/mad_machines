@@ -230,6 +230,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     }
 
 
+    @Override
     public void updateJsonEditor() {
         if (isSyncing) return;
 
