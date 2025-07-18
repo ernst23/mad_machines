@@ -14,7 +14,7 @@ public class GameConfig {
      * Value: 15,000 milliseconds (15 seconds).
      */
     // Simulations-Zeiten
-    public static final long MAX_SIMULATION_TIME = 15_000; // 15 Sekunden
+    public static final long MAX_SIMULATION_TIME = 10_000; // 10 Sekunden
     /**
      * Defines the duration of a rest period in milliseconds.
      * This constant represents a pause interval used in the game's simulation
@@ -75,7 +75,7 @@ public class GameConfig {
      * Typically, this is used to establish a tolerance for negligible movement.
      */
     // Weltbewegung-Schwellenwerte
-    public static final float WORLD_REST_LINEAR_THRESHOLD = 0.01f;
+    public static final float WORLD_REST_LINEAR_THRESHOLD = 0.0025f;
     /**
      * Defines the angular velocity threshold below which the physics simulation
      * considers an object to be at rest. When the angular velocity of an object
@@ -83,5 +83,5 @@ public class GameConfig {
      * This constant is relevant in scenarios where negligible angular motion
      * needs to be ignored to reduce unnecessary computations in the physics engine.
      */
-    public static final float WORLD_REST_ANGULAR_THRESHOLD = 0.01f;
+    public static final float WORLD_REST_ANGULAR_THRESHOLD = (float) Math.toRadians(5);
 }

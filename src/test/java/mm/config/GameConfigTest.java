@@ -14,8 +14,8 @@ class GameConfigTest {
      */
     @Test
     void testTimeConstants() {
-        assertEquals(15000, GameConfig.MAX_SIMULATION_TIME,
-                "MAX_SIMULATION_TIME muss 15000 ms sein");
+        assertEquals(10000, GameConfig.MAX_SIMULATION_TIME,
+                "MAX_SIMULATION_TIME muss 10000 ms sein");
         assertEquals(1000, GameConfig.REST_DURATION,
                 "REST_DURATION muss 1000 ms sein");
         assertEquals(120.0, GameConfig.TARGET_FPS,
@@ -34,9 +34,9 @@ class GameConfigTest {
                 "COLLISION_TOLERANCE muss 0.5f sein");
         assertEquals(1.5f, GameConfig.BALLOON_FORCE_MULTIPLIER,
                 "BALLOON_FORCE_MULTIPLIER muss 1.5f sein");
-        assertEquals(0.01f, GameConfig.WORLD_REST_LINEAR_THRESHOLD,
-                "WORLD_REST_LINEAR_THRESHOLD muss 0.01f sein");
-        assertEquals(0.01f, GameConfig.WORLD_REST_ANGULAR_THRESHOLD,
+        assertEquals(0.0024999999441206455, GameConfig.WORLD_REST_LINEAR_THRESHOLD,
+                "WORLD_REST_LINEAR_THRESHOLD muss 0.0025 sein");
+        assertEquals(0.08726646f, GameConfig.WORLD_REST_ANGULAR_THRESHOLD,
                 "WORLD_REST_ANGULAR_THRESHOLD muss 0.01f sein");
     }
 }
