@@ -240,7 +240,7 @@ public class JavaFXMenuView {
 
     /**
      * Erzeugt ein kleines Vorschaubild (180×140 px) für ein {@link Level}, indem
-     * alle Items grob skaliert & farbcodiert als JavaFX-Shapes gerendert werden.
+     * alle Items grob skaliert farbcodiert als JavaFX-Shapes gerendert werden.
      * <p>
      * Die Methode enthält notwendige Verzweigungslogik (Switch über {@link mm.model.ItemType}
      * + Farbauswahl + Shape-Erzeugung), was naturgemäß die Cyclomatic Complexity

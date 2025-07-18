@@ -152,7 +152,7 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
      * <ul>
      *   <li>das Lesen / schnelle UI-Tuning im Praktikum erschweren,</li>
      *   <li>die Bindung an innere Variablen (editable, Listener) fragmentieren,</li>
-     *   <li>und Performance nicht messbar verbessern (Zellen sind wenige & werden recycelt).</li>
+     *   <li>und Performance nicht messbar verbessern (Zellen sind wenige  werden recycelt).</li>
      * </ul>
      * Daher unterdrücken wir die PMD-NCSS-Warnung lokal.
      *
@@ -160,7 +160,7 @@ public class ItemTypeCellFactory implements Callback<ListView<ItemType>, ListCel
      * @return konfigurierte ListCell für {@link ItemType}
      */
     @SuppressWarnings("PMD.NcssCount")
-    // UI-Zellenaufbau bewusst inline; Aufsplitten verschlechtert Lesbarkeit & Wartbarkeit im Praktikumskontext.
+    // UI-Zellenaufbau bewusst inline; Aufsplitten verschlechtert Lesbarkeit  Wartbarkeit im Praktikumskontext.
     @Override
     public ListCell<ItemType> call(ListView<ItemType> listView) {
         ListCell<ItemType> cell = new ListCell<ItemType>() {

@@ -38,7 +38,7 @@ public class PhysicsFactory {
      * jedoch bewusst <em>eine zentrale Dispatch-Methode</em> vorgesehen:
      * <ul>
      *   <li>Alle Aufrufer (Controller, Tests, JSON-Replay) reichen exakt diese Parameter durch
-     *       – eine Aufteilung in viele Überladungen würde Boilerplate & Fehlerquellen schaffen.</li>
+     *       – eine Aufteilung in viele Überladungen würde Boilerplate  Fehlerquellen schaffen.</li>
      *   <li>Die Switch-Verzweigung bildet 1:1 die Itemtypen ab und ist dadurch wartungsfreundlich.</li>
      *   <li>Das Verhalten ist durch zahlreiche Tests abgesichert; ein Refactor erhöht das Risiko,
      *       physikalische Eigenschaften unbemerkt zu verändern.</li>
@@ -582,7 +582,7 @@ public class PhysicsFactory {
      * (Zonen ignorieren, optionalen {@code excludeBody} ausnehmen) und einfacher AABB-Überlappungsprüfung
      * mit Toleranz.
      *
-     * <p><strong>PMD-Hinweis:</strong> Die Verzweigungen zur Typ-Filterung & Größenberechnung
+     * <p><strong>PMD-Hinweis:</strong> Die Verzweigungen zur Typ-Filterung Größenberechnung
      * erzeugen eine CyclomaticComplexity oberhalb der Schwelle. Ein Herausziehen der Teilprüfungen
      * in Hilfsmethoden würde jedoch zusätzliche Objektallokationen/Lookups verursachen und den
      * Hot‑Path (Platzprüfung beim Platzieren/Drag) fragmentieren. Deshalb unterdrücken wir die Warnung

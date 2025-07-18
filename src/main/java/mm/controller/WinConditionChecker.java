@@ -110,13 +110,13 @@ public class WinConditionChecker {
      * <ul>
      *   <li>{@link #collectWinZones(Level)} – extrahiert alle WIN_ZONE‑Targets aus dem Level.</li>
      *   <li>{@link #indexBodies(World, java.util.List)} – läuft einmal durch die World, hängt die
-     *       gefundenen WIN_ZONE‑Bodies an die Liste an & baut ein Map&lt;targetId, Body&gt;.</li>
+     *       gefundenen WIN_ZONE‑Bodies an die Liste an  baut ein Map&lt;targetId, Body&gt;.</li>
      *   <li>{@link #allWinConditionsMet(List, Map, Level)} – prüft jede Zone/Target-Kombination.</li>
      * </ul>
-     * Dadurch sinken NCSS & Cyclomatic Complexity deutlich, ohne das Verhalten zu ändern.
+     * Dadurch sinken NCSS Cyclomatic Complexity deutlich, ohne das Verhalten zu ändern.
      *
      * @param world        the physics {@link World}.
-     * @param currentLevel the logical {@link Level} definition (enthält WIN_ZONE Items & targetIds).
+     * @param currentLevel the logical {@link Level} definition (enthält WIN_ZONE Items  targetIds).
      * @param isTimeout    true, wenn die Simulation per Timeout endete.
      * @return {@link WinCheckResult} mit WIN, TIMEOUT oder FAILED.
      */

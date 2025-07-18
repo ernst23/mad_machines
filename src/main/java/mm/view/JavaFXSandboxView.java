@@ -79,7 +79,7 @@ public class JavaFXSandboxView extends AbstractJavaFXInventoryView {
     /* ---------- Init ---------- */
 
     /**
-     * Initialisiert Controller & View-Interaktionen und richtet Listener für den JSON-Editor ein.
+     * Initialisiert Controller View-Interaktionen und richtet Listener für den JSON-Editor ein.
      */
     @FXML
     public void initialize() {

@@ -42,11 +42,11 @@ public interface InventoryView {
 
     /**
      * Sets a custom cell factory for displaying and rendering the inventory items.
-     * The cell factory allows customization of how the {@link ItemType} objects
+     * The cell factory allows customization of how the  objects
      * are represented within the view, including visual style and behavior.
      *
-     * @param cellFactory an {@link ItemTypeCellFactory} instance responsible for creating
-     *                    custom {@link } representations of {@link ItemType} objects
+     * @param cellFactory an {ItemTypeCellFactory} instance responsible for creating
+     *                    custom { } representations of { ItemType} objects
      */
     void setCellFactory(ItemTypeCellFactory cellFactory);
 

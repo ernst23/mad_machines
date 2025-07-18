@@ -38,11 +38,9 @@ import static org.mockito.Mockito.*;
 
 /**
  * Test class for validating the behavior and functionality of the LevelController component.
- * <p>
  * This class includes unit tests for various features of the LevelController, such as inventory management,
  * physics simulation, UI updates, undo/redo functionality, and drag-and-drop operations.
  * It contains both setup methods and helper functions to simplify creation of required dependencies and test scenarios.
- * <p>
  * Fields:
  * - ctrl: The LevelController instance under test.
  * - view: Represents the associated view component for the level.
@@ -54,7 +52,6 @@ import static org.mockito.Mockito.*;
  * - simModel: Represents the simulation model used for physics and state management.
  * - canvas: Represents the graphical canvas component for rendering the level.
  * - dragLayer: A specific canvas layer for managing user interactions such as dragging elements.
- * <p>
  * Methods:
  * - prepareObjectDropEnv(boolean inNoPlaceZone): Prepares an environment for testing object drops, with an optional no-place-zone configuration.
  * - newBody(String id, float x, float y, float angle): Creates a new Body object with specified parameters.
@@ -63,8 +60,7 @@ import static org.mockito.Mockito.*;
  * - stubPhysics(ItemType type, Body body): Mocks PhysicsFactory configuration for a given item type and body.
  * - setUp(): Sets up the test prerequisites and initializes required objects.
  * - inject(Object target, String field, Object value): Injects specified value into a private field of the target object.
- * - findField(Class<?> c, String name): Finds a specific field by name in the given class.
- * <p>
+ * - findField(, String name): Finds a specific field by name in the given class.
  * Key Test Methods:
  * - loadLevel_initializesInventoryAndActions(): Verifies inventory and actions initialization during level load.
  * - createLevelItems_callsCreatePhysicsItemForEachEntry(): Ensures correct physics item creation for level entries.
@@ -182,7 +178,6 @@ class LevelControllerTest {
      * to configure mocked instances, inject dependencies, and prepare the system
      * under test (`LevelController`) for testing. It ensures all required
      * components, mocks, and stubs are available with proper configurations.
-     * <p>
      * The method performs the following actions:
      * 1. Opens Mockito mocks for usage within the test.
      * 2. Creates a spy instance of the `LevelController` class.
@@ -198,7 +193,6 @@ class LevelControllerTest {
      * 7. Provides stubbed responses for undo/redo control methods.
      * 8. Mocks the `World` object in the simulation model and sets return
      * values for its relevant methods.
-     * <p>
      * By organizing these components, the `setUp` method ensures a clean and
      * predictable test environment for the execution of unit tests related to
      * the `LevelController` class and its interactions with dependent components.
@@ -297,11 +291,9 @@ class LevelControllerTest {
 
     /**
      * Unit test for the loadLevel method, verifying initialization of inventory and actions.
-     * <p>
      * This test ensures that when a level is loaded, the list of allowed items associated with the level
      * is properly initialized in the inventory controller, and the current level name is set correctly
      * in the controller.
-     * <p>
      * Test steps:
      * 1. A dummy level is created and configured with a predefined allowed item list.
      * 2. The levelService is mocked to return the dummy level when the specific level identifier is loaded.
@@ -327,17 +319,13 @@ class LevelControllerTest {
     /**
      * Tests the method {@code createLevelItems} to ensure it calls the {@code createPhysicsItem}
      * method exactly once for each item in the currently set {@code Level}.
-     * <p>
      * Preconditions:
      * - A {@code Level} object containing a list of items is set as the current level.
      * - The method {@code createPhysicsItem} is mocked to perform no action.
-     * <p>
      * Verifications:
      * - Ensures the {@code createPhysicsItem} method is invoked the correct number of
      * times (once for each item in the level).
      * - Confirms that the invocation of {@code createPhysicsItem} matches the expected
-     * parameters, including the usage of {@code false} for the last argument.
-     * <p>
      * Exceptions:
      * - Throws {@code Exception} if any part of the test execution fails.
      */
@@ -362,7 +350,6 @@ class LevelControllerTest {
 
     /**
      * Tests the toggleSimulation method to ensure it starts and stops the simulation properly.
-     * <p>
      * This test verifies that:
      * 1. When toggleSimulation is called for the first time, the simulation is started
      * by invoking the startLevelSimulation method on the controller.
@@ -370,7 +357,6 @@ class LevelControllerTest {
      * 3. When toggleSimulation is called again, the simulation is stopped by invoking
      * the stopLevelSimulation method on the controller.
      * 4. The simulation button text is updated to its default state.
-     * <p>
      * The test uses mocked controller methods to simulate behavior and verifies interactions
      * with the view, ensuring the correct UI updates occur during the simulation lifecycle.
      *
@@ -395,17 +381,14 @@ class LevelControllerTest {
     /**
      * Tests the behavior of the methods `updateSimulationTime` and `checkTimeoutCondition`
      * within the controller class.
-     * <p>
      * This test ensures that:
      * - The `updateSimulationTime` method updates the simulation button text in the view correctly.
      * - The `checkTimeoutCondition` method verifies if the simulation has timed out and:
      * - Stops the simulation when the timeout condition is triggered.
      * - Checks the win condition with the expected argument.
      * - Enables the simulation button in the view.
-     * <p>
      * The test uses a maximum allowed simulation time (`maxTime`) to simulate a condition where the
      * simulation timeout has already passed.
-     * <p>
      * Throws:
      * - Exception: If any unexpected/unhandled error occurs during the test setup or execution.
      */
@@ -431,15 +414,12 @@ class LevelControllerTest {
     /**
      * Tests the functionality of the `checkRestingState` method to verify that it triggers actions
      * after the resting state duration has passed.
-     * <p>
      * The test uses reflection to access the private static field `REST_DURATION` in the `LevelController` class
      * and sets the `restStartTime` to simulate the passage of time beyond the resting duration.
-     * <p>
      * The following behaviors are validated:
      * - The simulation is stopped by calling the `stopSimulation` method.
      * - The `checkWinCondition` method is called with a parameter of `false`.
      * - The `setSimulateButtonEnabled` method on the `view` object is called with a parameter of `true`.
-     * <p>
      * Mocking and verification for the above behaviors are performed using the Mockito framework.
      *
      * @throws Exception if there is any reflection or mocking-related issue during the test execution.
@@ -466,7 +446,6 @@ class LevelControllerTest {
     /**
      * Tests the functionality of the `placeItem` method to ensure that it correctly adds an item to
      * the level and updates the inventory accordingly.
-     * <p>
      * This test performs the following:
      * 1. Sets up the inventory with a specific item and initializes an empty level.
      * 2. Mocks static methods required for item size retrieval and coordinate conversion.
@@ -475,11 +454,9 @@ class LevelControllerTest {
      * - The `createPhysicsItem` method is called with the correct parameters.
      * - The item is properly added to the level.
      * - The inventory is updated by decrementing the item count.
-     * <p>
      * Dependencies and interactions tested:
      * - Mocked static calls for item size and coordinate conversion.
      * - Controller method calls for rendering, inventory updates, and item placement.
-     * <p>
      * Expected behavior:
      * - The item is correctly placed in the level.
      * - The controller correctly updates the inventory to reflect the reduced quantity.
@@ -539,13 +516,11 @@ class LevelControllerTest {
      * Tests the `handleInventoryDrop` method to ensure that a valid `Dragboard`
      * delegates the appropriate request to the `placeItem` method with the
      * expected item type and coordinates.
-     * <p>
      * This test simulates a drag-and-drop operation with a dragboard containing
      * an item type string and validates that the correct item type, x, and y
      * coordinates are passed to the `placeItem` method. Additionally, the test
      * verifies the `setDropCompleted` method is called on the drag event, indicating
      * the drop operation was successfully completed.
-     * <p>
      * The configuration for item size is mocked using the `PhysicsConfig` class,
      * ensuring the test operates independently of the actual configuration.
      *
@@ -579,21 +554,18 @@ class LevelControllerTest {
     /**
      * Tests the {@code updateUIAfterUndoRedo} method to ensure that it correctly recalculates
      * the allowed amounts of items after an undo or redo operation.
-     * <p>
      * This test verifies the following:
      * 1. The correct initial allowed item amounts (`initialAllowedAmounts`) are set up.
      * 2. The current level contains items that affect the recalculation of allowed items.
      * 3. The modifications in the allowed items are accurately reflected in the inventory
      * by updating the item amount in the `InventoryController`.
      * 4. The `renderWorld` method is invoked to update the UI after recalculations.
-     * <p>
      * Preconditions:
      * - Initial allowed amounts for items are mocked into the controller.
      * - The current level is configured with mutable placed items.
      * - The `getCurrentAllowedItems` method of `InventoryController` is mocked to provide the
      * current state of allowed items.
      * - The `renderWorld` method is stubbed to avoid unnecessary executions during testing.
-     * <p>
      * Verifications:
      * - The `updateAllowedItemAmount` method of `InventoryController` is called with the correct
      * recalculated values based on the current state of the level and inventory.
@@ -632,15 +604,12 @@ class LevelControllerTest {
 
     /**
      * Test method for `resetSimulation()` in the controller class.
-     * <p>
      * This method verifies the behavior of the `resetSimulation` function, ensuring that:
      * 1. The `initializeWorld` method is called at least once to reinitialize the simulation.
      * 2. The `dragLayer` is cleared of all child elements.
      * 3. The deletion mode toggle in the view is set to `false`.
-     * <p>
      * The test sets up a scenario with a current level and verifies that after invoking
      * `resetSimulation`, the appropriate methods are triggered and the drag layer is cleared.
-     * <p>
      * Throws:
      * - Exception: To accommodate any potential exceptions during the execution of the method or setup.
      */
@@ -665,7 +634,6 @@ class LevelControllerTest {
 
     /**
      * Tests the behavior of the method handling the back button action during simulation.
-     * <p>
      * This test verifies that when the back button is pressed while a simulation is active:
      * 1. The simulation is stopped by triggering the necessary controller function.
      * 2. Navigation transitions to the main menu.
@@ -705,22 +673,18 @@ class LevelControllerTest {
 
     /**
      * Tests the behavior of the initialize method in the LevelController class.
-     * <p>
      * This test verifies that when the initialize() method is called on a new
      * LevelController instance:
      * - It creates and sets up the game loop (a timer responsible for the simulation).
      * - It interacts correctly with the SimulationView to create a canvas and
-     * initialize other necessary components.
-     * <p>
+     * initialize other necessary components
      * The method ensures:
      * - The gameLoop field in the LevelController is initialized.
      * - Mocked dependencies like SimulationView and Canvas are properly set and invoked.
      * - No unexpected exceptions are thrown during execution.
-     * <p>
      * Preconditions:
      * - LevelController instance is properly instantiated.
      * - Mocked SimulationView and inventoryView dependencies are set.
-     * <p>
      * Expectations:
      * - The gameLoop field in the LevelController is not null after initialization.
      * - Collaborations between LevelController and its view are invoked as expected.
@@ -750,8 +714,7 @@ class LevelControllerTest {
     /**
      * Tests the behavior of the {@code startLevelSimulation} method to ensure that it
      * starts the level simulation correctly when the system is in the idle state.
-     *
-     * <p>This test verifies the following functionality:
+     * This test verifies the following functionality:
      * - Proper injection of the necessary dependencies and the initial idle state.
      * - Assertion that the simulation does not start if certain prerequisites are not fulfilled.
      * - Validation that the user controls are disabled during the simulation setup.
@@ -778,7 +741,6 @@ class LevelControllerTest {
     /**
      * Tests the stopLevelSimulation method to ensure it enables the UI controls
      * and resets relevant flags when called.
-     * <p>
      * This test injects mock objects for the game loop and timer animation into
      * the controller and sets the "isitSimulating" flag to true. After invoking
      * stopLevelSimulation(), it verifies that the UI controls are re-enabled by
@@ -800,11 +762,9 @@ class LevelControllerTest {
     /**
      * Tests the undo functionality by delegating the undo operation to the UndoController
      * and verifying that the state of the undo/redo buttons is updated correctly.
-     * <p>
      * The method ensures that:
      * - The `undo()` operation is called on the UndoController.
      * - The `updateUndoRedoButtons()` method of the view is invoked with the appropriate arguments.
-     * <p>
      * Mocks are used to setup the behavior of the controller and view for testing purposes,
      * including handling `renderWorld` calls and simulating `canUndo()` responses.
      */
@@ -823,11 +783,9 @@ class LevelControllerTest {
     /**
      * Tests the redo functionality by delegating the redo operation to the appropriate controller
      * and refreshing the state of the undo/redo buttons in the view.
-     * <p>
      * This method verifies that:
      * - The redo operation is invoked in the undo controller.
      * - The state of the undo and redo buttons in the view is updated at least once.
-     * <p>
      * The test mocks necessary behavior for the undo controller and view interactions,
      * ensuring the redo operation and subsequent updates work as expected.
      */
@@ -844,12 +802,10 @@ class LevelControllerTest {
 
     /**
      * Tests that the {@code handleInventoryDrop} method ignores drag events with invalid Dragboards.
-     * <p>
      * Specifically, this test verifies the following behaviors:
      * - If the Dragboard associated with the DragEvent does not contain a string (invalid Dragboard),
      * the method does not mark the drop as completed.
      * - The method does not attempt to place the item.
-     * <p>
      * The test ensures that the controller does not perform any unintended operations when
      * dealing with DragEvents that are invalid or unsupported.
      */
@@ -1050,10 +1006,8 @@ class LevelControllerTest {
     /**
      * Tests the `onPlace` method for the scenario when the controller is idle,
      * a primary mouse button event occurs, and an item type is selected in the inventory.
-     * <p>
      * The test ensures that the `placeItem` method is called with the correct parameters
      * when a primary mouse button event is triggered under the specified conditions.
-     * <p>
      * Test steps:
      * 1. The controller is confirmed to not be in the simulation mode (`isitSimulating` is false).
      * 2. An item type is selected in the inventory (`invCtrl.getSelectedItemType()` returns a valid `ItemType`).
@@ -1094,11 +1048,9 @@ class LevelControllerTest {
     /**
      * Tests the `onPlace` method to ensure it exits early and does not proceed with the placement
      * of an item in the following cases:
-     * <p>
      * 1. Simulation is ongoing (the `isitSimulating` flag is true).
      * 2. The mouse event corresponds to an incorrect button (not the primary button).
      * 3. No item type has been selected in the inventory controller.
-     * <p>
      * The test makes use of mocking to simulate the conditions under which the
      * method should not perform the item placement and verifies that the
      * `placeItem` method is never invoked under such scenarios.
@@ -1135,20 +1087,17 @@ class LevelControllerTest {
      * - The inventory is updated to reflect the addition of one item after the removal.
      * - Relevant side effects such as updating UI elements, removing physics bodies,
      * updating inventory, and undo action recording are verified.
-     * <p>
      * This test sets up the initial state with:
      * - Simulation in a non-running state.
      * - A canvas for the simulation setup.
      * - A level with a single mutable item of type {@code BOX}.
      * - An inventory containing zero instances of {@code BOX} type.
-     * <p>
      * The method stubs and mocks the following:
      * - Coordinate conversion from screen to physics coordinates.
      * - Mutable body handling within the physics engine.
      * - Identification of the body at the deletion point based on mouse coordinates.
      * - Side-effects such as rendering the world, removing physics items,
      * and updating editor buttons.
-     * <p>
      * Test assertions include:
      * - Verifying that the body is removed from the physics simulation.
      * - Verifying that the inventory is updated correctly to include one additional box.
@@ -1221,20 +1170,16 @@ class LevelControllerTest {
      * Tests the behavior of the `onDelete` method in scenarios where the method is expected
      * to exit early due to specific conditions. These conditions include when a simulation
      * is running or when there is no body present under the cursor.
-     * <p>
      * Validates:
      * 1. The `onDelete` method does not invoke `removePhysicsItem` if the simulation is active.
      * 2. The `onDelete` method does not invoke `removePhysicsItem` if no body is found under the cursor.
-     * <p>
      * Preconditions:
      * - The simulation canvas has a defined size of 200x200.
      * - The `isitSimulating` field determines whether the simulation is running.
      * - The `findBodyAtPoint` method is used to determine if a body exists at the cursor point.
-     * <p>
      * Mocks:
      * - The `removePhysicsItem` method is mocked to ensure no call is made during specific conditions.
      * - The `findBodyAtPoint` method is mocked to simulate the absence of a body under the cursor.
-     * <p>
      * Exceptions:
      * - Throws `Exception` if there is any failure during setup or execution of the test.
      */
