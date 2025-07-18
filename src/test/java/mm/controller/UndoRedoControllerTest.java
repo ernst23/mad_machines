@@ -25,6 +25,23 @@ class UndoRedoControllerTest {
     private LevelController lvlCtrl;        // Mock
     private Level modelLevel;               // ECHTES Level-Objekt
 
+    /**
+     * Initializes the necessary components and dependencies before each test case.
+     * <p>
+     * This method sets up the test environment for testing the UndoRedoController.
+     * It creates a new instance of the controller, mocks required dependencies such as
+     * the SimulationController and LevelController, and assigns a real Level object
+     * to ensure correct behavior during test execution.
+     * <p>
+     * The method performs the following operations:
+     * - Creates a new UndoRedoController instance.
+     * - Mocks the SimulationController and LevelController.
+     * - Creates a real Level object with the name "testLevel".
+     * - Sets the mocked and real components into the UndoRedoController instance.
+     * <p>
+     * This setup ensures all essential components are properly initialized for the
+     * execution of test cases related to the UndoRedoController functionality.
+     */
     @BeforeEach
     void setUp() {
         ctrl = new UndoRedoController();
@@ -40,7 +57,21 @@ class UndoRedoControllerTest {
         ctrl.setCurrentLevel(modelLevel);
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the behavior of the {@code addAction} method when a new action is added
+     * while the pointer is in the middle of the action list.
+     * <p>
+     * This test ensures that all actions following the current pointer position
+     * are removed (i.e., the tail is trimmed) and the new action is properly added
+     * as the final action in the list. Additionally, it verifies that the pointer
+     * is updated to the end of the list after the operation.
+     * <p>
+     * Key verifications:
+     * - The size of the action list is reduced to match the state of actions
+     * before the pointer position, plus the newly added action.
+     * - The pointer is updated to point at the position of the newly added action
+     * at the end of the list.
+     */ /* -----------------------------------------------------------
      * addAction – Tail-Abschneiden
      * ----------------------------------------------------------- */
     @Test
@@ -62,7 +93,18 @@ class UndoRedoControllerTest {
         assertEquals(2, ctrl.getPointer(), "Pointer steht am Ende");
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the behavior of the UndoRedoController's `canUndo` and `canRedo` methods
+     * under various scenarios of action addition and pointer manipulation.
+     * <p>
+     * This method validates the following cases:
+     * 1. Initially, both `canUndo` and `canRedo` should return false.
+     * 2. After adding the first action, both `canUndo` and `canRedo` should still return false.
+     * 3. After adding a second action, `canUndo` should return true, while `canRedo` remains false.
+     * 4. When the pointer is set to 1 (indicating a state where an undo has occurred):
+     * - `canUndo` should return false.
+     * - `canRedo` should return true.
+     */ /* -----------------------------------------------------------
      * canUndo / canRedo – Grundlogik
      * ----------------------------------------------------------- */
     @Test
@@ -83,7 +125,29 @@ class UndoRedoControllerTest {
         assertTrue(ctrl.canRedo());
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the behavior of the `undo` method when an action corresponding to a "remove"
+     * operation with associated "AmountInfo" is processed.
+     * <p>
+     * This method verifies that invoking the `undo` operation updates the model to revert
+     * the effects of the "remove" operation, places the item appropriately in the simulation,
+     * and triggers necessary notifications in the UI.
+     * <p>
+     * The following scenarios are validated:
+     * <p>
+     * 1. **Inventory Update**: Ensures the inventory is updated to reflect the previous amount
+     * of the removed item type.
+     * <p>
+     * 2. **Simulation Update**: Verifies that the item's physics state is restored correctly,
+     * including position, angle (converted to radians), item type, and ID, indicating the
+     * item has been replaced in the simulation.
+     * <p>
+     * 3. **Level Verification**: Ensures the restored item is present in the level
+     * and that it's a new instance (not the same object used previously).
+     * <p>
+     * 4. **UI Notification**: Confirms that the level controller triggers a UI update
+     * after the undo operation is performed.
+     */ /* -----------------------------------------------------------
      * undo() – remove + AmountInfo
      * Erwartung: Inventar zurücksetzen, Physik wieder platzieren, Item im Level.
      * ----------------------------------------------------------- */
@@ -131,7 +195,16 @@ class UndoRedoControllerTest {
         verify(lvlCtrl).updateUIAfterUndoRedo();
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the undo functionality for a 'move' action.
+     * <p>
+     * This test verifies that when the undo method is invoked for a 'move' action:
+     * - The system correctly calls the method to move the item back to its previous state.
+     * - The UI update method is triggered to reflect the undone action.
+     * <p>
+     * The test sets up mock objects to represent actions and items, configures their behavior, and
+     * validates the behavior of the `undo` method under the specified conditions.
+     */ /* -----------------------------------------------------------
      * undo() – move
      * ----------------------------------------------------------- */
     @Test
@@ -168,7 +241,28 @@ class UndoRedoControllerTest {
         assertEquals(1, ctrl.getPointer());
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the behavior of the `redo` method when a "place" action is executed
+     * with associated "AmountInfo".
+     * <p>
+     * This method verifies that invoking the `redo` operation performs the following:
+     * <p>
+     * 1. **Inventory Update**: Ensures the inventory is updated to reflect the
+     * new item amount specified in the "place" action.
+     * <p>
+     * 2. **Simulation Placement**: Validates that the physics simulation places
+     * the item correctly, using the item's position, angle (converted to radians),
+     * type, and ID, as well as indicating the placement has occurred in the simulation.
+     * <p>
+     * 3. **Level Verification**: Ensures the new item is present in the level with
+     * the correct attributes (type, position, and angle).
+     * <p>
+     * 4. **UI Update**: Verifies that the user interface is notified and updated
+     * to reflect the action performed.
+     * <p>
+     * Additionally, the method checks that the action pointer is incremented
+     * to point to the new position, ensuring the redo operation was successfully executed.
+     */ /* -----------------------------------------------------------
      * redo() – place + AmountInfo
      * ----------------------------------------------------------- */
     @Test
@@ -214,7 +308,17 @@ class UndoRedoControllerTest {
         assertEquals(2, ctrl.getPointer());
     }
 
-    /* -----------------------------------------------------------
+    /**
+     * Tests the behavior of the `redo` method when the pointer is already at the end of the action list.
+     * <p>
+     * This test ensures that invoking the `redo` method under such conditions has no effect:
+     * - No interactions should occur with the `SimulationController` or `LevelController`.
+     * - The pointer should remain unchanged and stay at its current position.
+     * <p>
+     * Key verifications:
+     * - The pointer remains at the end of the action list.
+     * - No additional actions are triggered or executed.
+     */ /* -----------------------------------------------------------
      * redo() – pointer am Ende -> nichts
      * ----------------------------------------------------------- */
     @Test
@@ -230,7 +334,18 @@ class UndoRedoControllerTest {
         assertEquals(1, ctrl.getPointer());
     }
 
-    /* ===========================================================
+    /**
+     * Asserts that the specified level contains an item with the given properties.
+     * This method verifies the existence of the item by its ID, type, position (x, y),
+     * and angle, with a tolerable floating-point precision for comparison.
+     *
+     * @param lvl      the level to check for the item
+     * @param id       the ID of the item to verify
+     * @param type     the expected type of the item
+     * @param x        the expected x-coordinate of the item
+     * @param y        the expected y-coordinate of the item
+     * @param angleDeg the expected angle of the item in degrees
+     */ /* ===========================================================
      * Hilfsfunktion: Item im Level prüfen (tolerante Float-Prüfung)
      * =========================================================== */
     private void assertLevelContainsItem(Level lvl,

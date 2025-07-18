@@ -16,6 +16,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit test class for the {@link LevelService}.
+ * Contains test cases to verify the functionality of saving, loading, and retrieving level files
+ * from the classpath or fallback directories.
+ */
 class LevelServiceTest {
 
     private static final Path TEST_CP = Paths.get("target/test-classes/level");
@@ -23,11 +28,36 @@ class LevelServiceTest {
 
     private LevelService svc;
 
+    /**
+     * Sets up the test environment before each test execution.
+     * This method initializes a new instance of {@code LevelService} and assigns
+     * it to the {@code svc} field to ensure a fresh and isolated test context for
+     * each individual test case.
+     */
     @BeforeEach
     void setUp() {
         svc = new LevelService();
     }
 
+    /**
+     * Tests that the `saveLevel` method writes a level to the classpath-level folder
+     * when the protocol is set to `file`.
+     * <p>
+     * This test ensures that a level object is serialized and saved as a JSON file
+     * within the `/level` directory in the classpath. It verifies the following:
+     * - The `/level` resource directory exists as a `file` protocol.
+     * - The targeted file (e.g., `tempLev.json`) is created in the correct directory.
+     * - The created file is cleaned up after the test execution.
+     * <p>
+     * Steps performed:
+     * 1. A temporary level is created and assigned a name.
+     * 2. The `/level` directory in the classpath is located, and its existence is validated.
+     * 3. The `saveLevel` method is invoked on the level instance.
+     * 4. The existence of the corresponding JSON file within the `/level` directory is asserted.
+     * 5. The generated file is deleted to ensure the cleanup of the environment.
+     *
+     * @throws Exception if any IO operation or resource handling fails during the test
+     */
     @Test
     void saveLevel_WritesToClasspathLevelFolder_WhenProtocolIsFile() throws Exception {
         // Arrange: Lege ein Level an
@@ -56,6 +86,23 @@ class LevelServiceTest {
     }
 
 
+    /**
+     * Tests the fallback mechanism of the {@code getAvailableLevels} method in the {@code LevelService} class.
+     * <p>
+     * This test verifies that when the primary classpath `/level` directory is unavailable
+     * (simulated by removing it from the classpath), the system falls back to reading legacy JSON
+     * files from the `src/main/resources/level` directory.
+     * <p>
+     * - Two dummy JSON files (`a.json` and `b.json`) are created in the legacy directory.
+     * - The {@code getAvailableLevels} method is called to retrieve the list of available level names.
+     * - The test asserts that the fallback mechanism correctly includes the names of the JSON files
+     * (`a` and `b`) found in the legacy location.
+     * <p>
+     * The test cleans up by deleting the generated dummy JSON files after execution to ensure there
+     * are no residual side effects from the test.
+     *
+     * @throws Exception if an I/O error occurs during setup or cleanup
+     */
     @Test
     void getAvailableLevels_Fallback_ListsLegacyFiles() throws Exception {
         // Entferne /level aus dem Classpath (simulieren nicht-file-Protokoll)

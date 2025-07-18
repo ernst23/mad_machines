@@ -18,6 +18,14 @@ class PhysicsFactoryTest {
     private World world;
     private PhysicsFactory factory;
 
+    /**
+     * Prepares the test environment before each test method is executed.
+     * Sets up a new physics world with zero gravity and initializes the PhysicsFactory
+     * instance with the created world.
+     * <p>
+     * This ensures that each test starts with a clean and consistent state, independent
+     * of any previous test executions.
+     */
     @BeforeEach
     void setUp() {
         // gravity zero for simplicity

@@ -15,6 +15,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class CoordinateConverterTest {
 
 
+    /**
+     * Ensures that the utility class {@code CoordinateConverter} cannot be instantiated
+     * by verifying that its constructor is private and throws an {@code AssertionError}
+     * when invoked.
+     *
+     * <ul>
+     *   <li>Checks if the declared constructor of the class is private.</li>
+     *   <li>Attempts to make the constructor accessible and invoke it, expecting an
+     *       {@code InvocationTargetException}.</li>
+     *   <li>Confirms that the underlying cause of the thrown exception is an
+     *       {@code AssertionError} with a specific error message.</li>
+     * </ul>
+     *
+     * @throws Exception if reflection operations fail
+     */
     @Test
     void utilityClass_HasPrivateConstructor() throws Exception {
         Constructor<CoordinateConverter> ctor =

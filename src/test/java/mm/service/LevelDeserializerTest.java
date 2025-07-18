@@ -12,6 +12,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Test class for verifying the functionality of the {@link LevelDeserializer}.
+ * It ensures that the deserialization of JSON objects into {@link Level} instances works as expected,
+ * including the handling of various valid and invalid JSON structures.
+ */
 class LevelDeserializerTest {
 
     private ObjectMapper mapper;

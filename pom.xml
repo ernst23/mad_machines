@@ -237,6 +237,7 @@
                     <additionalOptions>
                         <option>--show-module-contents all</option>
                         <option>--show-packages all</option>
+                        <option>-private</option>     <!-- nimmt auch package‑private Klassen -->
                     </additionalOptions>
                     <!-- alle Doc-Lint-Fehler ignorieren -->
                     <doclint>none</doclint>
