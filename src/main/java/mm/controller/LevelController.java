@@ -461,7 +461,7 @@ public class LevelController extends SimulationController {
     public void initialize() {
         levelService = new LevelService();
         winConditionChecker = new WinConditionChecker();
-        undoRedoController.setSimulationController(this);
+        undoRedoController.setController(this);
         undoRedoController.setController(this);
         initializeSimulation();
         initializeEditorControls();

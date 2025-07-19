@@ -379,7 +379,7 @@ public abstract class SimulationController {
      * - Updates the editor buttons to reflect the initial state.
      */
     private void setupUndoRedo() {
-        undoRedoController.setSimulationController(this);
+        undoRedoController.setController(this);
         undoRedoController.setController(this);
         actions.clear();
         actions.add(new Action(null, "init"));

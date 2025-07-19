@@ -171,18 +171,6 @@ public class UndoRedoController {
     }
 
     /**
-     * Legacy-Alias für {@link #setController(SimulationController)}.
-     * <p>
-     * Beibehaltung für ältere Code-Stellen, die noch {@code setSimulationController(...)}
-     * aufrufen. Delegiert direkt an {@link #setController(SimulationController)}.
-     *
-     * @param simulationController der zu setzende Controller (bei {@code null} ignoriert)
-     */
-    public void setSimulationController(SimulationController simulationController) {
-        setController(simulationController);
-    }
-
-    /**
      * Liefert die (mutable) interne Aktionsliste.
      * Direkte Änderungen können Invarianten verletzen – vorsichtig verwenden.
      *
