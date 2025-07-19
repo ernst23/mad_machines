@@ -360,14 +360,12 @@ public class LevelController extends SimulationController {
         float width = dims != null ? dims.get(0) : 0;
         float height = dims != null ? dims.get(1) : 0;
         if (isInNoPlaceZone(event.getX(), event.getY(), width, height)) {
-            System.out.println("[LevelController] Cannot move into NoPlaceZone.");
             event.setDropCompleted(false);
             return;
         }
 
         // --- Kollision / Platzprüfung (Body ausklammern) ---
         if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
-            System.out.println("[LevelController] Space occupied at (" + wx + "," + wy + ").");
             event.setDropCompleted(false);
             return;
         }
@@ -914,7 +912,6 @@ public class LevelController extends SimulationController {
         if (isitSimulating || e.getButton() != MouseButton.PRIMARY) return;
         ItemType selectedType = inventoryController.getSelectedItemType();
         if (selectedType == null) {
-            System.out.println("[LevelController] onPlace: Kein Objekttyp ausgewählt.");
             return;
         }
         placeItem(selectedType, e.getX(), e.getY());
@@ -940,7 +937,6 @@ public class LevelController extends SimulationController {
                 .findFirst().map(Item::getAmount)
                 .orElse(0);
         if (currentAmount <= 0) {
-            System.out.println("[LevelController] placeItem: Kein Bestand für " + type);
             return;
         }
 
@@ -948,14 +944,12 @@ public class LevelController extends SimulationController {
         Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(
                 screenX, screenY, simulationCanvas.getHeight());
         if (simulationModel.isSpaceUsedByOtherObject(phys.x, phys.y, type, null)) {
-            System.out.println("[LevelController] placeItem: Platz belegt bei (" + phys.x + "," + phys.y + ")");
             return;
         }
 
         // 3) No-Place-Zone check
         List<Float> dims = PhysicsConfig.getItemSize(type);
         if (isInNoPlaceZone(screenX, screenY, dims.get(0), dims.get(1))) {
-            System.out.println("[LevelController] placeItem: NoPlaceZone verhindert Platzierung");
             return;
         }
 

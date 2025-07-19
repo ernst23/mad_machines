@@ -20,7 +20,6 @@ public class LevelProgress {
      */
     private LevelProgress() {
         this.highestUnlockedLevel = INITIAL_LEVEL;
-        System.out.println("DEBUG: LevelProgress initialisiert. Startwert: " + highestUnlockedLevel);
     }
 
     /**
@@ -31,7 +30,6 @@ public class LevelProgress {
      */
     public static LevelProgress getInstance() {
         if (instance == null) {
-            System.out.println("DEBUG: Neue LevelProgress-Instanz wird erstellt");
             instance = new LevelProgress();
         }
         return instance;
@@ -45,16 +43,10 @@ public class LevelProgress {
      * @param currentLevel Das gerade gewonnene Level
      */
     public boolean unlockNextLevel(int currentLevel) {
-        System.out.println("DEBUG: Versuche Level freizuschalten - Aktuelles Level: " + currentLevel +
-                ", Höchstes Level: " + highestUnlockedLevel);
 
         if (currentLevel == highestUnlockedLevel) {
-            highestUnlockedLevel++;
-            System.out.println("DEBUG: Neues Level freigeschaltet! Neues höchstes Level: " + highestUnlockedLevel);
-            return true;
-        } else {
-            System.out.println("DEBUG: Level nicht freigeschaltet - Aktuelles Level ist nicht das höchste Level");
-            return false;
+            highestUnlockedLevel++;return true;
+        } else {return false;
         }
     }
 
@@ -62,7 +54,6 @@ public class LevelProgress {
      * Schaltet alle Level frei (Cheat-Funktion)
      */
     public void unlockAllLevels() {
-        System.out.println("DEBUG: Schalte alle Level frei (Cheat aktiviert)");
         this.highestUnlockedLevel = MAX_LEVEL; // Ein sehr hoher Wert, der alle Level freischaltet
     }
 
@@ -75,8 +66,6 @@ public class LevelProgress {
      */
     public boolean isLevelUnlocked(int levelNumber) {
         boolean isUnlocked = levelNumber <= highestUnlockedLevel;
-        System.out.println("DEBUG: Prüfe Level " + levelNumber + " - Freigeschaltet? " + isUnlocked +
-                " (Höchstes Level: " + highestUnlockedLevel + ")");
         return isUnlocked;
 
     }

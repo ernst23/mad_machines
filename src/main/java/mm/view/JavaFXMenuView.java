@@ -160,7 +160,6 @@ public class JavaFXMenuView {
         Platform.runLater(() -> tilePane.getScene().setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.U) {
                 LevelProgress.getInstance().unlockAllLevels();
-                System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
                 // Seite neu laden durch Neuaufbau der Level-Buttons
                 tilePane.getChildren().clear();
                 initialize();
@@ -227,7 +226,6 @@ public class JavaFXMenuView {
         } else {
             lockedLabel.setText("");
             pane.setOnMouseClicked(e -> {
-                System.out.println("Level geladen: " + levelName);
                 try {
                     navigationService.showLevel(levelName);
                 } catch (IOException ex) {

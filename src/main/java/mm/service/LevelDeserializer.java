@@ -155,8 +155,6 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             float x = optFloat(itemNode, FIELD_X, 0f);
             float y = optFloat(itemNode, FIELD_Y, 0f);
             float angle = optFloat(itemNode, FIELD_ANGLE, 0f);
-            System.out.println("Parsed angle for " + type + ": " + angle); // Debug-Output wie in Alt-Code
-
             String id = optText(itemNode, FIELD_ID, null);
 
             Item item = new Item(type, x, y, angle, id);
@@ -164,7 +162,6 @@ public class LevelDeserializer extends JsonDeserializer<Level> {
             // targetId nur für WIN_ZONE
             if (type == ItemType.WIN_ZONE && itemNode.has(FIELD_TARGET_ID)) {
                 item.setTargetId(itemNode.get(FIELD_TARGET_ID).asText());
-                System.out.println("WIN_ZONE: targetId gesetzt auf " + item.getTargetId());
             }
 
             item.setIsMutable(false); // LevelItems sind nicht bearbeitbar

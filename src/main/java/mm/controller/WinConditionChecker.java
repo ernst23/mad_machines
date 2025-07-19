@@ -124,7 +124,6 @@ public class WinConditionChecker {
         // 1) Alle WIN_ZONE-Targets aus dem Level einsammeln.
         List<Pair<Body, String>> winZones = collectWinZones(currentLevel);
         if (winZones.isEmpty()) {
-            System.out.println("Keine Win-Zonen gefunden!");
             return new WinCheckResult(SimulationResult.FAILED);
         }
 
@@ -133,7 +132,6 @@ public class WinConditionChecker {
 
         // 3) Bedingungen prüfen.
         boolean allMet = allWinConditionsMet(winZones, targetBodies, currentLevel);
-        System.out.println("Alle Win-Bedingungen erfüllt? " + allMet);
 
         // 4) Ergebnis priorisieren: WIN schlägt TIMEOUT.
         if (allMet) {
@@ -158,7 +156,6 @@ public class WinConditionChecker {
         for (Item item : currentLevel.getItems()) {
             if (item.getType() == ItemType.WIN_ZONE) {
                 String targetId = item.getTargetId();
-                System.out.println("WinZone gefunden, suche nach targetId: " + targetId);
                 winZones.add(new Pair<>(null, targetId));
             }
         }
@@ -188,7 +185,6 @@ public class WinConditionChecker {
                 for (int i = 0; i < winZones.size(); i++) {
                     if (winZones.get(i).getKey() == null) {
                         winZones.set(i, new Pair<>(body, winZones.get(i).getValue()));
-                        System.out.println("WinZone-Body gefunden!");
                         break;
                     }
                 }
@@ -198,7 +194,6 @@ public class WinConditionChecker {
                 if (ud instanceof PhysicsFactory.ItemInfo) {
                     PhysicsFactory.ItemInfo info = (PhysicsFactory.ItemInfo) ud;
                     targetBodies.put(info.getId(), body);
-                    System.out.println("Ziel-Body gefunden mit ID: " + info.getId());
                 }
             }
 
@@ -261,12 +256,6 @@ public class WinConditionChecker {
 
         boolean isInZone = Math.abs(targetPos.x - winZonePos.x) < (zoneWidth / 2 + tolerance) &&
                 Math.abs(targetPos.y - winZonePos.y) < (zoneHeight / 2 + tolerance);
-
-        System.out.println("isInZone: " + isInZone +
-                " | targetPos: " + targetPos +
-                " | winZonePos: " + winZonePos +
-                " | zoneWidth: " + zoneWidth +
-                " | zoneHeight: " + zoneHeight);
 
         return isInZone;
     }

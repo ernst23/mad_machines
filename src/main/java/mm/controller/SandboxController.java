@@ -108,7 +108,6 @@ public class SandboxController extends SimulationController implements OnAmountC
      * Wird vom Load-Button der View aufgerufen.
      */
     public void onLoadButtonClicked() {
-        System.out.println("[SandboxController] onLoadButtonClicked");
         // Liste aller vorhandenen Level ermitteln
         List<String> available = levelService.getAvailableLevels();
         // Dialog anzeigen und Callback behandeln
@@ -237,7 +236,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         if (isitSimulating || e.getButton() != MouseButton.PRIMARY) return;
         ItemType sel = inventoryController.getSelectedItemType();
         if (sel == null) {
-            System.out.println("[Sandbox] onPlace: kein Typ ausgewählt");
             return;
         }
         placeItem(sel, e.getX(), e.getY());
@@ -259,7 +257,6 @@ public class SandboxController extends SimulationController implements OnAmountC
         // 2) Physics-Koord. + Raumprüfung
         Vec2 phys = CoordinateConverter.screenToPhysicsCoordinates(x, y, simulationCanvas.getHeight());
         if (simulationModel.isSpaceUsedByOtherObject(phys.x, phys.y, type, null)) {
-            System.out.println("[Sandbox] Platz belegt");
             return;
         }
 
@@ -315,7 +312,6 @@ public class SandboxController extends SimulationController implements OnAmountC
 
         // --- Platzprüfung: kein anderes Objekt (Zones ignorieren -> wie gehabt) ---
         if (simulationModel.isSpaceUsedByOtherObject(wx, wy, type, body)) {
-            System.out.println("[Sandbox] Space occupied → Drop abgebrochen.");
             event.setDropCompleted(false);
             return;
         }
@@ -347,7 +343,6 @@ public class SandboxController extends SimulationController implements OnAmountC
             Item copy = new Item(type, wx, wy, newDeg, id);
             copy.setIsMutable(true);
             currentLevel.addItem(copy);
-            System.out.println("[Sandbox] handleObjectDrop: Item war nicht im Modell → hinzugefügt.");
         }
 
         // --- Undo/Redo eintragen ---
@@ -743,19 +738,11 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param description the description associated with the level
      */
     void saveLevel(String levelName, String description) {
-        System.out.println("[SandboxController] saveLevel: " + levelName + " – " + description);
         try {
             // 1) Level-Objekt zusammenbauen (inkl. allowedItems durch createCurrentLevel)
             Level levelToSave = createCurrentLevel(levelName);
             // 2) Beschreibung übernehmen
             levelToSave.setLevelDescription(description);
-            // 3) Überladenen Service-Call verwenden (speichert Items + allowedItems + description)
-            for (Item i : levelToSave.getItems()) {
-                if (i.getType() == ItemType.WIN_ZONE) {
-                    System.out.println("[About to save] WIN_ZONE id="
-                            + i.getId() + " has targetId=" + i.getTargetId());
-                }
-            }
 
             levelService.saveLevel(levelToSave);
             view.showSuccessMessage("Level erfolgreich gespeichert: " + levelName);
@@ -820,15 +807,12 @@ public class SandboxController extends SimulationController implements OnAmountC
      * @param winZoneId the identifier of the WIN_ZONE item to be updated
      * @param targetId  the identifier of the target to be associated with the WIN_ZONE
      */
-    private void setTarget(String winZoneId, String targetId) {
-        System.out.println("[SandboxController] setTarget: winZoneId=" + winZoneId + ", targetId=" + targetId);
-        // Ziel in currentLevel speichern
+    private void setTarget(String winZoneId, String targetId) {    // Ziel in currentLevel speichern
         if (currentLevel != null && currentLevel.getItems() != null) {
             for (Item item : currentLevel.getItems()) {
                 if (item.getType() == ItemType.WIN_ZONE && winZoneId.equals(item.getId())) {
                     item.setTargetId(targetId);
                     view.updateJsonEditor();
-                    System.out.println("[SandboxController] Target für WIN_ZONE " + winZoneId + " gesetzt auf " + targetId);
                     break;
                 }
             }

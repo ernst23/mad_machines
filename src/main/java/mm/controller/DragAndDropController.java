@@ -173,7 +173,6 @@ public class DragAndDropController {
 
     public void setDeletionMode(boolean deletionMode) {
         this.deletionMode = deletionMode;
-        System.out.println("[DragAndDropController] deletionMode=" + deletionMode);
 
         // Optional: Cursor ändern oder visuelles Feedback geben
         if (simulationController != null && simulationController.view != null) {
