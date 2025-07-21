@@ -176,7 +176,7 @@ public class JavaFXStartScreenView {
 
         // Initialen Theme-Text setzen
         themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
-        themeButton.setStyle("-fx-text-fill: grey;");
+        themeButton.setStyle("-fx-text-fill: white;");
         themeButton.setText("₊⊹ " + pathService.getCurrentPackNumber());
 
         // --- NEU: Key-Listener für 'U' ---
@@ -199,8 +199,6 @@ public class JavaFXStartScreenView {
      * text color, and updates the start screen's background image.
      * <p>
      * Behavior:
-     * - Changes the `themeButton` text color to grey if the current pack number is 1,
-     * otherwise sets it to white.
      * - Retrieves the file path for the background image based on the current texture
      * pack using the `pathService` and updates the `backgroundImage` accordingly.
      * <p>
@@ -210,11 +208,6 @@ public class JavaFXStartScreenView {
      * and initialized.
      */
     private void updateTheme() {
-        if (pathService.getCurrentPackNumber() == 1) {
-            themeButton.setStyle("-fx-text-fill: grey;"); // Beispiel: Rot für Pack 1
-        } else {
-            themeButton.setStyle("-fx-text-fill: white;");
-        }
         String backgroundPath = pathService.getAssetPath("StartScreenBackground.png");
         Image newImage = new Image(Objects.requireNonNull(getClass().getResourceAsStream(backgroundPath)));
         backgroundImage.setImage(newImage);

@@ -269,7 +269,7 @@ public class JavaFXMenuView {
 
         Pane pane = new Pane();
         pane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
-        pane.setStyle("-fx-background-color: lightblue; -fx-border-color: darkblue; -fx-border-width: 4px;"); // Optional: hellblauer Hintergrund
+        pane.setStyle("-fx-background-color: lightblue; -fx-border-color: white; -fx-border-width: 4px;"); // Optional: hellblauer Hintergrund
 
         for (Item item : level.getItems()) {
             //Mittelpunkt der Zellen
@@ -397,20 +397,15 @@ public class JavaFXMenuView {
      * This method performs the following:
      * 1. Retrieves the path to the background image asset for the menu based on the current texture pack.
      * 2. Loads an image from the retrieved path and updates the menu's background image.
-     * 3. Adjusts the text color of the theme button based on the current texture pack:
-     * - Sets the text color to grey for texture pack 1.
-     * - Sets the text color to white for all other texture packs.
+     * 3. Adjusts the text color of the theme button:
+     * - Sets the text color of themeButton to white.
      */
     private void updateTheme() {
         String backgroundPath = pathService.getAssetPath("MenuBackground.png");
         Image newImage = new Image(Objects.requireNonNull(getClass().getResourceAsStream(backgroundPath)));
         backgroundImage.setImage(newImage);
+        themeButton.setStyle("-fx-text-fill: white;");
 
-        if (pathService.getCurrentPackNumber() == 1) {
-            themeButton.setStyle("-fx-text-fill: grey;"); // Beispiel: Rot für Pack 1
-        } else {
-            themeButton.setStyle("-fx-text-fill: white;");
-        }
     }
 
 
