@@ -186,7 +186,6 @@ public class JavaFXStartScreenView {
             rootPane.setOnKeyPressed(e -> {
                 if (e.getCode() == KeyCode.U) {
                     LevelProgress.getInstance().unlockAllLevels();
-                    System.out.println("DEBUG: Cheat aktiviert, alle Level freigeschaltet");
                 }
             });
         });
